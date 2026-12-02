@@ -17,6 +17,11 @@ import * as XLSX from "xlsx";
 import { canonicalSpreadsheetInput, canonicalSpreadsheetWriteOptions } from "@workspace/api-zod";
 import { getAnthropicClientForUser, sendAiUsageError } from "../lib/ai-usage";
 import { createHash, randomUUID } from "crypto";
+import { createWriteStream } from "node:fs";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { finished } from "node:stream/promises";
 import { LensImportValidationError, validateAndHashLensImportRequest } from "../lib/lens-import-contract";
 import { getAppUrl } from "../lib/email";
 import AdmZip from "adm-zip";
@@ -38,7 +43,7 @@ import { classifyVisualPackageTruth, presentLensReferenceAttachment } from "../l
 import { resolveLensCompanyDirectoryReference, type CompanyDirectoryCandidate } from "../lib/company-directory-resolution";
 import { lensIssueFieldAuthorities, lensResponsibleCompanyAvailability, lensSameProjectHistoricalCompanyAvailability, uniqueLensResponsibleCompanyOptions, type LensResponsibleCompanyOption } from "../lib/lens-issue-field-authority";
 import { assertCatalogLabel, assertLensIssueStatusTransition, normalizeGovernedLabel, LENS_ISSUE_BASE_TRADES, LENS_ISSUE_REPORT_TYPES } from "../lib/lens-issue-edit-policy";
-import { selectLensReportImage, type LensReportImageEvidence } from "../lib/lens-report-image";
+import { prepareLensReportImageForPdf, selectLensReportImage, type PreparedLensReportImageEvidence } from "../lib/lens-report-image";
 import { assertLensIssueCanReceiveResponse, lensIssueResponseFingerprint, lensIssueReviewOutcome, LensIssueResponseError, LENS_ISSUE_RESPONSE_NEXT_STATUS, parseLensIssueResponseDraft, parseLensIssueReviewDraft } from "../lib/lens-issue-response";
 
 function logLensImportInternal(scope: string, correlationId: string, err: unknown): void {
@@ -3494,6 +3499,7 @@ router.post("/projects/:projectId/clash-reports/lens-viewpoints/report",
   async (req, res) => {
     const projectId = Number(req.params.projectId);
     const userId = req.user!.userId;
+    let temporaryPdfPath: string | null = null;
     try {
       const rendered = await db.transaction(async tx => {
       const [project] = await db.select().from(projectsTable).where(eq(projectsTable.id, projectId));
@@ -3589,10 +3595,12 @@ router.post("/projects/:projectId/clash-reports/lens-viewpoints/report",
       ].find(result => result !== 0) ?? 0);
       const pOrder = (priority: number | null | undefined) => priority ?? 99;
 
-      const reportImageEvidence = new Map<number, LensReportImageEvidence>();
+      const reportImageEvidence = new Map<number, PreparedLensReportImageEvidence>();
       for (const viewpoint of vps) {
+        let selected;
         if (!viewpoint.visualStateJson || !viewpoint.visualStateDigest) {
-          reportImageEvidence.set(viewpoint.id, selectLensReportImage(null));
+          selected = selectLensReportImage(null);
+          reportImageEvidence.set(viewpoint.id, await prepareLensReportImageForPdf(selected));
           continue;
         }
         try {
@@ -3607,15 +3615,20 @@ router.post("/projects/:projectId/clash-reports/lens-viewpoints/report",
               revisionNumber: viewpoint.revisionNumber ?? 1,
             },
           );
-          reportImageEvidence.set(viewpoint.id, selectLensReportImage(verified.state));
+          selected = selectLensReportImage(verified.state);
+          reportImageEvidence.set(viewpoint.id, await prepareLensReportImageForPdf(selected));
         } catch {
           reportImageEvidence.set(viewpoint.id, {
             kind: "unavailable",
             dataUrl: null,
+            renderBuffer: null,
             hasRedlines: false,
             message: "Verified Lens capture unavailable; the stored visual package did not pass integrity validation.",
           });
         }
+        // Do not keep the original multi-megabyte JSON/base64 package alive
+        // while PDFKit buffers the complete set of report pages.
+        (viewpoint as typeof viewpoint & { visualStateJson: unknown }).visualStateJson = null;
       }
 
       if (vps.length === 0) {
@@ -3740,12 +3753,9 @@ router.post("/projects/:projectId/clash-reports/lens-viewpoints/report",
       const doc = createPdfDocument({ size: "TABLOID", layout: "landscape", margin: 40, bufferPages: true, autoFirstPage: true, margins: { top: 40, bottom: 50, left: 40, right: 40 } });
       const reportTitle = `${reportNumber} - Lens Coordination Report`;
       const reportTheme = REPORT_THEMES.lens.coordination;
-      const chunks: Buffer[] = [];
-      const pdfReady = new Promise<Buffer>((resolve, reject) => {
-        doc.on("data", chunk => chunks.push(Buffer.from(chunk)));
-        doc.on("end", () => resolve(Buffer.concat(chunks)));
-        doc.on("error", reject);
-      }).then(buffer => ({ buffer }), error => ({ error }));
+      temporaryPdfPath = join(tmpdir(), `bimlog-lens-${projectId}-${randomUUID()}.pdf`);
+      const pdfOutput = createWriteStream(temporaryPdfPath, { flags: "wx" });
+      doc.pipe(pdfOutput);
 
       const W = doc.page.width;
       const M = 40;
@@ -3967,7 +3977,11 @@ router.post("/projects/:projectId/clash-reports/lens-viewpoints/report",
         // capture does not, the report states that explicitly and never falls
         // back to an unrelated/unmarked thumbnail.
         if (includeCaptureAppendix) for (const viewpoint of vps) {
-          const evidence = reportImageEvidence.get(viewpoint.id) ?? selectLensReportImage(null);
+          const evidence: PreparedLensReportImageEvidence =
+            reportImageEvidence.get(viewpoint.id) ?? {
+              ...selectLensReportImage(null),
+              renderBuffer: null,
+            };
           doc.y = addLensContinuationPage(`Lens capture — ${idText(viewpoint)}`);
           doc.fontSize(14).font("Helvetica-Bold").fillColor("#111827")
             .text(`Lens Capture: ${idText(viewpoint)}`, M, doc.y, { width: CW });
@@ -3979,11 +3993,10 @@ router.post("/projects/:projectId/clash-reports/lens-viewpoints/report",
             .text(`Visual package: ${viewpoint.visualStateDigest || "unavailable"}`, M, doc.y, { width: CW });
           doc.moveDown(0.6);
 
-          if (evidence.dataUrl) {
-            const imageBytes = Buffer.from(evidence.dataUrl.slice(evidence.dataUrl.indexOf(",") + 1), "base64");
+          if (evidence.renderBuffer) {
             const imageTop = doc.y;
             const imageHeight = PAGE_BOTTOM - imageTop - 42;
-            doc.image(imageBytes, M, imageTop, { fit: [CW, imageHeight], align: "center", valign: "center" });
+            doc.image(evidence.renderBuffer, M, imageTop, { fit: [CW, imageHeight], align: "center", valign: "center" });
             doc.y = PAGE_BOTTOM - 32;
           } else {
             const unavailableTop = doc.y + 34;
@@ -4107,9 +4120,8 @@ router.post("/projects/:projectId/clash-reports/lens-viewpoints/report",
       });
 
       doc.end();
-      const pdf = await pdfReady;
-      if ("error" in pdf) throw pdf.error;
-      return { buffer: pdf.buffer, filename: reportFileName(reportTitle), reportNumber, contentHash };
+      await finished(pdfOutput);
+      return { path: temporaryPdfPath, filename: reportFileName(reportTitle), reportNumber, contentHash };
       });
       if (!rendered) return;
       res.setHeader("Content-Type", "application/pdf");
@@ -4117,10 +4129,14 @@ router.post("/projects/:projectId/clash-reports/lens-viewpoints/report",
       res.setHeader("Cache-Control", "private, no-store");
       res.setHeader("X-Lens-Report-Number", rendered.reportNumber);
       res.setHeader("X-Lens-Report-Hash", rendered.contentHash);
-      res.send(rendered.buffer);
+      await new Promise<void>((resolve, reject) => {
+        res.sendFile(rendered.path, error => error ? reject(error) : resolve());
+      });
     } catch (err) {
       console.error("[lens-pdf] FAILED:", err);
       if (!res.headersSent) res.status(500).json({ error: "lens_pdf_failed", message: err instanceof Error ? err.message : String(err) });
+    } finally {
+      if (temporaryPdfPath) await rm(temporaryPdfPath, { force: true }).catch(() => undefined);
     }
   }
 );

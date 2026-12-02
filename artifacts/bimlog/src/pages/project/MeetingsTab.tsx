@@ -1640,6 +1640,10 @@ export function MeetingsTab({
           );
         }
         await loadMeetings();
+        const currentMeeting = editingMeeting;
+        if (currentMeeting?.id === selectorMeetingId) {
+          await openEditMeeting(currentMeeting);
+        }
       }
       setSelectorMeetingId(undefined);
     } catch (err) {
@@ -1671,6 +1675,10 @@ export function MeetingsTab({
       return;
     }
     await loadMeetings();
+    const currentMeeting = editingMeeting;
+    if (currentMeeting?.id === meetingId) {
+      await openEditMeeting(currentMeeting);
+    }
   };
 
   const openOriginalRfi = async (rfiId: number) => {
@@ -2139,6 +2147,10 @@ export function MeetingsTab({
           );
         }
         await loadMeetings();
+        const currentMeeting = editingMeeting;
+        if (currentMeeting?.id === submittalSelectorMeetingId) {
+          await openEditMeeting(currentMeeting);
+        }
       }
       setSubmittalSelectorMeetingId(undefined);
     } catch (err) {
@@ -2173,6 +2185,10 @@ export function MeetingsTab({
       return;
     }
     await loadMeetings();
+    const currentMeeting = editingMeeting;
+    if (currentMeeting?.id === meetingId) {
+      await openEditMeeting(currentMeeting);
+    }
   };
 
   const openOriginalSubmittal = (submittalId: number) =>
@@ -6038,20 +6054,27 @@ export function MeetingsTab({
                           >
                             <ExternalLink size={12} />
                           </button>
-                          {!editingMeeting && (
+                          {canWrite && (
                             <button
                               aria-label={t(
                                 "Remove Submittal",
                                 "Quitar Submittal",
                               )}
-                              onClick={() =>
+                              onClick={() => {
+                                if (editingMeeting) {
+                                  void removeMeetingSubmittal(
+                                    editingMeeting.id,
+                                    submittal.submittalId,
+                                  );
+                                  return;
+                                }
                                 setSelectedSubmittals((previous) =>
                                   previous.filter(
                                     (row) =>
                                       row.submittalId !== submittal.submittalId,
                                   ),
-                                )
-                              }
+                                );
+                              }}
                               style={{
                                 background: "none",
                                 border: "none",
@@ -6128,10 +6151,12 @@ export function MeetingsTab({
               </div>
             )}
             <div style={{ padding: 10 }}>
-              {!editingMeeting && (
+              {canWrite && (
                 <button
                   className="btn btn-sm btn-outline"
-                  onClick={() => openSubmittalSelector(null)}
+                  onClick={() =>
+                    openSubmittalSelector(editingMeeting?.id ?? null)
+                  }
                 >
                   <Plus size={12} style={{ marginRight: 4 }} />
                   {t(
