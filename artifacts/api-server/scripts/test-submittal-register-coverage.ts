@@ -7,7 +7,7 @@ const admin = new Client({ host: "127.0.0.1", port: 55469, user: "postgres", dat
 await admin.connect();
 await admin.query(`CREATE SCHEMA ${schema}`);
 await admin.query(`SET search_path TO ${schema}`);
-for (const table of ["companies", "users", "projects", "project_members", "config_options", "activity_log", "submittal_register", "submittals", "linked_items"])
+  for (const table of ["companies", "users", "projects", "project_members", "project_company_binding_versions", "config_options", "activity_log", "submittal_register", "submittals", "linked_items"])
   await admin.query(`CREATE TABLE ${table} (LIKE public.${table} INCLUDING ALL)`);
 process.env.PROD_DATABASE_URL = `postgresql://postgres@127.0.0.1:55469/bimlog_rfi_test?options=${encodeURIComponent("-csearch_path=" + schema)}`;
 const { pool } = await import("@workspace/db");
