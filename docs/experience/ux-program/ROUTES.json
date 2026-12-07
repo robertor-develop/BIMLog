@@ -534,6 +534,13 @@
       "verification": "source route binding; runtime findings in audit/COVERAGE.md"
     },
     {
+      "route": "/bimtech-setup-package",
+      "owner": "BimtechSetupPackageImport",
+      "availability": "gated",
+      "boundary": "authenticated; feature checks still apply",
+      "verification": "source route binding; runtime findings in audit/COVERAGE.md"
+    },
+    {
       "route": "/lens-import-context",
       "owner": "LensImportContext",
       "availability": "gated",
