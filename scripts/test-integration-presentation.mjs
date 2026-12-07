@@ -27,7 +27,7 @@ assert.match(budget, /purpose\.trim\(\)\.length < 3/);
 assert.match(budget, /line\.notes\.trim\(\)\.length < 1/);
 console.log("C020 budget readiness guidance PASS: bilingual prerequisites linked to create button, existing validation preserved");
 const access = read("artifacts/bimlog/src/components/commercial/ContractRecordAccess.tsx");
-assert.match(access, /Select a member", "Seleccione un miembro/);
+assert.match(access, /Select a member",\s*"Seleccione un miembro/);
 assert.match(access, /reason\.trim\(\)\.length < 3/);
 assert.match(access, /does not grant company financial authority or allow self-approval/);
 assert.match(access, /permission, state, reason: reason\.trim\(\)/);
