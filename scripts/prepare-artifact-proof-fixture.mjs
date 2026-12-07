@@ -104,6 +104,14 @@ try {
       ALTER TABLE support_cases ADD COLUMN IF NOT EXISTS data_request_reviewed_by_user_id integer REFERENCES users(id);
       ALTER TABLE support_cases ADD COLUMN IF NOT EXISTS data_request_reviewed_at timestamp;
       ALTER TABLE support_cases ADD COLUMN IF NOT EXISTS data_request_fulfilled_at timestamp;
+      ALTER TABLE meeting_attendees ADD COLUMN IF NOT EXISTS invitation_status text NOT NULL DEFAULT 'not_sent';
+      ALTER TABLE meeting_attendees ADD COLUMN IF NOT EXISTS attendance_status text NOT NULL DEFAULT 'unknown';
+      ALTER TABLE meeting_minutes ADD COLUMN IF NOT EXISTS series_id integer;
+      ALTER TABLE meeting_minutes ADD COLUMN IF NOT EXISTS previous_meeting_id integer;
+      ALTER TABLE meeting_minutes ADD COLUMN IF NOT EXISTS lifecycle_status text NOT NULL DEFAULT 'draft_agenda';
+      ALTER TABLE meeting_minutes ADD COLUMN IF NOT EXISTS source_provider text;
+      ALTER TABLE meeting_minutes ADD COLUMN IF NOT EXISTS source_event_id text;
+      ALTER TABLE meeting_minutes ADD COLUMN IF NOT EXISTS source_event_revision text;
     `);
     after = await fixture.query("SELECT tablename FROM pg_tables WHERE schemaname='public'");
     actual = new Set(after.rows.map((row) => row.tablename));
