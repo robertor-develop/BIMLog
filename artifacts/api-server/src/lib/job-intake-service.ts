@@ -346,6 +346,7 @@ export async function getJobIntake(input: {
 export async function initializeJobIntake(input: {
   actorUserId: number;
   projectId: unknown;
+  beforeCommit?: (client: Pick<typeof pool, "query">, intakeId: string) => Promise<void>;
 }) {
   await waitForJobIntakeMigration();
   const projectId = positiveId(input.projectId, "projectId"),
@@ -394,6 +395,7 @@ export async function initializeJobIntake(input: {
         afterRevision: 1,
         evidence: { completion: completion.percent },
       });
+    await input.beforeCommit?.(client, row.id);
     await client.query("COMMIT");
     return hydrate(row, access, input.actorUserId);
   } catch (error) {
