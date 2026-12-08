@@ -5180,3 +5180,7 @@ Smart Meetings now preserves a governed agenda/minutes lifecycle, immutable vers
 
 All 18 Smart Meeting behavior suites pass, including negative lifecycle, duplicate, malformed calendar, invalid state and confirmation-gate cases. API and frontend typechecks and the deterministic production frontend build pass. The first frontend integration attempt used the wrong translation-helper signature; Build 20 remained active, the defect was corrected, and the complete focused/typecheck/build sequence then passed. Builds 11–15 were pushed at `83e4c4a3626dd7232512ed28048f6d3f5c5921e8`; Builds 16–20 are ready for the required normal push and publication. Real Microsoft OAuth/Graph activation is not claimed by this provider-independent block.
 
+## BSP-01 release reconciliation — 2026-12-07
+
+The ten-module setup-package persistence candidate, exact PRUE-01 hash proof, atomic tenant/project scoping, and duplicate-free same-package retry remain accepted at commit `a4a7da4aea3bc1612c230f88b1dd2da2db65a055`. Push, Replit publication, and authenticated live acceptance remain separate gates until observed.
+

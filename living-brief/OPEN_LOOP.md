@@ -6985,3 +6985,8 @@ Keep the corrected initial-load performance measurement in every later block. A 
 - [x] Preserve each approved module's complete JSON value, manifest status and source SHA-256 without translating it into unrelated BIMLog approval tables; retain the governed Intake link and explicitly avoid automatic project activation or silent operational approval.
 - [x] Prove PRUE-01 (`BF24595610D163206FEED2DB2A849247DC80E0015E7026C017E13DF9FFC551E3`) against a fresh loopback-only disposable PostgreSQL 18 database: ten exact payload/hash readbacks and ten rows after an identical retry, with the disposable cluster removed afterward.
 - [x] Pass focused validation/integration/UI behavior tests, both package typechecks and the production frontend build. Exact commit, normal push, controlled publication, deployed identity/health and authenticated live behavior remain separate release gates.
+## BSP-01 release reconciliation — 2026-12-07
+
+- Source candidate: `a4a7da4aea3bc1612c230f88b1dd2da2db65a055`; ten-module persistence and retry idempotency are complete.
+- Remaining closure sequence: full pre-push gate, feature push, governed Replit Shell publication, and authenticated live verification. None is claimed before observation.
+

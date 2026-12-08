@@ -315,6 +315,7 @@ It changes only when the code structure or curated architectural facts change.
 - artifacts/api-server/src/lib/bimtech-coordination-starter-library.ts
 - artifacts/api-server/src/lib/bimtech-setup-package-integration.behavior.ts
 - artifacts/api-server/src/lib/bimtech-setup-package-migration.ts
+- artifacts/api-server/src/lib/bimtech-setup-package-prue01.behavior.ts
 - artifacts/api-server/src/lib/bimtech-setup-package-service.ts
 - artifacts/api-server/src/lib/bimtech-setup-package.behavior.ts
 - artifacts/api-server/src/lib/bimtech-setup-package.ts
