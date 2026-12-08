@@ -83662,6 +83662,77 @@
         "living-brief/impact-declarations.json"
       ],
       "reviewedChangeSha256": "a4f509ea68daba6d4349c539bec02dd44b355e1e72ae005cca44dd6d9d402bb2"
+    },
+    {
+      "taskId": "BSP-01-setup-package-ten-module-release-20261207",
+      "reviewedAt": "2026-12-07T21:16:37.000Z",
+      "reviewedThroughCommit": "a4a7da4aea3bc1612c230f88b1dd2da2db65a055",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The tenant- and project-scoped setup-package import remains within BIMLog construction workflow authority."
+        },
+        {
+          "key": "claude",
+          "result": "reviewed_no_semantic_change",
+          "reason": "No repository operating instruction or agent authority changed."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Atomic persistence, idempotent retry, exact package evidence, and release verification preserve the existing quality contract."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Ten-module setup import reduces duplicate operator entry without removing or weakening existing workflows."
+        },
+        {
+          "key": "platform",
+          "result": "updated",
+          "reason": "The generated platform inventory now includes the setup-package module-record persistence table and service path."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "STATUS records the BSP-01 local release candidate and its bounded pre-publication evidence."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "OPEN_LOOP records BSP-01 completion gates and keeps push, publication, and live acceptance distinct until observed."
+        },
+        {
+          "key": "plugin",
+          "result": "reviewed_no_semantic_change",
+          "reason": "No Navisworks or Revit plugin contract changed."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The setup-package import does not change report rendering or document layout contracts."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "No delivery or information-management standard changed."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Local test evidence remains explicitly separate from push, Replit publication, and authenticated live acceptance."
+        }
+      ],
+      "reason": "Reconcile BSP-01 ten-module setup-package persistence, exact PRUE-01 evidence, retry idempotency, and release-gate repairs without claiming publication before it is observed.",
+      "reviewedChangedPaths": [
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/PLATFORM.md",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json"
+      ],
+      "reviewedChangeSha256": "7e56ce5d821966355e13dc1b8a592e47c4444bf30b95245f13be51701d457f6b"
     }
   ]
 }

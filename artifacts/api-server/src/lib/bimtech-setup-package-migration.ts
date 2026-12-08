@@ -15,4 +15,13 @@ CREATE TABLE IF NOT EXISTS bimtech_setup_package_events(
  event_type text NOT NULL,evidence jsonb NOT NULL DEFAULT '{}'::jsonb,created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS bimtech_setup_package_project_idx ON bimtech_setup_package_imports(project_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS bimtech_setup_package_module_records(
+ id text PRIMARY KEY,import_id text NOT NULL REFERENCES bimtech_setup_package_imports(id),company_id integer NOT NULL REFERENCES companies(id),project_id integer NOT NULL REFERENCES projects(id),
+ module_key text NOT NULL,module_status text NOT NULL,source_sha256 text,payload jsonb,imported_by_id integer NOT NULL REFERENCES users(id),imported_at timestamptz NOT NULL DEFAULT now(),
+ CONSTRAINT bimtech_setup_module_key_chk CHECK(module_key IN('project','client','contract','scope','estimate','controlReference','executionPlan','financialBaseline','team','folderRouting')),
+ CONSTRAINT bimtech_setup_module_status_chk CHECK(module_status IN('INCLUDED','INCOMPLETE','UNAVAILABLE')),
+ CONSTRAINT bimtech_setup_module_payload_chk CHECK((module_status='UNAVAILABLE' AND payload IS NULL AND source_sha256 IS NULL) OR (module_status<>'UNAVAILABLE' AND payload IS NOT NULL AND source_sha256~'^[a-f0-9]{64}$')),
+ UNIQUE(import_id,module_key)
+);
+CREATE INDEX IF NOT EXISTS bimtech_setup_package_modules_scope_idx ON bimtech_setup_package_module_records(company_id,project_id,import_id);
 `);await client.query("COMMIT");}catch(error){await client.query("ROLLBACK");migration=null;throw error;}finally{client.release();}}

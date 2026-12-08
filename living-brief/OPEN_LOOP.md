@@ -6978,3 +6978,15 @@ Keep the corrected initial-load performance measurement in every later block. A 
 - [ ] Complete authenticated project-record acceptance for affected Meetings workflows. Public production, exact health identity, protected-route redirect, refresh/reopen, clean public reentry and console state passed; the existing Chrome session had expired and exposed the normal login form, so no authenticated persistence claim is made.
 - [x] Continue the authorized Smart Meetings program after completing every independent release gate. Builds 11–15 are accepted through `dd88562fae1aac0f55c87e648649441fb68e0faf`: governed lifecycle, immutable publication schema, atomic publication API, bilingual lifecycle controls and visible fingerprinted history.
 - [ ] Push Builds 11–15 normally and verify local/remote equality. Continue with Builds 16–20; the next publication is due after Build 20. Builds 21–25 remain the final authorized block.
+
+## BSP-01 BIMTECH setup-package completion — 2026-12-07
+
+- [x] Replace the partial “Approve & Import” handoff that only opened Job Intake with an atomic, project/company-scoped persistence contract for all ten approved setup modules: project, client, contract, scope, estimate, control reference, execution plan, financial baseline, team and folder routing.
+- [x] Preserve each approved module's complete JSON value, manifest status and source SHA-256 without translating it into unrelated BIMLog approval tables; retain the governed Intake link and explicitly avoid automatic project activation or silent operational approval.
+- [x] Prove PRUE-01 (`BF24595610D163206FEED2DB2A849247DC80E0015E7026C017E13DF9FFC551E3`) against a fresh loopback-only disposable PostgreSQL 18 database: ten exact payload/hash readbacks and ten rows after an identical retry, with the disposable cluster removed afterward.
+- [x] Pass focused validation/integration/UI behavior tests, both package typechecks and the production frontend build. Exact commit, normal push, controlled publication, deployed identity/health and authenticated live behavior remain separate release gates.
+## BSP-01 release reconciliation — 2026-12-07
+
+- Source candidate: `a4a7da4aea3bc1612c230f88b1dd2da2db65a055`; ten-module persistence and retry idempotency are complete.
+- Remaining closure sequence: full pre-push gate, feature push, governed Replit Shell publication, and authenticated live verification. None is claimed before observation.
+

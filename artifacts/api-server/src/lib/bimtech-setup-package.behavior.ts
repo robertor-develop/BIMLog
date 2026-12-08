@@ -12,4 +12,12 @@ const tampered=structuredClone(valid);tampered.modules.project.record.name="Chan
 const unstable=fixture();unstable.manifest.consistency.status="CHANGED";assert.throws(()=>validateBimtechSetupPackage(unstable),(error:any)=>error.code==="BIMTECH_PACKAGE_UNSTABLE");
 const denied=fixture();delete denied.modules.financialBaseline;const entry=denied.manifest.modules.find((row:any)=>row.key==="financialBaseline")!;Object.assign(entry,{status:"UNAVAILABLE",reason:"ACCESS_DENIED",sha256:null});denied.manifest.contentSha256=setupPackageSha(denied.modules);const limited=validateBimtechSetupPackage(denied);assert.ok(limited.preview.blockingReasons.includes("financialBaseline:ACCESS_DENIED"));
 const unsafe=fixture();Object.defineProperty(unsafe.modules.project.record,"__proto__",{value:{polluted:true},enumerable:true});unsafe.manifest.contentSha256=setupPackageSha(unsafe.modules);assert.throws(()=>validateBimtechSetupPackage(unsafe),(error:any)=>error.code==="BIMTECH_PACKAGE_UNSAFE_KEY");
-console.log("BIMTECH_SETUP_PACKAGE_VALIDATION=PASS cases=5");
+for (const key of ["project", "client", "contract"]) {
+ const wrongProject = fixture();
+ const field = key === "project" ? "id" : "project_id";
+ wrongProject.modules[key].record[field] = crypto.randomUUID();
+ wrongProject.manifest.modules.find(row => row.key === key)!.sha256 = setupPackageSha(wrongProject.modules[key]);
+ wrongProject.manifest.contentSha256 = setupPackageSha(wrongProject.modules);
+ assert.throws(() => validateBimtechSetupPackage(wrongProject), (error: any) => error.code === "BIMTECH_PACKAGE_RECORD_SCOPE");
+}
+console.log("BIMTECH_SETUP_PACKAGE_VALIDATION=PASS cases=8");

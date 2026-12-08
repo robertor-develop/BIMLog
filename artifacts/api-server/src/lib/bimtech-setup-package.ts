@@ -68,6 +68,16 @@ export function validateBimtechSetupPackage(raw:unknown):{package:Record<string,
   if(manifest.consistency?.status!=="STABLE")throw new BimtechSetupPackageError(409,"BIMTECH_PACKAGE_UNSTABLE","BIMTECH package changed while exported. Export it again.");
   const routing=modules.folderRouting;if(routing?.binding&&Array.isArray(routing.resolvedPaths)){const lines=[...routing.resolvedPaths].sort((a,b)=>String(a.work_item_id).localeCompare(String(b.work_item_id))).map(row=>`${row.work_item_id}|${row.outcome}|${row.path??""}`);const digest=crypto.createHash("sha256").update(`routing-project-paths-v1\n${lines.join("\n")}`,"utf8").digest("hex");if(digest!==routing.binding.current_paths_hash)throw new BimtechSetupPackageError(400,"BIMTECH_PACKAGE_ROUTING_HASH","Routing paths hash does not match.");}
   const project=object(manifest.project,"BIMTECH_PACKAGE_PROJECT");if(!UUID.test(String(project.id??""))||!UUID.test(String(project.organizationId??"")))throw new BimtechSetupPackageError(400,"BIMTECH_PACKAGE_PROJECT_ID","Source project identity is invalid.");
+  for (const key of ["project", "client", "contract"] as const) {
+    const record = modules[key]?.record;
+    if (!record) continue;
+    const sourceProjectId = key === "project" ? record.id : record.project_id;
+    if ((sourceProjectId != null && sourceProjectId !== project.id) ||
+        (record.organization_id != null && record.organization_id !== project.organizationId)) {
+      throw new BimtechSetupPackageError(422, "BIMTECH_PACKAGE_RECORD_SCOPE",
+        `The ${key} record does not belong to the BIMTECH project and organization declared in the manifest.`);
+    }
+  }
   if(!UUID.test(String(manifest.exportId??""))||!Number.isSafeInteger(project.revision)||project.revision<1)throw new BimtechSetupPackageError(400,"BIMTECH_PACKAGE_EXPORT_ID","Export identity or revision is invalid.");
   const warnings=(manifest.integrity.findings??[]).filter((row:any)=>row?.severity==="WARNING").map((row:any)=>({code:String(row.code??"WARNING"),module:row.module==null?null:String(row.module),message:String(row.message??"")}));
   const blockingReasons=summary.filter(row=>row.status==="UNAVAILABLE"||row.status==="INCOMPLETE").map(row=>`${row.key}:${row.reason??row.status}`);
