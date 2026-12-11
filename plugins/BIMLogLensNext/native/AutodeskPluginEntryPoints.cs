@@ -43,6 +43,13 @@ namespace BIMLogLensNext.Native
                 _panel.RestoreHostWindow();
         }
 
+        internal System.Threading.Tasks.Task PrepareReviewerDraft(Guid id, string note, int priority)
+        {
+            ShowPane();
+            if (_panel == null) throw new InvalidOperationException("Open Lens Next and connect to the active model.");
+            return _panel.PrepareReviewerDraft(id, note, priority);
+        }
+
         public override void OnVisibleChanged()
         {
             base.OnVisibleChanged();

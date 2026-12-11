@@ -442,7 +442,7 @@ export interface LensNextPanelViewProps {
   createState: "idle" | "capturing" | "creating" | "success" | "error";
   createMessage: string | null;
   createdIssueServerId: number | null;
-  onCreateIssue(draft: LensNextCreateDraft, reason: string): void;
+  onCreateIssue(draft: LensNextCreateDraft, reason: string, reviewerId?: string): void;
   editState: "idle" | "saving" | "success" | "error";
   editMessage: string | null;
   onEditIssue(draft: LensNextCreateDraft, reason: string): void;
@@ -687,6 +687,24 @@ export function LensNextPanelView({
   const [reviewState, setReviewState] = React.useState<"idle" | "saving" | "success" | "error">("idle");
   const [reviewMessage, setReviewMessage] = React.useState<string | null>(null);
   const [createDraft, setCreateDraft] = React.useState<LensNextCreateDraft>({ trade: "", note: "", responsibleCompany: "", reportType: "COORDINATION", floor: "", priority: 3, openItems: "", status: "open" });
+  const reviewerId = React.useRef<string | undefined>(undefined);
+  React.useEffect(() => {
+    const fill = (event: Event) => {
+      const draft = (event as CustomEvent<{ id: string; note: string; priority: number }>).detail;
+      if (typeof draft?.note !== "string" || ![1, 2, 3, 4, 5].includes(draft.priority) ||
+        typeof draft.id !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(draft.id)) return;
+      reviewerId.current = draft.id;
+      setCreateDraft(current => ({ ...current, note: draft.note, priority: draft.priority }));
+      setCreateReviewReady(false);
+      const form = document.querySelector<HTMLDetailsElement>("details.lens-next__create");
+      if (form) {
+        form.open = true;
+        form.scrollIntoView({ block: "start" });
+      }
+    };
+    window.addEventListener("bimlog-reviewer-draft", fill);
+    return () => window.removeEventListener("bimlog-reviewer-draft", fill);
+  }, []);
   const [createReason, setCreateReason] = React.useState("");
   const [createReviewReady, setCreateReviewReady] = React.useState(false);
   const [editDraft, setEditDraft] = React.useState<LensNextCreateDraft>({ trade: "", note: "", responsibleCompany: "", reportType: "COORDINATION", floor: "", priority: 3, openItems: "", status: "open" });
@@ -1073,7 +1091,7 @@ export function LensNextPanelView({
         {!createReviewReady ? (
           <button className="lens-next__create-button" type="button" disabled={!createEnabled || !createDraft.trade.trim() || !createDraft.floor.trim() || !createDraft.note.trim() || !createDraft.reportType.trim()} onClick={() => setCreateReviewReady(true)}>Review Issue Creation</button>
         ) : (
-          <div className="lens-next__create-review"><p>Create one BIMLog Issue with its Visual Package and screenshot. No local Navisworks Saved Viewpoint is created and the model file is not modified.</p><button className="lens-next__create-button" type="button" disabled={createState !== "idle" && createState !== "success" && createState !== "error"} onClick={() => { onCreateIssue(createDraft, createReason.trim()); setCreateReviewReady(false); }}>Confirm and Create BIMLog Issue</button></div>
+          <div className="lens-next__create-review"><p>Create one BIMLog Issue with its Visual Package and screenshot. No local Navisworks Saved Viewpoint is created and the model file is not modified.</p><button className="lens-next__create-button" type="button" disabled={createState !== "idle" && createState !== "success" && createState !== "error"} onClick={() => { if (reviewerId.current) onCreateIssue(createDraft, createReason.trim(), reviewerId.current); else onCreateIssue(createDraft, createReason.trim()); setCreateReviewReady(false); }}>Confirm and Create BIMLog Issue</button></div>
         )}
         <div className="lens-next__operation-status" aria-label="Issue creation progress" aria-live="polite">
           <OperationStatus label="Issue creation" state={createState} />

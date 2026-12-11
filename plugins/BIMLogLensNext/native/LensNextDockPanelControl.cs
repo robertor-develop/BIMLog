@@ -629,6 +629,19 @@ namespace BIMLogLensNext.Native
             }
         }
 
+        internal async System.Threading.Tasks.Task PrepareReviewerDraft(Guid id, string note, int priority)
+        {
+            if (!_runtime.IsRunning || !_runtime.ActiveDocumentMatches() || !_webViewReady ||
+                _webView.CoreWebView2 == null || !IsLensNextUrl(_webView.CoreWebView2.Source))
+                throw new InvalidOperationException("Connect Lens Next to this Navisworks model first.");
+            var draft = new System.Web.Script.Serialization.JavaScriptSerializer()
+                .Serialize(new { id = id.ToString("D"), note, priority });
+            var result = await _webView.CoreWebView2.ExecuteScriptAsync(
+                "(() => { if (!document.querySelector('details.lens-next__create')) return false;" +
+                "window.dispatchEvent(new CustomEvent('bimlog-reviewer-draft',{detail:" + draft + "})); return true; })()");
+            if (result != "true") throw new InvalidOperationException("Lens issue creation is unavailable for this project.");
+        }
+
         private bool IsLensNextUrl(string raw)
         {
             Uri uri;

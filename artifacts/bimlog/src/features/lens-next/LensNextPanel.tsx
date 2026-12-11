@@ -891,14 +891,14 @@ export function LensNextPanel({
     finally{uploadInFlight.current=false;}
   }, [apiClient, authorizedProjectId,authToken, bridgeClient, bridgeContext, loadIssues]);
 
-  const createIssue = useCallback(async (draft: LensNextCreateDraft, reason: string) => {
+  const createIssue = useCallback(async (draft: LensNextCreateDraft, reason: string, reviewerId?: string) => {
     if (!apiClient || !bridgeClient || !bridgeContext || authorizedProjectId === null || bridgeContext.projectId !== authorizedProjectId || creationInFlight.current) return;
     const current=creationContextScope.current;creationInFlight.current=true;
     const auditReason = reason.trim() || "Created through Lens Next";
     setCreatedIssueServerId(null);
     setCreateMessage(null); setCreateState("capturing");
     try {
-      const receipt=await executeLensNextCreation(pendingCreation.current,{projectId:authorizedProjectId,modelFingerprint:bridgeContext.modelFingerprint,authorityKey:authToken,draft,reason:auditReason},{newIdentity:()=>crypto.randomUUID(),isCurrent:()=>current===creationContextScope.current,capture:viewpointId=>bridgeClient.captureNewIssueNavigationView(viewpointId,bridgeContext),create:(viewpointId,navigationView)=>{setCreateState("creating");return apiClient.createIssue(authorizedProjectId,viewpointId,bridgeContext.modelFingerprint,navigationView,draft,auditReason);},reopen:receipt=>loadIssues("refresh",undefined,receipt)});
+      const receipt=await executeLensNextCreation(pendingCreation.current,{projectId:authorizedProjectId,modelFingerprint:bridgeContext.modelFingerprint,authorityKey:authToken,draft,reason:auditReason,reviewerId},{newIdentity:()=>crypto.randomUUID(),isCurrent:()=>current===creationContextScope.current,capture:viewpointId=>bridgeClient.captureNewIssueNavigationView(viewpointId,bridgeContext),create:(viewpointId,navigationView)=>{setCreateState("creating");return apiClient.createIssue(authorizedProjectId,viewpointId,bridgeContext.modelFingerprint,navigationView,draft,auditReason);},reopen:receipt=>loadIssues("refresh",undefined,receipt)});
       if(current!==creationContextScope.current)return;
       setSelectedServerId(receipt.serverId);
       setCreatedIssueServerId(receipt.serverId);
@@ -1071,7 +1071,7 @@ export function LensNextPanel({
       createState={createState}
       createMessage={createMessage}
       createdIssueServerId={createdIssueServerId}
-      onCreateIssue={(draft, reason) => void createIssue(draft, reason)}
+      onCreateIssue={(draft, reason, reviewerId) => void createIssue(draft, reason, reviewerId)}
       editState={editState}
       editMessage={editMessage}
       onEditIssue={(draft, reason) => void editIssue(draft, reason)}
