@@ -6,14 +6,16 @@ export type LensNextCreationHolder={
  save?(attempt:LensNextCreationAttempt|null):void;
 };
 
-async function creationFingerprint(input:{projectId:number;modelFingerprint:string;authorityKey:string;draft:LensNextCreateDraft;reason:string}) {
+async function creationFingerprint(input:{projectId:number;modelFingerprint:string;authorityKey:string;draft:LensNextCreateDraft;reason:string;reviewerId?:string}) {
  const authorityBytes=new TextEncoder().encode(input.authorityKey);
  const authorityDigest=[...new Uint8Array(await crypto.subtle.digest("SHA-256",authorityBytes))].map(value=>value.toString(16).padStart(2,"0")).join("");
- return JSON.stringify([input.projectId,input.modelFingerprint,authorityDigest,input.draft,input.reason]);
+ const scope = [input.projectId,input.modelFingerprint,authorityDigest,input.draft,input.reason];
+ if (input.reviewerId) scope.push(input.reviewerId);
+ return JSON.stringify(scope);
 }
 export async function executeLensNextCreation(
   holder:LensNextCreationHolder,
-  input:{projectId:number;modelFingerprint:string;authorityKey:string;draft:LensNextCreateDraft;reason:string},
+  input:{projectId:number;modelFingerprint:string;authorityKey:string;draft:LensNextCreateDraft;reason:string;reviewerId?:string},
   operations:{capture(viewpointId:string):Promise<Record<string,unknown>>;create(viewpointId:string,navigation:Record<string,unknown>):Promise<LensNextCreateReceipt>;reopen(receipt:LensNextCreateReceipt):Promise<boolean>;isCurrent():boolean;newIdentity():string},
 ){
  const fingerprint=await creationFingerprint(input);
@@ -26,7 +28,7 @@ export async function executeLensNextCreation(
   }
   throw new Error("A previous creation outcome is pending. Inspect that project and retry the unchanged draft before starting another creation.");
  }
- const attempt=holder.current??{fingerprint,viewpointId:operations.newIdentity(),submitted:false};holder.current=attempt;holder.save?.(attempt);
+ const attempt=holder.current??{fingerprint,viewpointId:input.reviewerId ?? operations.newIdentity(),submitted:false};holder.current=attempt;holder.save?.(attempt);
  if(!attempt.receipt&&!attempt.navigation){
   try{attempt.navigation=await operations.capture(attempt.viewpointId);}
   catch(error){if(holder.current===attempt&&!attempt.receipt&&attempt.submitted===false){holder.current=null;holder.save?.(null);}throw error;}

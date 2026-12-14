@@ -14,6 +14,8 @@
   <ItemGroup>
     <Compile Include="..\AutodeskReadOnlyAdapter.cs" Link="AutodeskReadOnlyAdapter.cs" />
     <Compile Include="..\AutodeskAreaOfInterestProbe.cs" Link="AutodeskAreaOfInterestProbe.cs" />
+    <Compile Include="..\AutodeskReviewerInventory.cs" Link="AutodeskReviewerInventory.cs" />
+    <Compile Include="..\ReviewerPane.cs" Link="ReviewerPane.cs" />
     <Compile Include="..\AutodeskVisualStateAdapter.cs" Link="AutodeskVisualStateAdapter.cs" />
     <Compile Include="..\AutodeskPublishedViewpointAdapter.cs" Link="AutodeskPublishedViewpointAdapter.cs" />
     <Compile Include="..\AutodeskMyViewLayoutAdapter.cs" Link="AutodeskMyViewLayoutAdapter.cs" />
