@@ -902,6 +902,14 @@ export function LensNextPanel({
       if(current!==creationContextScope.current)return;
       setSelectedServerId(receipt.serverId);
       setCreatedIssueServerId(receipt.serverId);
+      if (reviewerId && receipt.viewpointId === reviewerId) {
+        const host = window as Window & { chrome?: { webview?: { postMessage(message: unknown): void } } };
+        host.chrome?.webview?.postMessage({
+          type: "bimlog-reviewer-imported",
+          viewpointId: receipt.viewpointId,
+          serverId: receipt.serverId,
+        });
+      }
       setCreateState("success");
       setCreateMessage(`Created issue ${receipt.displayId} in BIMLog with its lightweight navigation view and screenshot. Open Working View returns to the captured camera. No local Saved Viewpoint was created.`);
     } catch (error) {

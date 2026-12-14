@@ -63,6 +63,8 @@ namespace BIMLogLensNext.Native
             groups.Columns.Add("notes", "Notes");
             groups.Columns.Add("elements", "Elements in conflict");
             groups.Columns[8].ReadOnly = true;
+            groups.Columns.Add("grid", "Nearest gridlines");
+            groups.Columns[9].ReadOnly = true;
             for (int i = 1; i <= 3; i++) groups.Columns[i].ReadOnly = true;
             AddTab("Search Set Priorities", sets, Action("Refresh model", RefreshModel), Action("Save configuration", Save));
             AddTab("Clash Group Review", groups, new Label { Text = "Test or group", AutoSize = true }, filter,
@@ -197,7 +199,8 @@ namespace BIMLogLensNext.Native
                 var index = groups.Rows.Add(selection.Contains(review), row.TestName, row.Name,
                     review.Suggested?.ToString() ?? "Unclassified", review.Approved?.ToString() ?? "",
                     review.Rank, review.Reviewed, review.Notes,
-                    string.Join(", ", row.Elements.Select(element => element.DisplayName).Distinct()));
+                    string.Join("; ", row.ElementDetails),
+                    row.GridLocations.Length == 0 ? "Unavailable" : string.Join(", ", row.GridLocations));
                 groups.Rows[index].Tag = row;
             }
         }
@@ -262,7 +265,20 @@ namespace BIMLogLensNext.Native
             var pane = (BIMLogLensNextDockPanePlugin)(record.LoadedPlugin ?? record.LoadPlugin());
             ShowElements(row);
             var note = row.TestName + " / " + row.Name + Environment.NewLine + row.Review.Notes;
-            await pane.PrepareReviewerDraft(row.Review.GroupId, note.Trim(), (int)row.Review.EffectivePriority.Value);
+            if (!string.IsNullOrEmpty(row.Review.LensIssueId))
+                throw new InvalidOperationException("This clash group is already linked to Lens issue #" + row.Review.LensIssueId + ".");
+            var sourceDocument = document;
+            await pane.PrepareReviewerDraft(row.Review.GroupId, note.Trim(), (int)row.Review.EffectivePriority.Value, issue =>
+            {
+                if (IsDisposed || !ReferenceEquals(sourceDocument, document)) return;
+                var current = rows.SingleOrDefault(candidate => GroupKey(candidate.Review).Equals(GroupKey(row.Review)));
+                if (current == null) return;
+                current.Review.LensIssueId = issue.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                selection.Remove(current.Review);
+                RenderSelection();
+                RenderGroups();
+                status.Text = "Imported to Lens issue #" + current.Review.LensIssueId + ".";
+            });
             status.Text = "Review and confirm the issue in Lens Next.";
         }
 
