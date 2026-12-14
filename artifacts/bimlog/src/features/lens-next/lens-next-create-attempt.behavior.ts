@@ -44,3 +44,32 @@ durableHolder.current={fingerprint:await (async()=>{const h={current:null as Len
 const reopened=await executeLensNextCreation(reloadedHolder,input,{...operations,isCurrent:()=>true,capture:async()=>{durableCaptures++;throw Error("saved receipt recovery must not recapture");},create:async()=>{durableCreates++;throw Error("saved receipt recovery must not create");},reopen:async receipt=>{durableReopens++;return receipt.serverId===1079;}});
 assert.equal(reopened.serverId,1079);assert.equal(persisted,null);
 console.log("Durable saved receipt survives panel reload, reopens issue 1079 without recapture or duplicate creation PASS");
+
+const reviewerId = "61ee61b6-1a18-4c73-9ab5-5181b325cda7";
+const reviewerInput = { ...input, reviewerId };
+const reviewerHolder = { ...durableHolder, current: null as LensNextCreationAttempt | null };
+let reviewerWrites = 0;
+const reviewerOperations = {
+  ...operations,
+  isCurrent: () => true,
+  newIdentity: () => { throw Error("Reviewer must keep the clash group identity"); },
+  capture: async (id: string) => {
+    assert.equal(id, reviewerId);
+    return { ContractVersion: "lens-next-navigation.v1" };
+  },
+  create: async (id: string) => {
+    reviewerWrites++;
+    assert.equal(id, reviewerId);
+    return { serverId: 1081, viewpointId: id } as LensNextCreateReceipt;
+  },
+  reopen: async () => false,
+};
+await assert.rejects(() => executeLensNextCreation(reviewerHolder, reviewerInput, reviewerOperations), /Issue #1081 was saved/);
+const restartedReviewer = { ...reviewerHolder, current: null };
+const restoredReviewerIssue = await executeLensNextCreation(restartedReviewer, reviewerInput, {
+  ...reviewerOperations,
+  reopen: async receipt => receipt.serverId === 1081,
+});
+assert.equal(restoredReviewerIssue.viewpointId, reviewerId);
+assert.equal(reviewerWrites, 1);
+console.log("Reviewer retry after restart reopens the issue using the original clash group identity PASS");

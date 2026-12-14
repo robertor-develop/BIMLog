@@ -6,8 +6,8 @@ param(
   [string]$Model2025=''
 )
 $ErrorActionPreference='Stop'
-$release='v1.05.N18-P37'
-$binaryVersion='1.5.18.37'
+$release='v1.05.N19-P38'
+$binaryVersion='1.5.19.38'
 $loadRoot='C:\ProgramData\Autodesk\ApplicationPlugins'
 $results=@()
 foreach($year in @(2021,2025)){
