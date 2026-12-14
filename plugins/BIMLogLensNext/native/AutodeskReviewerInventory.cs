@@ -15,6 +15,8 @@ namespace BIMLogLensNext.Native
             public string Name { get; set; }
             public ClashResultGroup Source { get; set; }
             public ModelItem[] Elements { get; set; }
+            public string[] ElementDetails { get; set; }
+            public string[] GridLocations { get; set; }
             public ClashResult[] Results { get; set; }
 
             public Viewpoint FindSavedViewpoint()
@@ -64,7 +66,7 @@ namespace BIMLogLensNext.Native
                 throw new InvalidOperationException("Refresh Reviewer for the active document.");
             var priorities = profile.Resolve(SearchSets);
             var matches = new Dictionary<ModelItem, List<Guid>>();
-            foreach (var id in priorities.Keys)
+            foreach (var id in sets.Keys)
             {
                 foreach (ModelItem item in sets[id].GetSelectedItems(document))
                 {
@@ -83,16 +85,29 @@ namespace BIMLogLensNext.Native
                     var elements = results
                         .SelectMany(result => new[] { result.Item1, result.Item2 })
                         .Where(item => item != null).Distinct().ToArray();
+                    var classifications = elements.Select(item => new ReviewerClassification(
+                        matches.TryGetValue(item, out var ids) ? (IEnumerable<Guid>)ids : Array.Empty<Guid>(),
+                        priorities)).ToArray();
+                    var descriptions = elements.Select((item, index) =>
+                    {
+                        var classification = classifications[index];
+                        var names = classification.SearchSets.Select(id => sets[id].DisplayName);
+                        return item.DisplayName + " — " + (classification.Suggested?.ToString() ?? "Unclassified") +
+                            (classification.HasOverlap ? " (overlapping Search Sets)" : "") +
+                            (classification.SearchSets.Count > 0 ? ": " + string.Join(", ", names) : "");
+                    }).ToArray();
                     return new Group
                     {
                         TestName = test.DisplayName,
                         Name = group.DisplayName,
                         Source = group,
                         Elements = elements,
+                        ElementDetails = descriptions,
+                        GridLocations = results.Select(result =>
+                            document.Grids.ActiveSystem?.ClosestIntersection(result.Center)?.DisplayName)
+                            .Where(name => !string.IsNullOrWhiteSpace(name)).Distinct().ToArray(),
                         Results = results,
-                        Review = new ReviewerGroup(test.Guid, group.Guid, elements.Select(item =>
-                            new ReviewerClassification(matches.TryGetValue(item, out var ids)
-                                ? (IEnumerable<Guid>)ids : Array.Empty<Guid>(), priorities)))
+                        Review = new ReviewerGroup(test.Guid, group.Guid, classifications)
                     };
                 })).ToArray();
         }

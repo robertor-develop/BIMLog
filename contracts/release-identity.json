@@ -1,7 +1,7 @@
 {
   "schemaVersion": "bimlog-release-identity-v1",
   "product": "BIMLog",
-  "release": { "major": 1, "minor": 5, "native": 18, "platform": 37 },
-  "label": "v1.05.N18-P37",
-  "binaryVersion": "1.5.18.37"
+  "release": { "major": 1, "minor": 5, "native": 19, "platform": 38 },
+  "label": "v1.05.N19-P38",
+  "binaryVersion": "1.5.19.38"
 }

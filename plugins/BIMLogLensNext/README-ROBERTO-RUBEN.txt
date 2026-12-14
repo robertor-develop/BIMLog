@@ -1,5 +1,5 @@
 BIMLog Lens Next for Navisworks Manage 2025
-Release: v1.05.N18-P37
+Release: v1.05.N19-P38
 
 THIS IS THE RUBEN 2025 FIELD-TEST PACKAGE.
 

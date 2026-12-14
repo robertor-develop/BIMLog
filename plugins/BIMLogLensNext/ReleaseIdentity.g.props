@@ -1,9 +1,9 @@
 <Project>
   <!-- Generated from contracts/release-identity.json. Do not edit. -->
   <PropertyGroup>
-    <Version>1.5.18.37</Version>
-    <AssemblyVersion>1.5.18.37</AssemblyVersion>
-    <FileVersion>1.5.18.37</FileVersion>
-    <InformationalVersion>v1.05.N18-P37</InformationalVersion>
+    <Version>1.5.19.38</Version>
+    <AssemblyVersion>1.5.19.38</AssemblyVersion>
+    <FileVersion>1.5.19.38</FileVersion>
+    <InformationalVersion>v1.05.N19-P38</InformationalVersion>
   </PropertyGroup>
 </Project>

@@ -26,6 +26,8 @@ namespace BIMLogLensNext.Native
         private readonly Timer _healthTimer = new Timer();
 
         private bool _webViewReady;
+        private Guid _reviewerDraftId;
+        private Action<int> _reviewerImported;
         private bool _webViewInitializing;
         private bool _documentChangedBlocked;
         private bool _returnToLensNextAfterLogin;
@@ -503,6 +505,7 @@ namespace BIMLogLensNext.Native
                     _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                     _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
                     _webView.CoreWebView2.NavigationStarting += WebViewNavigationStarting;
+                    _webView.CoreWebView2.WebMessageReceived += ReviewerReceiptReceived;
                     _webView.CoreWebView2.NavigationCompleted += WebViewNavigationCompleted;
                     _webView.CoreWebView2.SourceChanged += WebViewSourceChanged;
                     _webView.CoreWebView2.NewWindowRequested += WebViewNewWindowRequested;
@@ -629,17 +632,43 @@ namespace BIMLogLensNext.Native
             }
         }
 
-        internal async System.Threading.Tasks.Task PrepareReviewerDraft(Guid id, string note, int priority)
+        internal async System.Threading.Tasks.Task PrepareReviewerDraft(Guid id, string note, int priority, Action<int> imported)
         {
             if (!_runtime.IsRunning || !_runtime.ActiveDocumentMatches() || !_webViewReady ||
                 _webView.CoreWebView2 == null || !IsLensNextUrl(_webView.CoreWebView2.Source))
                 throw new InvalidOperationException("Connect Lens Next to this Navisworks model first.");
+            _reviewerDraftId = id;
+            _reviewerImported = imported;
             var draft = new System.Web.Script.Serialization.JavaScriptSerializer()
                 .Serialize(new { id = id.ToString("D"), note, priority });
             var result = await _webView.CoreWebView2.ExecuteScriptAsync(
                 "(() => { if (!document.querySelector('details.lens-next__create')) return false;" +
                 "window.dispatchEvent(new CustomEvent('bimlog-reviewer-draft',{detail:" + draft + "})); return true; })()");
             if (result != "true") throw new InvalidOperationException("Lens issue creation is unavailable for this project.");
+        }
+
+        private void ReviewerReceiptReceived(object sender, CoreWebView2WebMessageReceivedEventArgs args)
+        {
+            if (_reviewerImported == null || !IsLensNextUrl(args.Source) || !_runtime.ActiveDocumentMatches())
+                return;
+            try
+            {
+                var message = new System.Web.Script.Serialization.JavaScriptSerializer()
+                    .Deserialize<System.Collections.Generic.Dictionary<string, object>>(args.WebMessageAsJson);
+                if (message == null || !message.TryGetValue("type", out var type) ||
+                    !Equals(type, "bimlog-reviewer-imported") ||
+                    !message.TryGetValue("viewpointId", out var id) ||
+                    !Guid.TryParse(id as string, out var viewpointId) || viewpointId != _reviewerDraftId ||
+                    !message.TryGetValue("serverId", out var serverId) || !(serverId is int issue) || issue < 1)
+                    return;
+                var imported = _reviewerImported;
+                _reviewerImported = null;
+                imported(issue);
+            }
+            catch (Exception error)
+            {
+                LensNextNativeLog.Warn("Reviewer receipt could not be recorded: " + error.Message);
+            }
         }
 
         private bool IsLensNextUrl(string raw)
