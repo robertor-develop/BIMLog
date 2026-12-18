@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import {Link} from "wouter";
 import {useAuthStore} from "@/store/auth";
 import {useI18n} from "@/lib/i18n";
+import {loadAccessProfile, resolveProjectContext, type AccessProfile} from "@/lib/access-profile";
 import "./BimtechSetupPackageImport.css";
 type ModuleRow={key:string;status:string;reason:string|null;redacted:boolean;recordCount:number};
 const reviewSections = [
@@ -41,10 +42,26 @@ type ImportRow={id:string;status:string;sourceRevision:number;targetIntakeId?:st
 type Member={userId:number;userFullName:string;userEmail:string;role:string;status:string};
 export function BimtechSetupPackageImport(){
  const {token}=useAuthStore(),{tt}=useI18n();const [projectId,setProjectId]=useState(()=>new URLSearchParams(location.search).get("projectId")??""),[text,setText]=useState(""),[preview,setPreview]=useState<Preview|null>(null),[imports,setImports]=useState<ImportRow[]>([]),[members,setMembers]=useState<Member[]>([]),[selected,setSelected]=useState<ImportRow|null>(null),[userMappings,setUserMappings]=useState<Record<string,string>>({}),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");const epoch=useRef(0);
- const validProject=/^\d+$/.test(projectId)&&Number(projectId)>0,base=`/api/v1/projects/${projectId}/bimtech-setup-packages`;
+ const [profile,setProfile]=useState<AccessProfile|null>(null);
+ const [profileFailed,setProfileFailed]=useState(false);
+ const fileInput=useRef<HTMLInputElement>(null);
+ useEffect(()=>{
+   setProfile(null);
+   setProfileFailed(false);
+   if(!token)return;
+   const controller=new AbortController();
+   void loadAccessProfile(token,controller.signal).then(result=>{
+     if(!controller.signal.aborted)setProfile(result);
+   }).catch(()=>{
+     if(!controller.signal.aborted)setProfileFailed(true);
+   });
+   return ()=>controller.abort();
+ },[token]);
+ const validProject=!!profile&&/^\d+$/.test(projectId)&&resolveProjectContext(profile,Number(projectId)).allow;
+ const base=`/api/v1/projects/${projectId}/bimtech-setup-packages`;
  const request=async(path:string,method="GET",body?:unknown)=>{const response=await fetch(path,{method,headers:{Authorization:`Bearer ${token}`,...(body===undefined?{}:{"Content-Type":"application/json"})},body:body===undefined?undefined:JSON.stringify(body)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data?.error?.en??data?.code??`HTTP ${response.status}`);return data;};
  const load=async()=>{if(!token||!validProject)return;const current=++epoch.current;try{const [result,memberRows]=await Promise.all([request(base),request(`/api/v1/projects/${projectId}/members`)]);if(current===epoch.current){setImports(Array.isArray(result.imports)?result.imports:[]);setMembers(Array.isArray(memberRows)?memberRows.filter(row=>row.status==="active"):[]);}}catch(reason){if(current===epoch.current)setError(reason instanceof Error?reason.message:"Load failed.");}};
- useEffect(()=>{void load();return()=>{epoch.current++;};},[token,projectId]);
+ useEffect(()=>{void load();return()=>{epoch.current++;};},[token,projectId,validProject]);
  async function reviewFile(file: File) {
    setBusy(true);
    setError("");
@@ -73,7 +90,7 @@ export function BimtechSetupPackageImport(){
  return <main className="setup-package"><header className="setup-package__hero"><Link href="/all-tools">← {tt("All Tools","Todas las herramientas")}</Link><div className="setup-package__eyebrow">BIMTECH → BIMLog</div><h1>{tt("BIMTECH Setup Package","Paquete de configuración BIMTECH")}</h1><p>{tt("Verify and stage a BIMTECH Project Setup export before linking it to BIMLog Intake. Previewing and staging never activate or overwrite a project.","Verifique y prepare una exportación de BIMTECH Project Setup antes de vincularla al Ingreso BIMLog. La vista previa y preparación nunca activan ni sobrescriben un proyecto.")}</p></header>
  <fieldset className="setup-package__destination" disabled={busy} aria-busy={busy}>
    <legend>{tt("Destination and package", "Destino y paquete")}</legend>
-   <label><span>{tt("BIMLog project ID", "ID de proyecto BIMLog")}</span><input inputMode="numeric" value={projectId} placeholder="70"
+   <label><span>{tt("Destination project", "Proyecto de destino")}</span><select value={projectId}
      onChange={event => {
        setProjectId(event.target.value);
        setPreview(null);
@@ -84,13 +101,29 @@ export function BimtechSetupPackageImport(){
        setMembers([]);
        setError("");
        setNotice("");
-     }} /></label>
-   <label className="setup-package__upload"><span>{tt("Upload BIMTECH Setup Package", "Subir paquete de configuración BIMTECH")}</span>
-     <input type="file" accept=".json,application/json" disabled={!validProject} onChange={event => {
+     }}>
+       <option value="">{tt("Select a project", "Seleccionar proyecto")}</option>
+       {profile?.facts.activeProjects.map(project => <option key={project.id} value={project.id}>
+         {tt("Project", "Proyecto")} #{project.id} · {project.role}
+       </option>)}
+       {profile?.facts.isSuperAdmin && validProject && !profile.facts.activeProjects.some(project=>String(project.id)===projectId) &&
+         <option value={projectId}>{tt("Project", "Proyecto")} #{projectId}</option>}
+     </select></label>
+   <div className="setup-package__upload">
+     <button className="setup-package__primary" type="button" disabled={!validProject}
+       aria-describedby="setup-package-upload-help" onClick={()=>fileInput.current?.click()}>
+       {tt("Upload BIMTECH Setup Package (.json)", "Cargar paquete de configuración BIMTECH (.json)")}
+     </button>
+     <p id="setup-package-upload-help">{profileFailed
+       ? tt("Could not load your project access. Reload the page to retry.", "No se pudo cargar tu acceso a proyectos. Recarga la página para reintentar.")
+       : validProject ? tt("Choose the JSON exported from BIMTECH.", "Selecciona el JSON exportado desde BIMTECH.")
+       : tt("Select a destination project to enable JSON upload.", "Selecciona el proyecto de destino para habilitar la carga del JSON.")}</p>
+     <input ref={fileInput} hidden type="file" accept=".json,application/json" disabled={!validProject} onChange={event => {
        const file = event.currentTarget.files?.[0];
        event.currentTarget.value = "";
        if (file) void reviewFile(file);
-     }} /></label>
+     }} />
+   </div>
  </fieldset>
  {error&&<p className="setup-package__message setup-package__message--error" role="alert">{error}</p>}{notice&&<p className="setup-package__message setup-package__message--success" role="status">{notice}</p>}
  {preview&&<section className="setup-package__card setup-package__card--preview"><div className="setup-package__card-heading"><div><span>{tt("Verified package","Paquete verificado")}</span><h2>{preview.project.code} — {preview.project.name}</h2></div><strong>{tt("Revision","Revisión")} {preview.project.revision}</strong></div><code className="setup-package__digest">{preview.contentSha256}</code><SetupPackageReview modules={preview.modules} />{preview.blockingReasons.length>0&&<p>{tt("Items requiring review","Elementos por revisar")}: {preview.blockingReasons.join(", ")}</p>}<button className="setup-package__primary" onClick={()=>void stage()}>{tt("Stage verified package","Preparar paquete verificado")}</button></section>}
