@@ -3,6 +3,8 @@
 This file is the operating manual for any AI development partner (Codex / Claude / Replit Agent)
 working on BIMLog. Read it at the start of every session before making changes.
 
+Follow the [BIMLog Build Acceptance standard](../docs/standards/BUILD_ACCEPTANCE.md) for every build.
+
 [ECOSYSTEM_DOCTRINE.md](./ECOSYSTEM_DOCTRINE.md) is the permanent product-doctrine authority
 beneath Roberto's explicit current instruction. This manual owns agent execution rules; it does
 not redefine ecosystem identity, permanent product laws, standards metadata, or acceptance rules.

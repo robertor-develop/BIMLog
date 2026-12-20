@@ -12,8 +12,8 @@ function assert(condition, message) {
 
 function validate(snapshot) {
   const { release, lens, ledger, status, openLoop, platform, plugin, quality, migration, meeting, viewpoints, provider } = snapshot;
-  assert(release.label === "v1.05.N18-P37", "release identity must match the current P37 candidate");
-  assert(release.binaryVersion === "1.5.18.37", "binary identity must match P37");
+  assert(release.label === "v1.05.N19-P38", "release identity must match the current N19-P38 candidate");
+  assert(release.binaryVersion === "1.5.19.38", "binary identity must match N19-P38");
   assert(lens.supportedProduct === "Lens Next" && lens.supportedProductCount === 1, "Lens Next must be the sole supported Lens product");
   assert(lens.legacyStatus === "migration-only", "Legacy Lens must be migration-only");
   assert(lens.customerFacingLegacyProduct === false && lens.parallelInstallationSupported === false && lens.legacyLoaderAllowedInAcceptedSetup === false, "Legacy Lens cannot remain customer-facing, parallel-installed, or loadable");
