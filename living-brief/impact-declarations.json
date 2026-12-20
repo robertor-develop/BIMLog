@@ -83733,6 +83733,85 @@
         "living-brief/impact-declarations.json"
       ],
       "reviewedChangeSha256": "7e56ce5d821966355e13dc1b8a592e47c4444bf30b95245f13be51701d457f6b"
+    },
+    {
+      "taskId": "BA-05-builder-semantic-reconciliation",
+      "reviewedAt": "2026-12-20T19:50:57.037Z",
+      "reviewedThroughCommit": "fe5e5fcbcf4696d30b90917a4551e501509ab9f8",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Reviewed against the build-acceptance rollout and release metadata repair. This authority retains its existing scope and requirements."
+        },
+        {
+          "key": "claude",
+          "result": "updated",
+          "reason": "Links the operating manual to the shared build acceptance standard."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Reviewed against the build-acceptance rollout and release metadata repair. This authority retains its existing scope and requirements."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Reviewed against the build-acceptance rollout and release metadata repair. This authority retains its existing scope and requirements."
+        },
+        {
+          "key": "platform",
+          "result": "updated",
+          "reason": "Records the N19-P38 BIMTECH upload entry point, project selection and existing authorization."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "Records N19-P38 candidate and QA scope while preserving the outstanding Rubén check."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "Preserves current provider holds and records the separate end-user and installed Reviewer verification gaps."
+        },
+        {
+          "key": "plugin",
+          "result": "updated",
+          "reason": "Records the N19-P38 Reviewer source candidate and the separate physical acceptance boundary."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Reviewed against the build-acceptance rollout and release metadata repair. This authority retains its existing scope and requirements."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Reviewed against the build-acceptance rollout and release metadata repair. This authority retains its existing scope and requirements."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Reviewed against the build-acceptance rollout and release metadata repair. This authority retains its existing scope and requirements."
+        }
+      ],
+      "reason": "Builder reconciliation for the N19-P38 candidate and build acceptance documentation. Independent release acceptance is separate.",
+      "reviewedChangedPaths": [
+        "AGENTS.md",
+        "artifacts/api-server/scripts/generate-platform-md.ts",
+        "contracts/lens-product-status.json",
+        "docs/standards/BUILD_ACCEPTANCE.md",
+        "living-brief/BUILD-ACCEPTANCE-TICKETS.md",
+        "living-brief/CLAUDE.md",
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/PLATFORM.md",
+        "living-brief/PLUGIN.md",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json",
+        "scripts/check-current-state-contract.mjs"
+      ],
+      "reviewedChangeSha256": "61165dbe3b7718e9b00e3881ff48591af28d46cb15042a20b5f4628b9656b4f9"
     }
   ]
 }

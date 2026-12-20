@@ -1,5 +1,9 @@
 ## 2026-11-17 — Governed BIMTECH setup-package intake candidate
 
+## N19-P38 candidate reconciliation
+
+The `v1.05.N19-P38` source candidate includes the BSP-01 project selector and explicit JSON upload control at fe5e5fcbc. QA verified all ten module writes and duplicate-free retry. Rubén’s own project access remains pending.
+
 BIMLog now validates BIMTECH Project Setup format-v1 exports against their canonical full-package and per-module SHA-256 evidence, bounded structure, fixed ten-module contract, record counts, access states and consistency result before any import is staged. Authorized project administrators can preview the exact package, retain the complete verified source and immutable event lineage, map each source identity through a visible selector limited to active members of the same BIMLog project, and explicitly link the accepted package to the existing governed Job Intake. Duplicate content is idempotent, conflicting export identity and stale revisions fail closed, and cross-company or out-of-project mappings are rejected. Preview and staging never modify a project; the final handoff initializes or reopens Intake but deliberately does not activate the project or overwrite live customer records.
 
 Five focused commits cover validation, additive schema, governed API/service behavior, bilingual operator UI, and All Tools discovery. The supplied setup package and its sidecar checksum match exactly; focused positive/negative tests, API/web typechecks, tracked-secret scanning, schema/startup-table reconciliation, and the production web build pass. This records a local release candidate only. No customer package was imported, no project was activated, and no push, publication, deployment or production mutation is claimed here.

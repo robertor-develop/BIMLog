@@ -1,5 +1,9 @@
 # PLUGIN.md — BIMLog Lens Navisworks Plugin Reference
 
+## N19-P38 candidate reconciliation
+
+The `v1.05.N19-P38` source candidate includes the Reviewer release. Physical customer acceptance remains separate from package evidence.
+
 ## Revit 2026.5+ governed navigation candidate — 2026-11-13
 
 The additive BIMLog Lens Revit adapter is a separate governed consumer of the Lens Next issue/viewpoint authority; it does not replace or merge the accepted Navisworks 2021/2025 products. Autodesk's current Revit 2026.5+ runtime requires .NET 10, so the candidate targets `net10.0-windows`, references only the installed official Revit API assemblies, validates exact project/document/model identity and a governed Navisworks-to-Revit transform, uses a bounded authenticated localhost bridge, and persists request/receipt evidence without allowing the browser to invent coordinates.
