@@ -127,8 +127,13 @@ export async function restoreProject(actor: Actor, projectId: number, adminRoles
 export async function setProjectWorkspaceState(actor: Actor, projectId: number, adminRoles: string[], input: { state?: unknown; expectedUpdatedAt?: unknown }) {
   await rejectProtectedProjectMutation(actor, projectId, "change_project_workspace_state");
   return db.transaction(async (tx) => {
-    const [project] = await tx.select().from(projectsTable).where(eq(projectsTable.id, projectId)).limit(1);
-    if (!project) throw new ProjectRetirementError("PROJECT_NOT_FOUND", 404, "Project not found.");
+    // Keep PostgreSQL precision for the atomic write. JS Date loses microseconds.
+    const [observed] = await tx.select({
+      project: projectsTable,
+      stamp: sql<string>`${projectsTable.updatedAt}::text`,
+    }).from(projectsTable).where(eq(projectsTable.id, projectId)).limit(1);
+    const project = observed?.project;
+    if (!observed || !project) throw new ProjectRetirementError("PROJECT_NOT_FOUND", 404, "Project not found.");
     const email = await requireAuthority(tx, actor, project, adminRoles);
     if (project.status === "archived")
       throw new ProjectRetirementError("PROJECT_WORKSPACE_STATE_RETIRED", 409, "Restore the project before changing its workspace state.");
@@ -137,9 +142,10 @@ export async function setProjectWorkspaceState(actor: Actor, projectId: number, 
     if (input.expectedUpdatedAt !== project.updatedAt.toISOString())
       throw new ProjectRetirementError("PROJECT_WORKSPACE_STATE_STALE", 409, "The project changed before its workspace state was saved.");
     if (project.status === state) return { changed: false, projectId, status: state, updatedAt: project.updatedAt.toISOString() };
-    const changedAt = new Date();
+    // Advance beyond the observed version even when the clock remains in the same millisecond.
+    const changedAt = new Date(Math.max(Date.now(), project.updatedAt.getTime() + 1));
     const [updated] = await tx.update(projectsTable).set({ status: state, updatedAt: changedAt })
-      .where(and(eq(projectsTable.id, projectId), eq(projectsTable.updatedAt, project.updatedAt))).returning();
+      .where(and(eq(projectsTable.id, projectId), sql`${projectsTable.updatedAt} = ${observed.stamp}::timestamp`)).returning();
     if (!updated) throw new ProjectRetirementError("PROJECT_WORKSPACE_STATE_CONCURRENT_CHANGE", 409, "The project changed while its workspace state was being saved.");
     await tx.insert(adminActionsLogTable).values({ adminUserId: actor.userId, adminEmail: email, action: "change_project_workspace_state",
       targetType: "project", targetId: String(projectId), details: { projectName: project.name, projectCode: project.code,

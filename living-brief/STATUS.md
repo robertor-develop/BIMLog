@@ -1,5 +1,9 @@
 ## 2026-11-17 — Governed BIMTECH setup-package intake candidate
 
+## Academy workspace status successor
+
+The v1.05.N19-P38 Academy candidate uses the full PostgreSQL timestamp for compare-and-swap and advances the millisecond version on every successful change. Independent review and live verification are separate. The published standards release at 28c88350 is the baseline.
+
 ## N19-P38 candidate reconciliation
 
 The `v1.05.N19-P38` source candidate includes the BSP-01 project selector and explicit JSON upload control at fe5e5fcbc. QA verified all ten module writes and duplicate-free retry. Rubén’s own project access remains pending.
