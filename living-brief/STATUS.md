@@ -2,7 +2,7 @@
 
 ## BIMTECH project intake upload entry
 
-The intake upload-entry candidate places a visible BIMTECH JSON upload link in the Job Intake & Setup header and passes the active project to the existing importer. Browser and release acceptance are recorded separately.
+The intake upload-entry candidate places a visible BIMTECH JSON upload link in the Job Intake & Setup header and passes the active project to the existing importer. The package preview displays five expanded sections with the ten modules in review order. Local project-admin browser verification passed with PRUE-01. Release acceptance is recorded separately.
 
 ## Academy workspace status successor
 

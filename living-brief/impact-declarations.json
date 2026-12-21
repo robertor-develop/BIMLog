@@ -83948,13 +83948,14 @@
       "reason": "Builder impact review for the project Intake entry point. Independent release acceptance is separate.",
       "reviewedChangedPaths": [
         "artifacts/bimlog/src/pages/BimtechSetupPackageImport.behavior.tsx",
+        "artifacts/bimlog/src/pages/BimtechSetupPackageImport.tsx",
         "artifacts/bimlog/src/pages/JobIntakeWorkspace.tsx",
         "living-brief/OPEN_LOOP.md",
         "living-brief/OPEN_LOOP_DISPOSITIONS.json",
         "living-brief/STATUS.md",
         "living-brief/impact-declarations.json"
       ],
-      "reviewedChangeSha256": "c27012a7b8567d6bc37040f0c16d96eb11bbe624e370fbc49a0e354ff956b780"
+      "reviewedChangeSha256": "dd3b468791cc4c83039057004ae5a5d71f91cd80bc1988a03ac7e77f32ac0dbd"
     }
   ]
 }

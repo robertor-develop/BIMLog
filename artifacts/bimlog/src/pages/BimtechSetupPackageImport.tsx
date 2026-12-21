@@ -5,26 +5,39 @@ import {useI18n} from "@/lib/i18n";
 import {loadAccessProfile, resolveProjectContext, type AccessProfile} from "@/lib/access-profile";
 import "./BimtechSetupPackageImport.css";
 type ModuleRow={key:string;status:string;reason:string|null;redacted:boolean;recordCount:number};
+const moduleLabels = {
+  project: ["Project", "Proyecto"],
+  client: ["Client", "Cliente"],
+  contract: ["Contract", "Contrato"],
+  scope: ["Scope", "Alcance"],
+  estimate: ["Estimate", "Estimación"],
+  executionPlan: ["Execution Plan", "Plan de ejecución"],
+  financialBaseline: ["Financial Baseline", "Línea base financiera"],
+  controlReference: ["Control Reference", "Referencia de control"],
+  team: ["Team", "Equipo"],
+  folderRouting: ["Folder Routing", "Rutas de carpetas"],
+} as const;
+
 const reviewSections = [
   { title: ["Project information", "Información del proyecto"], keys: ["project", "client", "contract"] },
   { title: ["Scope and estimating", "Alcance y estimación"], keys: ["scope", "estimate"] },
   { title: ["Execution planning", "Planificación de ejecución"], keys: ["executionPlan"] },
-  { title: ["Financial baseline", "Línea base financiera"], keys: ["financialBaseline"] },
+  { title: ["Financial review", "Revisión financiera"], keys: ["financialBaseline"] },
   { title: ["Operational configuration", "Configuración operativa"], keys: ["controlReference", "team", "folderRouting"] },
 ] as const;
 
 function SetupPackageReview({ modules }: { modules: ModuleRow[] }) {
   const { tt } = useI18n();
   return <div className="setup-package__review">
-    {reviewSections.map(({ title, keys }) => (
-      <details className="setup-package__review-section" key={title[0]}>
-        <summary>{tt(title[0], title[1])}</summary>
+    {reviewSections.map(({ title, keys }, index) => (
+      <details className="setup-package__review-section" key={title[0]} open>
+        <summary>{String(index + 1).padStart(2, "0")} — {tt(title[0], title[1])}</summary>
         <ul>
           {keys.map(key => {
             const module = modules.find(row => row.key === key);
             if (!module) return null;
             return <li key={key}>
-              <span>{key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, letter => letter.toUpperCase())}</span>
+              <span>{tt(...moduleLabels[key])}</span>
               <span>{module.status === "INCLUDED"
                 ? tt(`${module.recordCount} records`, `${module.recordCount} registros`)
                 : tt("Unavailable", "No disponible")}

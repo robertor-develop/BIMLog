@@ -2,11 +2,12 @@
   "schemaVersion": 1,
   "reconciledThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
   "catalogSha256": "dc5f759ff121fabd0f4d84bca362dc75a8f290bb38638f2eb4859c10132291a2",
-  "bundleSha256": "ba4e937c759075cc0af9622aa976248d9412786476e088abf8d0b6ed3a34a604",
+  "bundleSha256": "c74b397ba2e989a90e2e46e265fa73df12d7c1191ba037375e922d837fc62999",
   "impact": {
     "baselineCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
     "changedPaths": [
       "artifacts/bimlog/src/pages/BimtechSetupPackageImport.behavior.tsx",
+      "artifacts/bimlog/src/pages/BimtechSetupPackageImport.tsx",
       "artifacts/bimlog/src/pages/JobIntakeWorkspace.tsx",
       "living-brief/OPEN_LOOP.md",
       "living-brief/OPEN_LOOP_DISPOSITIONS.json",
@@ -120,8 +121,8 @@
     {
       "key": "status",
       "file": "STATUS.md",
-      "sha256": "acfb9638d466fc69ac8141ab46c8ecd6e8223a63f5ca15abbd2d7b453dd62716",
-      "sourceChangedAt": "2026-12-21T22:41:45.406Z",
+      "sha256": "044b4b983b05c17782c9d0850391cbb159db9762901121ac0fc85f76a87e55fb",
+      "sourceChangedAt": "2026-12-21T22:51:35.383Z",
       "changeState": "candidate",
       "reconciledThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
       "semanticReviewedThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
@@ -132,8 +133,8 @@
     {
       "key": "open_loop",
       "file": "OPEN_LOOP.md",
-      "sha256": "c834e3354601259641e4c75fbfbd9d5cd65504cfc7663dbd1f66031c65a75c23",
-      "sourceChangedAt": "2026-12-21T22:41:45.406Z",
+      "sha256": "f6591f5e9e71b24cd021ad383df29811fa7fb287ccebc254e21d01e303c291b3",
+      "sourceChangedAt": "2026-12-21T22:51:35.383Z",
       "changeState": "candidate",
       "reconciledThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
       "semanticReviewedThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
