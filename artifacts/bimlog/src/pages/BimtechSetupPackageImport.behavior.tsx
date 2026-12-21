@@ -5,4 +5,9 @@ for(const token of ["Upload BIMTECH Setup Package","reviewFile(file)","Stage ver
 assert.ok(!page.includes("Verify package"), "upload must start verification without another click");
 assert.ok(!page.includes("mappingText"),"raw JSON mapping editor must not be exposed");
 assert.ok(app.includes('path="/bimtech-setup-package"'));assert.ok(directory.includes('id:"bimtech-setup-package"'));assert.ok(directory.includes('group:"Intake"'));
+const intake = fs.readFileSync(new URL("./JobIntakeWorkspace.tsx", import.meta.url), "utf8");
+const intakeHeader = intake.slice(intake.indexOf("Job Intake & Setup"), intake.indexOf("<details className=\"ji-head-tools\">"));
+assert.ok(intakeHeader.includes('href={`/bimtech-setup-package?projectId=${projectId}`}'));
+assert.ok(intakeHeader.includes("Upload BIMTECH Setup Package (.json)"));
+assert.ok(intakeHeader.includes("Cargar paquete de configuración BIMTECH (.json)"));
 console.log("BIMTECH_SETUP_PACKAGE_UI=PASS bilingual=true discoverable=true");

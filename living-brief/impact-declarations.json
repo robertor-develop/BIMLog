@@ -83883,6 +83883,78 @@
         "living-brief/impact-declarations.json"
       ],
       "reviewedChangeSha256": "8cde58ec370a3e232ea7d4b4eeb7b8a901cb670b068d24b73135717bee6fb233"
+    },
+    {
+      "taskId": "bimtech-intake-upload-link",
+      "reviewedAt": "2026-12-21T22:41:45.068Z",
+      "reviewedThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+        },
+        {
+          "key": "claude",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+        },
+        {
+          "key": "platform",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "The intake upload-entry candidate places a visible BIMTECH JSON upload link in the Job Intake & Setup header and passes the active project to the existing importer. Browser and release acceptance are recorded separately."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "The project intake upload-entry candidate requires role-scoped browser and release acceptance."
+        },
+        {
+          "key": "plugin",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+        }
+      ],
+      "reason": "Builder impact review for the project Intake entry point. Independent release acceptance is separate.",
+      "reviewedChangedPaths": [
+        "artifacts/bimlog/src/pages/BimtechSetupPackageImport.behavior.tsx",
+        "artifacts/bimlog/src/pages/JobIntakeWorkspace.tsx",
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json"
+      ],
+      "reviewedChangeSha256": "c27012a7b8567d6bc37040f0c16d96eb11bbe624e370fbc49a0e354ff956b780"
     }
   ]
 }

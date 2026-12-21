@@ -1,5 +1,9 @@
 ## 2026-11-17 — Governed BIMTECH setup-package intake candidate
 
+## BIMTECH project intake upload entry
+
+The intake upload-entry candidate places a visible BIMTECH JSON upload link in the Job Intake & Setup header and passes the active project to the existing importer. Browser and release acceptance are recorded separately.
+
 ## Academy workspace status successor
 
 The v1.05.N19-P38 Academy candidate uses the full PostgreSQL timestamp for compare-and-swap and advances the millisecond version on every successful change. Independent review and live verification are separate. The published standards release at 28c88350 is the baseline.

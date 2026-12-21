@@ -1206,6 +1206,9 @@ export function JobIntakeWorkspace() {
                 "Convierta el trabajo negociado en un proyecto BIMLog ejecutable. La activación operativa básica está disponible para cada miembro del proyecto; las funciones comerciales aparecen solamente cuando están habilitadas en Control Total.",
               )}
             </p>
+            <Link className="ji-navigation-link" href={`/bimtech-setup-package?projectId=${projectId}`}>
+              {tt("Upload BIMTECH Setup Package (.json)", "Cargar paquete de configuración BIMTECH (.json)")}
+            </Link>
             <details className="ji-head-tools">
               <summary>{tt("More Intake tools", "Más herramientas de Ingreso")}</summary>
               <div className="ji-actions">
