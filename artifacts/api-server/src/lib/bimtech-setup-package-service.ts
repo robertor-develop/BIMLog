@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import {pool} from "@workspace/db";
-import {initializeJobIntake} from "./job-intake-service";
+import { projectBimtechDraft } from "./bimtech-intake-draft";
+import {initializeJobIntake, saveImportedIntakeDraft} from "./job-intake-service";
 import {BIMTECH_SETUP_MODULES,BimtechSetupPackageError,validateBimtechSetupPackage} from "./bimtech-setup-package";
 import {waitForBimtechSetupPackageMigration} from "./bimtech-setup-package-migration";
 import {waitForJobIntakeMigration} from "./job-intake-migration";
@@ -33,15 +34,80 @@ export async function persistBimtechSetupModules(client:any,input:{importId:stri
  }
  return [...BIMTECH_SETUP_MODULES];
 }
+type MappingScope = {
+ companyId: number; projectId: number; organizationId: string;
+ sourceProjectId: string; importId: string; sourceUsers: string[];
+};
+
+async function resolveBimtechTeam(client: Pick<typeof pool, "query">, input: MappingScope) {
+ const verifiedMappings = await client.query<{ source_user_id: string; target_user_id: number }> (
+    `WITH candidates AS (
+       SELECT link."sourceUserId" AS source_user_id, link."targetUserId" AS target_user_id
+       FROM bimtech_setup_package_imports prior
+       CROSS JOIN LATERAL jsonb_to_recordset(COALESCE(prior.mappings_json->'users', '[]'::jsonb))
+         AS link("sourceUserId" text, "targetUserId" integer)
+       WHERE prior.company_id=$1 AND prior.project_id=$2 AND prior.source_organization_id=$3
+         AND prior.source_project_id=$4 AND (prior.status='applied' OR prior.id=$5)
+         AND link."sourceUserId"=ANY($6::text[])
+     ), resolved AS (
+       SELECT source_user_id, MIN(target_user_id) AS target_user_id
+       FROM candidates GROUP BY source_user_id
+       HAVING COUNT(DISTINCT target_user_id)=1
+     )
+     SELECT r.source_user_id, r.target_user_id
+     FROM resolved r
+     WHERE EXISTS (
+       SELECT 1 FROM project_members pm JOIN users u ON u.id=pm.user_id AND u.company_id=$1
+       WHERE pm.project_id=$2 AND pm.status='active' AND pm.user_id=r.target_user_id
+     )`,
+    [input.companyId, input.projectId, input.organizationId, input.sourceProjectId, input.importId, input.sourceUsers],
+   );
+ return new Map(verifiedMappings.rows.map(row => [row.source_user_id, row.target_user_id]));
+}
+
+const requiredModules = ["project", "scope", "controlReference", "executionPlan"];
+
+async function reviewBimtechImport(client: Pick<typeof pool, "query">, input: MappingScope, validated: ReturnType<typeof validateBimtechSetupPackage>) {
+ const { preview } = validated;
+ const targets = await resolveBimtechTeam(client, input);
+ const mappings = preview.sourceUsers.map(user => ({
+  ...user,
+  targetUserId: targets.get(user.sourceUserId) ?? null,
+ }));
+ const mismatch = await client.query(
+  `SELECT 1 FROM bimtech_setup_package_imports
+   WHERE company_id=$1 AND project_id=$2 AND status='applied' AND id<>$3
+     AND (source_organization_id<>$4 OR source_project_id<>$5 OR source_revision >= $6)
+   LIMIT 1`,
+  [input.companyId, input.projectId, input.importId, input.organizationId, input.sourceProjectId, preview.project.revision],
+ );
+ const intake = (await client.query("SELECT revision,status,data FROM job_intakes WHERE project_id=$1 AND company_id=$2",
+   [input.projectId,input.companyId])).rows[0];
+ const projection = projectBimtechDraft(intake?.data, validated.package);
+ return {
+  draft: { revision: intake?.revision ?? null, locked: intake?.status === "activated",
+    added: projection.added, pricedItems: projection.pricedItems, preserved: projection.preserved, newItems: projection.newItems },
+  mappings,
+  missingRequiredModules: requiredModules.filter(key => !preview.modules.some(module => module.key === key && module.status === "INCLUDED")),
+  destinationConflict: Boolean(mismatch.rowCount),
+ };
+}
+
 export function previewBimtechSetupPackage(raw:unknown){return validateBimtechSetupPackage(raw).preview;}
 export async function stageBimtechSetupPackage(input:{actorUserId:number;companyId:number;projectId:unknown;raw:unknown}){
  await waitForJobIntakeMigration();
  await waitForBimtechSetupPackageMigration();const projectId=positive(input.projectId,"projectId"),validated=validateBimtechSetupPackage(input.raw),p=validated.preview,client=await pool.connect();
- try{await client.query("BEGIN");const scoped=(await client.query("SELECT p.id FROM projects p JOIN project_members pm ON pm.project_id=p.id AND pm.user_id=$2 AND pm.status='active' JOIN users u ON u.id=$2 WHERE p.id=$1 AND u.company_id=$3 FOR UPDATE OF p",[projectId,input.actorUserId,input.companyId])).rows[0];if(!scoped)throw new BimtechSetupPackageError(403,"BIMTECH_PACKAGE_PROJECT_ACCESS","Active same-company project membership is required.");
+ try{await client.query("BEGIN");const scoped=(await client.query("SELECT p.id FROM projects p JOIN users creator ON creator.id=p.created_by_id JOIN project_members pm ON pm.project_id=p.id AND pm.user_id=$2 AND pm.status='active' JOIN users u ON u.id=$2 WHERE p.id=$1 AND u.company_id=$3 AND p.status<>'archived' AND COALESCE((SELECT company_id FROM project_company_binding_versions WHERE project_id=p.id ORDER BY version DESC LIMIT 1),creator.company_id)=$3 FOR UPDATE OF p",[projectId,input.actorUserId,input.companyId])).rows[0];if(!scoped)throw new BimtechSetupPackageError(403,"BIMTECH_PACKAGE_PROJECT_ACCESS","Active same-company project membership is required.");
+ const analyze = (importId: string) => reviewBimtechImport(client, {
+  companyId: input.companyId, projectId, organizationId: p.project.organizationId,
+  sourceProjectId: p.project.id, importId, sourceUsers: p.sourceUsers.map(user => user.sourceUserId),
+ }, validated);
  const conflicting=(await client.query("SELECT id,content_sha256 FROM bimtech_setup_package_imports WHERE project_id=$1 AND source_export_id=$2 FOR UPDATE",[projectId,p.exportId])).rows[0];if(conflicting&&conflicting.content_sha256!==p.contentSha256)throw new BimtechSetupPackageError(409,"BIMTECH_PACKAGE_EXPORT_CONFLICT","This BIMTECH export identity is already bound to different content.");
- const existing=(await client.query("SELECT * FROM bimtech_setup_package_imports WHERE project_id=$1 AND content_sha256=$2 FOR UPDATE",[projectId,p.contentSha256])).rows[0];if(existing){await client.query("COMMIT");return{importId:existing.id,status:existing.status,idempotent:true,preview:existing.preview_json};}
+ const existing=(await client.query("SELECT * FROM bimtech_setup_package_imports WHERE project_id=$1 AND content_sha256=$2 FOR UPDATE",[projectId,p.contentSha256])).rows[0];if(existing){if(existing.company_id!==input.companyId || existing.source_organization_id!==p.project.organizationId || existing.source_project_id!==p.project.id || existing.source_revision!==p.project.revision || existing.package_sha256!==p.packageSha256)
+   throw new BimtechSetupPackageError(409,"BIMTECH_PACKAGE_METADATA_CONFLICT","The stored package has different source or export metadata.");
+ const review=await analyze(existing.id);await client.query("COMMIT");return{importId:existing.id,status:existing.status,idempotent:true,preview:p,review};}
  const newer=(await client.query("SELECT source_revision FROM bimtech_setup_package_imports WHERE project_id=$1 AND source_project_id=$2 AND status IN('mapped','applied') ORDER BY source_revision DESC LIMIT 1",[projectId,p.project.id])).rows[0];if(newer&&Number(newer.source_revision)>=p.project.revision)throw new BimtechSetupPackageError(409,"BIMTECH_PACKAGE_REVISION_STALE","A same or newer BIMTECH project revision is already accepted.");
- const id=crypto.randomUUID();await client.query("INSERT INTO bimtech_setup_package_imports(id,company_id,project_id,source_organization_id,source_project_id,source_export_id,source_revision,content_sha256,package_sha256,package_json,preview_json,requested_by_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11::jsonb,$12)",[id,input.companyId,projectId,p.project.organizationId,p.project.id,p.exportId,p.project.revision,p.contentSha256,p.packageSha256,JSON.stringify(validated.package),JSON.stringify(p),input.actorUserId]);await event(client,{importId:id,projectId,actorUserId:input.actorUserId,eventType:"bimtech_package_staged",evidence:{contentSha256:p.contentSha256,sourceProjectId:p.project.id,sourceRevision:p.project.revision}});await client.query("COMMIT");return{importId:id,status:"staged",idempotent:false,preview:p};
+ const id=crypto.randomUUID();await client.query("INSERT INTO bimtech_setup_package_imports(id,company_id,project_id,source_organization_id,source_project_id,source_export_id,source_revision,content_sha256,package_sha256,package_json,preview_json,requested_by_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11::jsonb,$12)",[id,input.companyId,projectId,p.project.organizationId,p.project.id,p.exportId,p.project.revision,p.contentSha256,p.packageSha256,JSON.stringify(validated.package),JSON.stringify(p),input.actorUserId]);await event(client,{importId:id,projectId,actorUserId:input.actorUserId,eventType:"bimtech_package_staged",evidence:{contentSha256:p.contentSha256,sourceProjectId:p.project.id,sourceRevision:p.project.revision}});const resolution=await analyze(id);await client.query("COMMIT");return{importId:id,status:"staged",idempotent:false,preview:p,review:resolution};
  }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
 }
 export async function listBimtechSetupPackages(input:{actorUserId:number;companyId:number;projectId:unknown}){
@@ -57,11 +123,11 @@ export async function mapBimtechSetupPackage(input:{actorUserId:number;companyId
  for(const row of normalized){const target=(await client.query("SELECT u.id FROM users u JOIN project_members pm ON pm.user_id=u.id AND pm.project_id=$2 AND pm.status='active' WHERE u.id=$1 AND u.company_id=$3",[row.targetUserId,projectId,input.companyId])).rows[0];if(!target)throw new BimtechSetupPackageError(400,"BIMTECH_PACKAGE_MAPPING_TARGET","Every target user must be an active member of this BIMLog project.");}
  const mapping={users:normalized};await client.query("UPDATE bimtech_setup_package_imports SET mappings_json=$2::jsonb,status='mapped',updated_at=now() WHERE id=$1",[importId,JSON.stringify(mapping)]);await event(client,{importId,projectId,actorUserId:input.actorUserId,eventType:"bimtech_package_mapped",evidence:{mappedUsers:normalized.length,sourceUsers:sourceIds.length}});await client.query("COMMIT");return{importId,status:"mapped",mappings:mapping,unmappedSourceUsers:sourceIds.filter((id:string)=>!normalized.some(row=>row.sourceUserId===id))};}catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
 }
-export async function applyBimtechSetupPackage(input:{actorUserId:number;companyId:number;projectId:unknown;importId:unknown;confirmed:unknown}){
+export async function applyBimtechSetupPackage(input:{actorUserId:number;companyId:number;projectId:unknown;importId:unknown;confirmed:unknown;reviewedUsers?:unknown;reviewedRevision?:unknown;keepExternalReferences?:unknown}){
  await waitForJobIntakeMigration();
  await waitForBimtechSetupPackageMigration();const projectId=positive(input.projectId,"projectId"),importId=String(input.importId??"");if(input.confirmed!==true)throw new BimtechSetupPackageError(400,"BIMTECH_PACKAGE_CONFIRMATION","Explicit confirmation is required.");if(!UUID.test(importId))throw new BimtechSetupPackageError(400,"BIMTECH_PACKAGE_IMPORT_ID","Import identity is invalid.");
  const record=(await pool.query("SELECT * FROM bimtech_setup_package_imports WHERE id=$1 AND project_id=$2 AND company_id=$3",[importId,projectId,input.companyId])).rows[0];if(!record)throw new BimtechSetupPackageError(404,"BIMTECH_PACKAGE_IMPORT_NOT_FOUND","Staged package not found.");if(record.status==="applied")return{importId,status:"applied",targetIntakeId:record.target_intake_id,idempotent:true,importedModules:[...BIMTECH_SETUP_MODULES],intakeHref:`/projects/${projectId}/intake`,activationPerformed:false};
- const required=["project","scope","controlReference","executionPlan"];const unavailable=new Map((record.preview_json?.modules??[]).map((row:any)=>[row.key,row.status]));const missing=required.filter(key=>unavailable.get(key)!=="INCLUDED");if(missing.length)throw new BimtechSetupPackageError(422,"BIMTECH_PACKAGE_READINESS","Required setup modules are incomplete: "+missing.join(", ")+".");
+ const unavailable=new Map((record.preview_json?.modules??[]).map((row:any)=>[row.key,row.status]));const missing=requiredModules.filter(key=>unavailable.get(key)!=="INCLUDED");if(missing.length)throw new BimtechSetupPackageError(422,"BIMTECH_PACKAGE_READINESS","Required setup modules are incomplete: "+missing.join(", ")+".");
  const assignments: Array<{ user_id: string }> = record.package_json?.modules?.team?.assignments ?? [];
  const sourceUsers = [...new Set(assignments.map(row => row.user_id))];
  let idempotent = false;
@@ -91,43 +157,44 @@ export async function applyBimtechSetupPackage(input:{actorUserId:number;company
      "This BIMLog project is already linked to a different BIMTECH project or to the same or a newer revision.",
     );
    }
-   const verifiedMappings = await client.query<{ source_user_id: string; target_user_id: number }> (
-    `WITH candidates AS (
-       SELECT link."sourceUserId" AS source_user_id, link."targetUserId" AS target_user_id
-       FROM bimtech_setup_package_imports prior
-       CROSS JOIN LATERAL jsonb_to_recordset(COALESCE(prior.mappings_json->'users', '[]'::jsonb))
-         AS link("sourceUserId" text, "targetUserId" integer)
-       WHERE prior.company_id=$1 AND prior.project_id=$2 AND prior.source_organization_id=$3
-         AND prior.source_project_id=$4 AND (prior.status='applied' OR prior.id=$5)
-         AND link."sourceUserId"=ANY($6::text[])
-     ), resolved AS (
-       SELECT source_user_id, MIN(target_user_id) AS target_user_id
-       FROM candidates GROUP BY source_user_id
-       HAVING COUNT(DISTINCT target_user_id)=1
-     )
-     SELECT r.source_user_id, r.target_user_id
-     FROM resolved r
-     WHERE EXISTS (
-       SELECT 1 FROM project_members pm
-       WHERE pm.project_id=$2 AND pm.status='active' AND pm.user_id=r.target_user_id
-     )`,
-    [input.companyId, projectId, record.source_organization_id, record.source_project_id, importId, sourceUsers],
-   );
-   const targets = new Map(verifiedMappings.rows.map(row => [row.source_user_id, row.target_user_id]));
+   const targets = await resolveBimtechTeam(client, {
+    companyId: input.companyId, projectId, organizationId: record.source_organization_id,
+    sourceProjectId: record.source_project_id, importId, sourceUsers,
+   });
    const unresolved = sourceUsers.filter(id => !targets.has(id));
-   if (unresolved.length) {
+   const reviewedImport = input.reviewedUsers !== undefined;
+   if (unresolved.length && !(reviewedImport && input.keepExternalReferences === true)) {
     throw new BimtechSetupPackageError(422, "BIMTECH_PACKAGE_USER_MAPPING_REQUIRED",
      `No unambiguous active BIMLog project membership is linked to BIMTECH user ID(s): ${unresolved.join(", ")}. Check the integration identity bindings.`);
    }
-   const mappings = { users: sourceUsers.map(sourceUserId => ({ sourceUserId, targetUserId: targets.get(sourceUserId) })) };
+   const mappings = { users: sourceUsers.map(sourceUserId => ({ sourceUserId, targetUserId: targets.get(sourceUserId) ?? null })) };
+   if (input.reviewedUsers !== undefined) {
+    const reviewed = input.reviewedUsers;
+    if (!Array.isArray(reviewed) || reviewed.length !== mappings.users.length ||
+        !mappings.users.every(user => reviewed.some(row =>
+          row?.sourceUserId === user.sourceUserId && row?.targetUserId === user.targetUserId))) {
+     throw new BimtechSetupPackageError(409, "BIMTECH_PACKAGE_REVIEW_CHANGED",
+      "Project user bindings changed after review. Upload the package again to refresh the review.");
+    }
+   }
+   if (reviewedImport) {
+    const row = (await client.query("SELECT * FROM job_intakes WHERE id=$1 AND company_id=$2 AND project_id=$3 FOR UPDATE",
+      [intakeId, input.companyId, projectId])).rows[0];
+    if (!row || row.status === "activated" || (input.reviewedRevision !== row.revision &&
+        !(input.reviewedRevision === null && row.revision === 1))) {
+      throw new BimtechSetupPackageError(409, "BIMTECH_PACKAGE_INTAKE_CHANGED", "Job Intake changed or is already active. Refresh the review.");
+    }
+    const projection = projectBimtechDraft(row.data,record.package_json);
+    await saveImportedIntakeDraft(client,row,projection.data,input.actorUserId,importId);
+   }
    await persistBimtechSetupModules(client,{importId,companyId:input.companyId,projectId,actorUserId:input.actorUserId,packageJson:record.package_json});
    await client.query(
     "UPDATE bimtech_setup_package_imports SET status='applied',target_intake_id=$2,applied_by_id=$3,mappings_json=$4::jsonb,applied_at=now(),updated_at=now() WHERE id=$1",
-    [importId, intakeId, input.actorUserId, JSON.stringify(mappings)],
+    [importId, intakeId, input.actorUserId, JSON.stringify({users: mappings.users.filter(user => user.targetUserId !== null), externalReferences: unresolved})],
    );
    await event(client, {
     importId, projectId, actorUserId: input.actorUserId, eventType: "bimtech_package_linked_to_intake",
-     evidence: {intakeId, contentSha256: record.content_sha256, importedModules: BIMTECH_SETUP_MODULES, activationPerformed: false},
+     evidence: {intakeId, contentSha256: record.content_sha256, importedModules: BIMTECH_SETUP_MODULES, externalReferences: unresolved.length, activationPerformed: false},
    });
   },
  });

@@ -10,6 +10,7 @@ import { isBimtechDeliveryCompany } from "@/lib/shop-drawing-delivery";
 import { intakeResumeTarget, parseIntakeResume, withIntakeReturn } from "@/lib/return-context";
 import { intakeReadinessLabel } from "@/lib/intake-readiness-presentation";
 import { hydrateSelectedDeliveryWorkflowGuidance } from "@/lib/job-intake-delivery-defaults";
+import { BimtechSetupPackageImport } from "./BimtechSetupPackageImport";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useRoute } from "wouter";
 import {
@@ -108,6 +109,7 @@ export function JobIntakeWorkspace() {
   const [, route] = useRoute("/projects/:id/intake");
   const [, setLocation] = useLocation();
   const projectId = Number(route?.id);
+  const [reviewProject, setReviewProject] = useState<number | null>(null);
   const [intake, setIntake] = useState<any>(null),
     [data, setData] = useState<any>(blank),
     [error, setError] = useState(""),
@@ -351,6 +353,8 @@ export function JobIntakeWorkspace() {
     if (restored === "documents") document.getElementById("ji-documents")?.setAttribute("open", "");
     const item = returnContext?.item ?? readJobIntakeActiveItem(projectId);
     preserveJobIntakeActiveItem(projectId, item);
+    // Ordinary entry must leave both manual setup and the upload control in view.
+    if (!returnContext && !item && restored === "identity") return;
     const target = returnContext ? intakeResumeTarget(returnContext) : item && /^ji-[a-zA-Z0-9_-]{1,100}$/.test(item) ? item : `ji-${restored}`;
     let highlightTimer: number | undefined;
     const frame = window.requestAnimationFrame(() => {
@@ -1228,6 +1232,12 @@ export function JobIntakeWorkspace() {
             </div>
           </div>
         </div>
+        <BimtechSetupPackageImport key={projectId} destinationProjectId={projectId}
+          destinationName={intake.project?.name} disabled={busy || saveState !== "saved"}
+          onReview={open => setReviewProject(open ? projectId : null)} onApplied={load}/>
+        <div hidden={reviewProject === projectId}>
+        {intake.events?.some((entry: {eventType: string}) => entry.eventType === "bimtech_package_imported") &&
+          <p className="ji-ok" role="status">{tt("Configuration imported from BIMTECH · Setup Package V1", "Configuración importada desde BIMTECH · Paquete V1")}</p>}
         <section className="ji-readiness" aria-label={tt("Job readiness overview", "Resumen de preparación del trabajo")}>
           <div className="ji-readiness-card ji-readiness-primary">
             <h2>{tt("Setup readiness", "Preparación de configuración")}</h2>
@@ -1796,9 +1806,11 @@ export function JobIntakeWorkspace() {
                       }
                     >
                       <option value="">
-                        {tt("Select a project company", "Seleccione una empresa del proyecto")}
+                        {data.identity.clientCompanyId && data.identity.clientCompany && !data.identity.clientCompanyId
+                            ? data.identity.clientCompany + tt(" · Unlinked", " · Sin vincular")
+                            : tt("Select a project company", "Seleccione una empresa del proyecto")}
                       </option>
-                      {data.identity.clientCompany &&
+                      {data.identity.clientCompanyId && data.identity.clientCompany &&
                         !clientCompanyOptions.includes(data.identity.clientCompany) && (
                           <option value={data.identity.clientCompanyId || ""}>
                             {data.identity.clientCompany}
@@ -2530,6 +2542,7 @@ export function JobIntakeWorkspace() {
             </div>
           </div>
         </fieldset>
+        </div>
       </main>
     </FinancialProjectShell>
   );

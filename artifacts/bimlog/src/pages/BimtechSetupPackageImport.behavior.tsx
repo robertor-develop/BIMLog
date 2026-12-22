@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-const page=fs.readFileSync(new URL("./BimtechSetupPackageImport.tsx",import.meta.url),"utf8"),app=fs.readFileSync(new URL("../App.tsx",import.meta.url),"utf8"),directory=fs.readFileSync(new URL("../lib/capability-directory.ts",import.meta.url),"utf8");
-for(const token of ["Upload BIMTECH Setup Package","reviewFile(file)","Stage verified package","Save user mappings","Approve & Import ten modules","setup modules imported and linked to governed Intake","Select an active project member","userMappings","file.size > 5 * 1024 * 1024","role=\"alert\"","role=\"status\""])assert.ok(page.includes(token),token);
-assert.ok(!page.includes("Verify package"), "upload must start verification without another click");
-assert.ok(!page.includes("mappingText"),"raw JSON mapping editor must not be exposed");
-assert.ok(app.includes('path="/bimtech-setup-package"'));assert.ok(directory.includes('id:"bimtech-setup-package"'));assert.ok(directory.includes('group:"Intake"'));
-console.log("BIMTECH_SETUP_PACKAGE_UI=PASS bilingual=true discoverable=true");
+const read = (name:string) => fs.readFileSync(new URL(name,import.meta.url),"utf8");
+const page = read("./BimtechSetupPackageImport.tsx");
+const intake = read("./JobIntakeWorkspace.tsx");
+assert.match(intake, /<BimtechSetupPackageImport key=\{projectId\} destinationProjectId=\{projectId\}/);
+assert.ok(intake.indexOf("<BimtechSetupPackageImport") < intake.indexOf('<section className="ji-readiness"'));
+for (const token of ["Upload BIMTECH Setup Package (.json)","Cargar paquete de configuración BIMTECH (.json)",
+  "reviewFile(file)","post(base,pkg,signal)","Approve & Import","Aprobar e importar","reviewedRevision",
+  "file.size > 5 * 1024 * 1024",'role="alert"','role="status"',"governanceDefinitions.versions.rules",
+  "deliveryWorkflowDefinitions.versions.stages","review.draft.newItems","onApplied?.()"]) assert.ok(page.includes(token),token);
+assert.doesNotMatch(page,/Stage verified package|Save user mappings|Select an active project member|userMappings|mappingText|Verify package/);
+assert.ok(read("../App.tsx").includes('path="/bimtech-setup-package"'));
+assert.ok(read("../lib/capability-directory.ts").includes('id:"bimtech-setup-package"'));
+console.log("BIMTECH_SETUP_PACKAGE_UI=PASS bilingual=true embedded=true manualMapping=false");

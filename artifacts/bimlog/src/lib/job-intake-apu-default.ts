@@ -18,7 +18,7 @@ export function compatibleApuVersions(versions: IntakeApuVersion[], currency: st
 export function applySoleApuToUnboundItems(items: any[], versions: IntakeApuVersion[], currency: string) {
   const sole = soleCompatibleApuVersion(versions, currency);
   if (!sole) return items;
-  return items.map((item) => item.apuPlanVersion == null
+  return items.map((item) => item.apuPlanVersion == null && !String(item.id ?? "").startsWith("BIMTECH-")
     ? connectContractItemsToApu([item], sole)[0]
     : item);
 }

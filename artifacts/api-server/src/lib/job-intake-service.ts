@@ -343,6 +343,20 @@ export async function getJobIntake(input: {
       };
 }
 
+export async function saveImportedIntakeDraft(client: Queryable, row: any, data: JobIntakeData, actorUserId: number, importId: string) {
+  const previous = normalizeJobIntakeData(row.data);
+  await validateRelationshipAuthority(data, row.project_id, row.company_id, previous, client);
+  const completion = jobIntakeCompletion(data, await documents(row.id, client), await capabilitiesFor(actorUserId, client));
+  await client.query(
+    `UPDATE job_intakes SET data=$2::jsonb,completion=$3::jsonb,status=$4,revision=revision+1,
+      updated_by_id=$5,updated_at=now() WHERE id=$1`,
+    [row.id, JSON.stringify(data), JSON.stringify(completion), completion.ready ? "ready" : "draft", actorUserId],
+  );
+  await event(client, { intakeId: row.id, projectId: row.project_id, actorUserId,
+    eventType: "bimtech_package_imported", beforeRevision: row.revision, afterRevision: row.revision + 1,
+    evidence: { importId, completion: completion.percent } });
+}
+
 export async function initializeJobIntake(input: {
   actorUserId: number;
   projectId: unknown;

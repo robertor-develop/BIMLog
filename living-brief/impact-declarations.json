@@ -83963,6 +83963,89 @@
         "scripts/test-database-schema-receipt.mjs"
       ],
       "reviewedChangeSha256": "8689a634b6196a402f737a7899e3ac9e9eddf10652355c6bd63c4ce0cbdb6657"
+    },
+    {
+      "taskId": "bsp01-intake-on-lens-release",
+      "reviewedAt": "2026-12-22T18:57:42.224Z",
+      "reviewedThroughCommit": "38e0cfa5f138d3f25202d8319550dd557d244a37",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "claude",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing UX, exact-source, duplicate retry and approval evidence gates remain applicable."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "platform",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The existing project importer now supports draft projection. Regenerate the structural inventory with the existing generator."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "Records the inline workflow, reviewed team references and disposable import evidence."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "Tracks independent and customer acceptance separately from the local PRUE-01 result."
+        },
+        {
+          "key": "plugin",
+          "result": "reviewed_no_semantic_change",
+          "reason": "No Autodesk or Lens source, packages or deployment targets change."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        }
+      ],
+      "reason": "BSP-01 consolidates package upload, review and approval inside Intake. Draft projection is additive and preserves approved source snapshots, destination scope and activation controls.",
+      "reviewedChangedPaths": [
+        "artifacts/api-server/src/lib/bimtech-intake-draft.ts",
+        "artifacts/api-server/src/lib/bimtech-setup-package-prue01.behavior.ts",
+        "artifacts/api-server/src/lib/bimtech-setup-package-service.ts",
+        "artifacts/api-server/src/lib/job-intake-service.ts",
+        "artifacts/api-server/src/routes/bimtech-setup-packages.ts",
+        "artifacts/bimlog/src/lib/job-intake-apu-default.behavior.ts",
+        "artifacts/bimlog/src/lib/job-intake-apu-default.ts",
+        "artifacts/bimlog/src/pages/BimtechSetupPackageImport.behavior.tsx",
+        "artifacts/bimlog/src/pages/BimtechSetupPackageImport.css",
+        "artifacts/bimlog/src/pages/BimtechSetupPackageImport.tsx",
+        "artifacts/bimlog/src/pages/JobIntakeWorkspace.tsx",
+        "evidence/stabilization-program-20260919/ROUTE_INTERCONNECTION_GRAPH.json",
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/PLATFORM.md",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json"
+      ],
+      "reviewedChangeSha256": "7ae55efc687c33cd036e6a6f9f2029fd2f7c654c79564340ce298947d20118ad"
     }
   ]
 }
