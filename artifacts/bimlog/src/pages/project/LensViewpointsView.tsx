@@ -917,7 +917,7 @@ export function LensViewpointsView({ projectId, canWrite, focusViewpointId }: { 
     `${t("State", "Estado de registro")}: ${lifecycleScope === "active" ? t("Current only", "Solo actuales") : t("All lifecycle records", "Todos los registros de ciclo")}`,
     `${t("ID", "ID")}: ${idFormatView === "code" ? t("Trade-Floor-Seq", "Disciplina-Piso-Secuencia") : t("Display ID", "ID visible")}`,
     `${t("Columns", "Columnas")}: ${[showGroupCol ? t("Group", "Grupo") : "", showLifecycleCol ? t("State", "Estado") : "", showRevisionCol ? t("Revision", "Revision") : ""].filter(Boolean).join(", ") || t("Standard", "Estandar")}`,
-    `${t("Visible", "Visible")}: ${filtered.length}/${viewpoints.length}`,
+    ...(error && !viewpoints.length ? [] : [`${t("Visible", "Visible")}: ${filtered.length}/${viewpoints.length}`]),
   ];
   const pendingExportRows = viewpoints
     .filter(v => form.fTrade === "all" || v.trade === form.fTrade)

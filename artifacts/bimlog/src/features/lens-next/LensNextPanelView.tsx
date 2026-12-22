@@ -933,7 +933,7 @@ export function LensNextPanelView({
       </div>
       <p className={`lens-next__prerequisite lens-next__prerequisite--${prerequisite.state}`} role="status">{prerequisite.message}</p>
 
-      <section className="lens-next__record-summary" aria-label={tt("BIMLog issue record summary", "Resumen de incidencias BIMLog")}>
+      {!(apiError && !activeIssueCount) && <section className="lens-next__record-summary" aria-label={tt("BIMLog issue record summary", "Resumen de incidencias BIMLog")}>
         <strong>{activeIssueCount} {tt("active BIMLog issues", "incidencias BIMLog activas")}</strong>
         <span>{issueSummary.total} {tt("match filters", "coinciden con filtros")}</span>
         <span>{issueSummary.withImageReference} {tt("with image reference", "con referencia de imagen")}</span>
@@ -945,7 +945,7 @@ export function LensNextPanelView({
           </div>
           <small>{tt("Counts describe filtered BIMLog issue records, not the Navisworks clash inventory or current page. An image reference does not guarantee the image can load.", "Los conteos describen incidencias BIMLog filtradas, no el inventario de interferencias de Navisworks ni la página actual. Una referencia de imagen no garantiza que pueda cargarse.")}</small>
         </details>
-      </section>
+      </section>}
 
       <div className={`lens-next__body${workspaceLayout.listCollapsed?" lens-next__body--list-collapsed":""}`} style={{"--lens-next-filter-width":`${workspaceLayout.filtersWidth}px`,"--lens-next-list-width":`${workspaceLayout.listWidth}px`} as React.CSSProperties}>
         <section className="lens-next__browser" aria-label="Issue browser and filters">
