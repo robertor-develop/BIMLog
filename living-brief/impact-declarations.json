@@ -83952,15 +83952,17 @@
         "artifacts/api-server/src/routes/clash_reports.ts",
         "artifacts/bimlog/src/features/lens-next/LensNextPanelView.tsx",
         "artifacts/bimlog/src/pages/project/LensViewpointsView.tsx",
+        "evidence/stabilization-program-20260919/AI_ENTRY_POINT_INVENTORY.json",
         "lib/db/src/schema/lens-next-revit-navigation.ts",
         "living-brief/OPEN_LOOP.md",
         "living-brief/OPEN_LOOP_DISPOSITIONS.json",
         "living-brief/PLATFORM.md",
         "living-brief/STATUS.md",
         "living-brief/impact-declarations.json",
-        "scripts/test-build219-publication-candidate.mjs"
+        "scripts/test-build219-publication-candidate.mjs",
+        "scripts/test-database-schema-receipt.mjs"
       ],
-      "reviewedChangeSha256": "9d99d692dd2e5fb7337d56bc72a2f840103c81961401d9002f3f249e1dc18edd"
+      "reviewedChangeSha256": "8689a634b6196a402f737a7899e3ac9e9eddf10652355c6bd63c4ce0cbdb6657"
     }
   ]
 }
