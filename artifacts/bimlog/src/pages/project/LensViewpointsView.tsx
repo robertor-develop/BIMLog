@@ -346,7 +346,7 @@ export function LensViewpointsView({ projectId, canWrite, focusViewpointId }: { 
       } else {
         const d = await r.json().catch(() => ({}));
         if(context!==contextEpoch.current)return false;
-        setError(d.message || d.error || "Failed to load viewpoints");
+        setError(d.message || d.error || t(`Could not load saved viewpoints (HTTP ${r.status}).`, `No se pudieron cargar las vistas guardadas (HTTP ${r.status}).`));
         if([401,403].includes(r.status)){setViewpoints([]);setHistoryData({});setSelectedIds(new Set());}
         return false;
       }
@@ -1281,8 +1281,9 @@ export function LensViewpointsView({ projectId, canWrite, focusViewpointId }: { 
 
       {error && (
         <div role="alert" style={{ background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: 8, padding: "10px 14px", color: "#DC2626", fontSize: 13, marginBottom: 14 }}>
-          {error}
-          <button disabled={loading||actionPhase==="submitting"} onClick={()=>void loadViewpoints()}>{t("Reload saved viewpoints","Recargar vistas guardadas")}</button>
+          <div>{error}</div>
+          {!loading && viewpoints.length === 0 && <p>{t("Viewpoint count unavailable. Retry before syncing or making changes.", "Cantidad de vistas no disponible. Vuelve a cargar antes de sincronizar o hacer cambios.")}</p>}
+          <button className="btn btn-sm btn-outline" disabled={loading||actionPhase==="submitting"} onClick={()=>void loadViewpoints()}>{t("Reload saved viewpoints","Recargar vistas guardadas")}</button>
         </div>
       )}
 
@@ -1322,7 +1323,7 @@ export function LensViewpointsView({ projectId, canWrite, focusViewpointId }: { 
 
       {loading ? (
         <div style={{ textAlign: "center", padding: 40, color: "#6B7280" }}>{t("Loading...", "Cargando...")}</div>
-      ) : viewpoints.length === 0 ? (
+      ) : error && viewpoints.length === 0 ? null : viewpoints.length === 0 ? (
         <div style={{ textAlign: "center", padding: 60, color: "#9CA3AF" }}>
           <FileText size={40} color="#D1D5DB" style={{ display: "block", margin: "0 auto 12px" }} />
           <div style={{ fontSize: 13, maxWidth: 460, margin: "0 auto" }}>

@@ -83883,6 +83883,83 @@
         "living-brief/impact-declarations.json"
       ],
       "reviewedChangeSha256": "8cde58ec370a3e232ea7d4b4eeb7b8a901cb670b068d24b73135717bee6fb233"
+    },
+    {
+      "taskId": "lens-large-inventory-20261222",
+      "reviewedAt": "2026-12-22T16:35:54.235Z",
+      "reviewedThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing requirements remain applicable. The Lens read transport and unavailable states preserve the API contract, access controls, saved content and native binaries."
+        },
+        {
+          "key": "claude",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing requirements remain applicable. The Lens read transport and unavailable states preserve the API contract, access controls, saved content and native binaries."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing requirements remain applicable. The Lens read transport and unavailable states preserve the API contract, access controls, saved content and native binaries."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing requirements remain applicable. The Lens read transport and unavailable states preserve the API contract, access controls, saved content and native binaries."
+        },
+        {
+          "key": "platform",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing requirements remain applicable. The Lens read transport and unavailable states preserve the API contract, access controls, saved content and native binaries."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "Records the inventory streaming fix and local stress test."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "Tracks independent release and field verification separately."
+        },
+        {
+          "key": "plugin",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing requirements remain applicable. The Lens read transport and unavailable states preserve the API contract, access controls, saved content and native binaries."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing requirements remain applicable. The Lens read transport and unavailable states preserve the API contract, access controls, saved content and native binaries."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing requirements remain applicable. The Lens read transport and unavailable states preserve the API contract, access controls, saved content and native binaries."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing requirements remain applicable. The Lens read transport and unavailable states preserve the API contract, access controls, saved content and native binaries."
+        }
+      ],
+      "reason": "Review scoped to Lens inventory delivery and the historical version check required for the release gate. No changes to project data, schema, assignments or activation.",
+      "reviewedChangedPaths": [
+        "artifacts/api-server/src/lib/lens-inventory-response.behavior.ts",
+        "artifacts/api-server/src/lib/lens-inventory-response.ts",
+        "artifacts/api-server/src/routes/clash_reports.ts",
+        "artifacts/bimlog/src/features/lens-next/LensNextPanelView.tsx",
+        "artifacts/bimlog/src/pages/project/LensViewpointsView.tsx",
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/PLATFORM.md",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json",
+        "scripts/test-build219-publication-candidate.mjs"
+      ],
+      "reviewedChangeSha256": "76b6b12437730952eed746e44838ad6a4f9dab60d7566d803e8c1554bd3d05a8"
     }
   ]
 }

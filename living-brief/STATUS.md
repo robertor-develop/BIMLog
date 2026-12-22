@@ -1,5 +1,9 @@
 ## 2026-11-17 — Governed BIMTECH setup-package intake candidate
 
+## Lens inventory delivery incident
+
+The Lens inventory response now streams rows and negotiates gzip. It retains the JSON contract, screenshots, visual-state references, revision history, project checks and no-store policy. A failed read no longer reports an empty inventory in Clash Reports or the Lens Next panel. No schema or installed binary change. The synthetic regression covers 228 records over 32 MiB with and without compression. Live recovery is a separate check.
+
 ## Academy workspace status successor
 
 The v1.05.N19-P38 Academy candidate uses the full PostgreSQL timestamp for compare-and-swap and advances the millisecond version on every successful change. Independent review and live verification are separate. The published standards release at 28c88350 is the baseline.

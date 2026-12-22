@@ -1,4 +1,5 @@
-﻿import { Router } from "express";
+import { Router } from "express";
+import { sendLensInventory } from "../lib/lens-inventory-response";
 import { db, pool } from "@workspace/db";
 import { loadProjectCompanyChoices } from "../lib/project-company-choices";
 import type { Request } from "express";
@@ -1542,8 +1543,7 @@ router.get("/projects/:projectId/clash-reports/lens-pull",
       const activeMembership = currentUser?.isSuperAdmin ? null : await pool.query(`SELECT role FROM project_members WHERE project_id=$1 AND user_id=$2 AND status='active'`, [projectId, req.user!.userId]);
       const activeRole = currentUser?.isSuperAdmin ? "project_admin" : activeMembership?.rows[0]?.role ?? null;
       const roleMeta = activeRole ? await getConfigOptionMeta("member_role", activeRole) : null;
-      res.setHeader("Cache-Control","private, no-store");
-      res.json({
+      await sendLensInventory(req, res, {
         success: true,
         publishing: {
           contractVersion: "lens-next-publish.v1",
@@ -1553,6 +1553,10 @@ router.get("/projects/:projectId/clash-reports/lens-pull",
         viewpoints,
       });
     } catch (err) {
+      if (res.headersSent || res.destroyed) {
+        if (!res.destroyed) res.destroy();
+        return;
+      }
       res.status(500).json({ error: "lens_pull_failed", message: err instanceof Error ? err.message : String(err) });
     }
   }

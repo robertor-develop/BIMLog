@@ -1296,7 +1296,9 @@ export function LensNextPanelView({
       )}
 
       <div className="lens-next__list-heading">
-        <strong>{filteredIssues.length} {tt("of", "de")} {activeIssueCount} {activeIssueCount === 1 ? tt("issue", "incidencia") : tt("issues", "incidencias")}</strong>
+        {apiError && !activeIssueCount
+          ? <strong>{tt("Issue count unavailable", "Cantidad de incidencias no disponible", "Contagem indisponível")}</strong>
+          : <strong>{filteredIssues.length} {tt("of", "de")} {activeIssueCount} {activeIssueCount === 1 ? tt("issue", "incidencia") : tt("issues", "incidencias")}</strong>}
         <div className="lens-next__presentation-toggle" role="group" aria-label={tt("Issue presentation", "Presentación de incidencias")}>
           <button type="button" aria-pressed={issuePresentation === "cards"} onClick={() => setIssuePresentation("cards")}><List aria-hidden="true" size={14} /> {tt("Cards", "Tarjetas")}</button>
           <button type="button" aria-pressed={issuePresentation === "table"} onClick={() => setIssuePresentation("table")}><Table2 aria-hidden="true" size={14} /> {tt("Table", "Tabla")}</button>
@@ -1320,7 +1322,9 @@ export function LensNextPanelView({
           <div className="lens-next__empty" role="status">
             {apiState === "connecting"
               ? "Loading live BIMLog issues…"
-              : "No issues match these filters."}
+              : apiError
+                ? tt("Could not verify saved issues. Use Refresh to retry.", "No se pudieron verificar las incidencias guardadas. Pulsa Actualizar para reintentar.", "Não foi possível verificar as incidências. Clique em Atualizar.")
+                : "No issues match these filters."}
           </div>
         ) : issuePresentation === "cards" ? (
           <IssueGroups
@@ -1340,7 +1344,7 @@ export function LensNextPanelView({
           <IssueTable issues={visibleIssues} selectedServerId={selectedServerId} onSelectIssue={selectIssue} />
         )}
           </section>
-          <nav className="lens-next__pagination" aria-label="Issue list pages"><button type="button" disabled={issuePage<=1} onClick={()=>onIssuePageChange(issuePage-1)}>Previous</button><span>{filteredIssues.length===0?"0":`${(issuePage-1)*issuePageSize+1}–${Math.min(issuePage*issuePageSize,filteredIssues.length)}`} of {filteredIssues.length} · Page {issuePage} of {issuePageCount}</span><button type="button" disabled={issuePage>=issuePageCount} onClick={()=>onIssuePageChange(issuePage+1)}>Next</button><label>Show <select aria-label="Issues per page" value={issuePageSize} onChange={event=>onIssuePageSizeChange(Number(event.target.value))}>{[20,50,100].map(size=><option key={size} value={size}>{size}</option>)}</select></label></nav>
+          {!(apiError && !activeIssueCount) && <nav className="lens-next__pagination" aria-label="Issue list pages"><button type="button" disabled={issuePage<=1} onClick={()=>onIssuePageChange(issuePage-1)}>Previous</button><span>{filteredIssues.length===0?"0":`${(issuePage-1)*issuePageSize+1}–${Math.min(issuePage*issuePageSize,filteredIssues.length)}`} of {filteredIssues.length} · Page {issuePage} of {issuePageCount}</span><button type="button" disabled={issuePage>=issuePageCount} onClick={()=>onIssuePageChange(issuePage+1)}>Next</button><label>Show <select aria-label="Issues per page" value={issuePageSize} onChange={event=>onIssuePageSizeChange(Number(event.target.value))}>{[20,50,100].map(size=><option key={size} value={size}>{size}</option>)}</select></label></nav>}
           <div className="lens-next__pane-size lens-next__pane-size--list"><label>Issue list width <input aria-label="Issue list width" type="range" min="320" max="640" value={workspaceLayout.listWidth} onChange={event=>setWorkspaceLayout(current=>({...current,listWidth:Number(event.target.value)}))}/></label></div>
         </div>
         </section>
