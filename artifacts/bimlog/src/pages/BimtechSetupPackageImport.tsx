@@ -26,122 +26,238 @@ const reviewSections = [
   { title: ["Operational configuration", "Configuración operativa"], keys: ["controlReference", "team", "folderRouting"] },
 ] as const;
 
-function SetupPackageReview({ modules }: { modules: ModuleRow[] }) {
-  const { tt } = useI18n();
-  return <div className="setup-package__review">
-    {reviewSections.map(({ title, keys }, index) => (
-      <details className="setup-package__review-section" key={title[0]} open>
-        <summary>{String(index + 1).padStart(2, "0")} — {tt(title[0], title[1])}</summary>
-        <ul>
-          {keys.map(key => {
-            const module = modules.find(row => row.key === key);
-            if (!module) return null;
-            return <li key={key}>
-              <span>{tt(...moduleLabels[key])}</span>
-              <span>{module.status === "INCLUDED"
-                ? tt(`${module.recordCount} records`, `${module.recordCount} registros`)
-                : tt("Unavailable", "No disponible")}
-              {module.redacted && ` · ${tt("Redacted", "Redactado")}`}
-              {module.reason && ` · ${module.reason}`}</span>
-            </li>;
-          })}
-        </ul>
-      </details>
-    ))}
+type Review = {
+  importId: string;
+  status: string;
+  preview: {
+    project: {code: string; name: string; revision: number};
+    generatedAt: string;
+    modules: ModuleRow[];
+    warnings: {code: string; message: string}[];
+  };
+  review: {
+    mappings: {sourceUserId: string; roles: string[]; targetUserId: number | null}[];
+    destinationConflict: boolean;
+    missingRequiredModules: string[];
+    draft: {revision: number | null; locked: boolean; added: string[]; preserved: string[]; pricedItems: number; newItems: number};
+  };
+  modules: Record<string, unknown>;
+  filename: string;
+};
+
+type Section = [string, string, string, string];
+const fields: Record<keyof typeof moduleLabels, Section[]> = {
+  project: [["record","Project","Proyecto","code name lifecycle_status revision scope_summary"]],
+  client: [["record","Client","Cliente","legal_name display_name"]],
+  contract: [["record","Contract","Contrato","contract_code title currency_code effective_date planned_completion_date retention_terms"]],
+  scope: [
+    ["locations","Locations","Ubicaciones","code label location_kind"],
+    ["trades","Trades","Disciplinas","code label"],
+    ["deliverableTypes","Deliverables","Entregables","code label"],
+  ],
+  estimate: [["versions","Estimate versions","Versiones de estimación","version_number source_estimate_identity known_source_hours approval_date approval_verification"]],
+  executionPlan: [
+    ["version","Execution totals","Totales de ejecución","plan_number work_item_count stage_count task_count productive_hours administrative_hours unmapped_hours"],
+    ["nodes","Work breakdown","Desglose del trabajo","node_kind display_name budget_hours mapped_hours mapping_status"],
+  ],
+  financialBaseline: [
+    ["version","Financial baseline","Línea base financiera","baseline_number currency_code contract_revenue productive_value administrative_value approved_at"],
+    ["workPackages","Work packages","Paquetes de trabajo","source_work_package_name productive_hours administrative_hours productive_value administrative_value"],
+    ["rateLines","Rate snapshot","Tarifas registradas","currency_code rate_mode effective_rate original_value effective_value"],
+  ],
+  controlReference: [
+    ["governanceDefinitions.versions","Governance","Gobernanza","template.name version.version_number"],
+    ["governanceDefinitions.versions.rules","Approval rules","Reglas de aprobación","decision_code authority_level threshold_operator threshold_value currency_code prevent_self_approval"],
+    ["roles.definitions","Roles","Roles","name category description"],
+    ["deliveryWorkflowDefinitions.versions","Delivery workflows","Flujos de entrega","template.name template.description version.version_number"],
+    ["deliveryWorkflowDefinitions.versions.stages","Delivery stages","Etapas de entrega","sequence name completion_outcome"],
+  ],
+  team: [["assignments","Source assignments","Asignaciones de origen","role_name state starts_on ends_on"]],
+  folderRouting: [
+    ["binding","Routing template","Plantilla de rutas","template_name version_number version_status unresolved_count"],
+    ["resolvedPaths","Folder destinations","Destinos de carpetas","trade_code deliverable_type_code path outcome"],
+  ],
+};
+
+function readField(input: unknown, path: string): unknown {
+  return path.split(".").reduce<unknown>((value,key) =>
+    value && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined, input);
+}
+
+function DetailTable({source, section}: {source: unknown; section: Section}) {
+  const {tt} = useI18n();
+  const [path,en,es,columns] = section;
+  const [limit,setLimit] = useState(8);
+  const rows = path.split(".").reduce<unknown[]>((list, key) =>
+    list.flatMap(row => readField(row,key) ?? []), [source]);
+  if (!rows.length) return null;
+  const keys = columns.split(" ");
+  return <div className="setup-package__table">
+    <table><caption>{tt(en,es)} · {rows.length}</caption>
+      <thead><tr>{keys.map(key => <th key={key} scope="col">{key.split(".").pop()?.replaceAll("_"," ")}</th>)}</tr></thead>
+      <tbody>{rows.slice(0,limit).map((row,index) => <tr key={index}>{keys.map(key => {
+        const value = readField(row,key);
+        return <td key={key}>{typeof value === "boolean" ? (value ? tt("Yes","Sí") : "No") :
+          typeof value === "number" || typeof value === "string" ? String(value) : "—"}</td>;
+      })}</tr>)}</tbody>
+    </table>
+    {rows.length > limit && <button type="button" onClick={() => setLimit(limit + 50)}>{tt("Show more","Mostrar más")} · {rows.length-limit}</button>}
   </div>;
 }
-type Preview={exportId:string;project:{id:string;code:string;name:string;revision:number};contentSha256:string;modules:ModuleRow[];blockingReasons:string[];sourceUsers:Array<{sourceUserId:string;roles:string[]}>};
-type ImportRow={id:string;status:string;sourceRevision:number;targetIntakeId?:string;preview:Preview;mappings?:{users?:Array<{sourceUserId:string;targetUserId:number}>}};
-type Member={userId:number;userFullName:string;userEmail:string;role:string;status:string};
-export function BimtechSetupPackageImport(){
- const {token}=useAuthStore(),{tt}=useI18n();const [projectId,setProjectId]=useState(()=>new URLSearchParams(location.search).get("projectId")??""),[text,setText]=useState(""),[preview,setPreview]=useState<Preview|null>(null),[imports,setImports]=useState<ImportRow[]>([]),[members,setMembers]=useState<Member[]>([]),[selected,setSelected]=useState<ImportRow|null>(null),[userMappings,setUserMappings]=useState<Record<string,string>>({}),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");const epoch=useRef(0);
- const [profile,setProfile]=useState<AccessProfile|null>(null);
- const [profileFailed,setProfileFailed]=useState(false);
- const fileInput=useRef<HTMLInputElement>(null);
- useEffect(()=>{
-   setProfile(null);
-   setProfileFailed(false);
-   if(!token)return;
-   const controller=new AbortController();
-   void loadAccessProfile(token,controller.signal).then(result=>{
-     if(!controller.signal.aborted)setProfile(result);
-   }).catch(()=>{
-     if(!controller.signal.aborted)setProfileFailed(true);
-   });
-   return ()=>controller.abort();
- },[token]);
- const validProject=!!profile&&/^\d+$/.test(projectId)&&resolveProjectContext(profile,Number(projectId)).allow;
- const base=`/api/v1/projects/${projectId}/bimtech-setup-packages`;
- const request=async(path:string,method="GET",body?:unknown)=>{const response=await fetch(path,{method,headers:{Authorization:`Bearer ${token}`,...(body===undefined?{}:{"Content-Type":"application/json"})},body:body===undefined?undefined:JSON.stringify(body)});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data?.error?.en??data?.code??`HTTP ${response.status}`);return data;};
- const load=async()=>{if(!token||!validProject)return;const current=++epoch.current;try{const [result,memberRows]=await Promise.all([request(base),request(`/api/v1/projects/${projectId}/members`)]);if(current===epoch.current){setImports(Array.isArray(result.imports)?result.imports:[]);setMembers(Array.isArray(memberRows)?memberRows.filter(row=>row.status==="active"):[]);}}catch(reason){if(current===epoch.current)setError(reason instanceof Error?reason.message:"Load failed.");}};
- useEffect(()=>{void load();return()=>{epoch.current++;};},[token,projectId,validProject]);
- async function reviewFile(file: File) {
-   setBusy(true);
-   setError("");
-   setNotice("");
-   setPreview(null);
-   setText("");
-   setSelected(null);
-   setConfirmed(false);
-   try {
-     if (file.size > 5 * 1024 * 1024) {
-       throw new Error(tt("Package exceeds 5 MB.", "El paquete supera 5 MB."));
-     }
-     const contents = await file.text();
-     const result = await request(`${base}/preview`, "POST", JSON.parse(contents));
-     setText(contents);
-     setPreview(result.preview);
-   } catch (reason) {
-     setError(reason instanceof Error ? reason.message : tt("Invalid setup package.", "Paquete inválido."));
-   } finally {
-     setBusy(false);
-   }
- }
- const stage=async()=>{if(!preview)return;setBusy(true);setError("");try{const result=await request(base,"POST",JSON.parse(text));setNotice(result.idempotent?tt("Existing staged package reopened.","Paquete preparado existente reabierto."):tt("Package staged. No Intake or project data was changed.","Paquete preparado. No se cambiaron datos de Ingreso ni proyecto."));setPreview(null);await load();}catch(reason){setError(reason instanceof Error?reason.message:"Stage failed.");}finally{setBusy(false);}};
- const saveMappings=async()=>{if(!selected)return;setBusy(true);setError("");try{const users=selected.preview.sourceUsers.flatMap(row=>{const targetUserId=Number(userMappings[row.sourceUserId]);return Number.isInteger(targetUserId)&&targetUserId>0?[{sourceUserId:row.sourceUserId,targetUserId}]:[];});const result=await request(`${base}/${selected.id}/mappings`,"PUT",{users});setNotice(tt(`Mappings saved. ${result.unmappedSourceUsers.length} source users remain unmapped.`,`Mapeos guardados. Quedan ${result.unmappedSourceUsers.length} usuarios sin mapear.`));await load();}catch(reason){setError(reason instanceof Error?reason.message:"Mapping failed.");}finally{setBusy(false);}};
- const apply=async()=>{if(!selected||!confirmed)return;setBusy(true);setError("");try{const result=await request(`${base}/${selected.id}/apply`,"POST",{confirmed:true});setNotice(tt(`${result.importedModules?.length??10} setup modules imported and linked to governed Intake. Activation was not performed.`,`${result.importedModules?.length??10} módulos de configuración importados y vinculados al Ingreso controlado. No se realizó activación.`));setConfirmed(false);await load();if(result.intakeHref)location.assign(result.intakeHref);}catch(reason){setError(reason instanceof Error?reason.message:"Apply failed.");}finally{setBusy(false);}};
- return <main className="setup-package"><header className="setup-package__hero"><Link href="/all-tools">← {tt("All Tools","Todas las herramientas")}</Link><div className="setup-package__eyebrow">BIMTECH → BIMLog</div><h1>{tt("BIMTECH Setup Package","Paquete de configuración BIMTECH")}</h1><p>{tt("Verify and stage a BIMTECH Project Setup export before linking it to BIMLog Intake. Previewing and staging never activate or overwrite a project.","Verifique y prepare una exportación de BIMTECH Project Setup antes de vincularla al Ingreso BIMLog. La vista previa y preparación nunca activan ni sobrescriben un proyecto.")}</p></header>
- <fieldset className="setup-package__destination" disabled={busy} aria-busy={busy}>
-   <legend>{tt("Destination and package", "Destino y paquete")}</legend>
-   <label><span>{tt("Destination project", "Proyecto de destino")}</span><select value={projectId}
-     onChange={event => {
-       setProjectId(event.target.value);
-       setPreview(null);
-       setText("");
-       setSelected(null);
-       setConfirmed(false);
-       setImports([]);
-       setMembers([]);
-       setError("");
-       setNotice("");
-     }}>
-       <option value="">{tt("Select a project", "Seleccionar proyecto")}</option>
-       {profile?.facts.activeProjects.map(project => <option key={project.id} value={project.id}>
-         {tt("Project", "Proyecto")} #{project.id} · {project.role}
-       </option>)}
-       {profile?.facts.isSuperAdmin && validProject && !profile.facts.activeProjects.some(project=>String(project.id)===projectId) &&
-         <option value={projectId}>{tt("Project", "Proyecto")} #{projectId}</option>}
-     </select></label>
-   <div className="setup-package__upload">
-     <button className="setup-package__primary" type="button" disabled={!validProject}
-       aria-describedby="setup-package-upload-help" onClick={()=>fileInput.current?.click()}>
-       {tt("Upload BIMTECH Setup Package (.json)", "Cargar paquete de configuración BIMTECH (.json)")}
-     </button>
-     <p id="setup-package-upload-help">{profileFailed
-       ? tt("Could not load your project access. Reload the page to retry.", "No se pudo cargar tu acceso a proyectos. Recarga la página para reintentar.")
-       : validProject ? tt("Choose the JSON exported from BIMTECH.", "Selecciona el JSON exportado desde BIMTECH.")
-       : tt("Select a destination project to enable JSON upload.", "Selecciona el proyecto de destino para habilitar la carga del JSON.")}</p>
-     <input ref={fileInput} hidden type="file" accept=".json,application/json" disabled={!validProject} onChange={event => {
-       const file = event.currentTarget.files?.[0];
-       event.currentTarget.value = "";
-       if (file) void reviewFile(file);
-     }} />
-   </div>
- </fieldset>
- {error&&<p className="setup-package__message setup-package__message--error" role="alert">{error}</p>}{notice&&<p className="setup-package__message setup-package__message--success" role="status">{notice}</p>}
- {preview&&<section className="setup-package__card setup-package__card--preview"><div className="setup-package__card-heading"><div><span>{tt("Verified package","Paquete verificado")}</span><h2>{preview.project.code} — {preview.project.name}</h2></div><strong>{tt("Revision","Revisión")} {preview.project.revision}</strong></div><code className="setup-package__digest">{preview.contentSha256}</code><SetupPackageReview modules={preview.modules} />{preview.blockingReasons.length>0&&<p>{tt("Items requiring review","Elementos por revisar")}: {preview.blockingReasons.join(", ")}</p>}<button className="setup-package__primary" onClick={()=>void stage()}>{tt("Stage verified package","Preparar paquete verificado")}</button></section>}
- <section className="setup-package__card"><div className="setup-package__card-heading"><div><span>{tt("Import queue","Cola de importación")}</span><h2>{tt("Staged packages","Paquetes preparados")}</h2></div><strong>{imports.length}</strong></div>{imports.length===0?<div className="setup-package__empty"><b>{tt("No packages staged","No hay paquetes preparados")}</b><p>{tt("Enter a project ID and upload a verified BIMTECH JSON export.","Ingrese un ID de proyecto y suba una exportación JSON BIMTECH verificada.")}</p></div>:<ul className="setup-package__packages">{imports.map(row=><li key={row.id}><button onClick={()=>{setSelected(row);setUserMappings(Object.fromEntries((row.mappings?.users??[]).map(item=>[item.sourceUserId,String(item.targetUserId)])));setConfirmed(false);}}><span>{row.preview.project.code} · rev {row.sourceRevision}</span><b data-status={row.status}>{row.status}</b></button>{row.targetIntakeId&&<Link href={`/projects/${projectId}/intake`}>{tt("Open Intake","Abrir Ingreso")} →</Link>}</li>)}</ul>}</section>
- {selected&&<section className="setup-package__card"><div className="setup-package__card-heading"><div><span>{selected.preview.project.code}</span><h2>{tt("Mapping and governed import","Mapeo e importación controlada")}</h2></div></div><p>{tt("Map each BIMTECH identity to an active member of this BIMLog project. The server rejects users outside this project.","Mapee cada identidad BIMTECH a un miembro activo de este proyecto BIMLog. El servidor rechaza usuarios fuera del proyecto.")}</p><div className="setup-package__mappings">{selected.preview.sourceUsers.map(row=><label key={row.sourceUserId}><span><code>{row.sourceUserId}</code><small>{row.roles.join(", ")}</small></span><select aria-label={`${tt("BIMLog member for","Miembro BIMLog para")} ${row.sourceUserId}`} value={userMappings[row.sourceUserId]??""} disabled={selected.status==="applied"} onChange={event=>{setUserMappings(current=>({...current,[row.sourceUserId]:event.target.value}));setConfirmed(false);}}><option value="">{tt("Select an active project member","Seleccione un miembro activo del proyecto")}</option>{members.map(member=><option key={member.userId} value={member.userId}>{member.userFullName} · {member.userEmail} · {member.role}</option>)}</select></label>)}</div><button className="setup-package__secondary" disabled={selected.status==="applied"} onClick={()=>void saveMappings()}>{tt("Save user mappings","Guardar mapeos")}</button><label className="setup-package__confirm"><input type="checkbox" checked={confirmed} disabled={selected.status==="applied"} onChange={event=>setConfirmed(event.target.checked)}/><span>{tt("I reviewed this exact package, destination and user mapping","Revisé este paquete, destino y mapeo exactos")}</span></label><div className="setup-package__apply"><p>{tt("This atomically preserves all ten approved modules, links governed Intake and records immutable lineage. It does not activate the project.","Esto conserva atómicamente los diez módulos aprobados, vincula Ingreso controlado y registra el linaje inmutable. No activa el proyecto.")}</p><button className="setup-package__primary" disabled={!confirmed||selected.status==="applied"} onClick={()=>void apply()}>{tt("Approve & Import ten modules","Aprobar e importar diez módulos")}</button></div></section>}
- </main>;
+
+function SetupPackageReview({result}: {result: Review}) {
+  const {tt} = useI18n();
+  return <div className="setup-package__review">
+    {reviewSections.map(({title,keys},index) => <details className="setup-package__review-section" key={title[0]} open>
+      <summary>{String(index+1).padStart(2,"0")} — {tt(title[0],title[1])}</summary>
+      <ul>{keys.map(key => {
+        const entry = result.preview.modules.find(row => row.key === key);
+        if (!entry) return null;
+        return <li key={key}>
+          <span>{tt(moduleLabels[key][0],moduleLabels[key][1])}</span>
+          <span>{entry.status} · {entry.recordCount} {entry.recordCount === 1 ? tt("record","registro") : tt("records","registros")} {entry.reason}
+            {entry.redacted && tt(" · Redacted"," · Redactado")}</span>
+          {!entry.redacted && entry.status !== "UNAVAILABLE" && fields[key].map(section =>
+            <DetailTable key={section[0]} source={result.modules[key]} section={section} />)}
+        </li>;
+      })}</ul>
+    </details>)}
+  </div>;
+}
+type Props = {
+  destinationProjectId?: number;
+  destinationName?: string;
+  disabled?: boolean;
+  onReview?: (open: boolean) => void;
+  onApplied?: () => Promise<unknown>;
+};
+
+export function BimtechSetupPackageImport({destinationProjectId, destinationName, disabled, onReview, onApplied}: Props) {
+  const {token} = useAuthStore();
+  const {tt} = useI18n();
+  const [profile,setProfile] = useState<AccessProfile|null>(null);
+  const [selection,setSelection] = useState(() => new URLSearchParams(location.search).get("projectId") ?? "");
+  const [result,setResult] = useState<Review|null>(null);
+  const [error,setError] = useState("");
+  const [busy,setBusy] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const request = useRef<AbortController|null>(null);
+  const projectId = destinationProjectId ?? Number(selection);
+  const valid = !!token && !!projectId && (!!destinationProjectId || !!profile && resolveProjectContext(profile,projectId).allow);
+  const base = `/api/v1/projects/${projectId}/bimtech-setup-packages`;
+  useEffect(() => {
+    const controller = new AbortController();
+    if (!destinationProjectId && token) void loadAccessProfile(token,controller.signal).then(value => {
+      if (!controller.signal.aborted) setProfile(value);
+    }).catch(() => { if (!controller.signal.aborted) setError(tt("Unable to load projects.","No se pudieron cargar los proyectos.")); });
+    return () => { controller.abort(); request.current?.abort(); };
+  },[token,destinationProjectId]);
+  const clear = () => { setResult(null); setError(""); onReview?.(false); };
+  async function post(path: string,body: unknown, signal: AbortSignal) {
+    const response = await fetch(path,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify(body),signal});
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.importId) {
+      if (response.status === 403) throw new Error(tt("A project administrator or authorized manager must import this package.","Un administrador o gerente autorizado del proyecto debe importar el paquete."));
+      throw new Error(data?.error?.en ? tt(data.error.en,data.error.es ?? data.error.en) : tt("Import failed. Check the connection and retry.","Error de importación. Revise la conexión y vuelva a intentarlo."));
+    }
+    return data;
+  }
+  async function run(task: (signal: AbortSignal) => Promise<void>) {
+    if (!valid || disabled || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true); setError("");
+    try { await task(controller.signal); }
+    catch (reason) {
+      if (!controller.signal.aborted) setError(reason instanceof SyntaxError ? tt("Choose a valid JSON file.","Elija un archivo JSON válido.") : String(reason instanceof Error ? reason.message : reason));
+    } finally { request.current = null; setBusy(false); }
+  }
+  function reviewFile(file: File) {
+    void run(async signal => {
+      setResult(null); onReview?.(true);
+      if (!/\.json$/i.test(file.name) || file.size > 5 * 1024 * 1024) throw new Error(tt("Choose a .json file up to 5 MB.","Elija un archivo .json de hasta 5 MB."));
+      const pkg = JSON.parse(await file.text());
+      const value = await post(base,pkg,signal);
+      if (!value.review?.draft || !value.preview?.modules) throw new Error(tt("Review unavailable. Please refresh.","Revisión no disponible. Actualice la página."));
+      if (signal.aborted) return;
+      fileInput.current?.parentElement?.scrollIntoView({block:"nearest"});
+      setResult({...value, modules:pkg.modules, filename:file.name});
+      onReview?.(true);
+    });
+  }
+  const applied = result?.status === "applied";
+  const review = result?.review;
+  const external = review?.mappings.filter(row => row.targetUserId === null) ?? [];
+  const blocked = review?.destinationConflict || review?.draft.locked || !!review?.missingRequiredModules.length;
+  function approve() {
+    if (!result || !review || blocked || applied) return;
+    void run(async signal => {
+      const receipt = await post(`${base}/${result.importId}/apply`,{
+        confirmed:true, reviewedRevision:review.draft.revision, reviewedUsers:review.mappings, keepExternalReferences:external.length > 0,
+      },signal);
+      if (signal.aborted) return;
+      if (receipt.status !== "applied" || receipt.importId !== result.importId) throw new Error(tt("Import not confirmed.","Importación sin confirmar."));
+      setResult({...result,status:"applied"});
+      await onApplied?.();
+    });
+  }
+  return <section className={`setup-package${destinationProjectId ? " setup-package--embedded" : ""}`} aria-label={tt("Import from BIMTECH","Importar desde BIMTECH")}>
+    {!destinationProjectId && <header className="setup-package__hero">
+      <Link href="/tools">{tt("All Tools","Herramientas")}</Link>
+      <h1>{tt("BIMTECH Setup Package","Paquete de configuración BIMTECH")}</h1>
+      <label>{tt("Destination project","Proyecto de destino")}
+        <select value={selection} disabled={busy} onChange={event => {clear();setSelection(event.target.value);}}>
+          <option value="">{tt("Select a project","Seleccione un proyecto")}</option>
+          {profile?.facts.activeProjects.map(project => <option key={project.id} value={project.id}>{tt("Project","Proyecto")} #{project.id} · {project.role}</option>)}
+        </select>
+      </label>
+    </header>}
+    <div className="setup-package__drop" onDragOver={event=>event.preventDefault()} onDrop={event=>{
+      event.preventDefault(); const file=event.dataTransfer.files[0]; if(file) reviewFile(file);
+    }}>
+      <div><strong>{tt("Import from BIMTECH","Importar desde BIMTECH")}</strong>
+        <p>{destinationName || (projectId ? "#" + projectId : "")} · {tt("Drop a Setup Package V1 here or choose a file. Up to 5 MB.","Arrastre un paquete V1 aquí o elija un archivo. Hasta 5 MB.")}</p>
+      </div>
+      <input type="file" ref={fileInput} hidden accept=".json,application/json" onChange={event=>{
+        const file=event.target.files?.[0]; event.target.value=""; if(file) reviewFile(file);
+      }}/>
+      <button type="button" className="setup-package__primary" disabled={!valid || busy || disabled} onClick={()=>fileInput.current?.click()}>
+        {result ? tt("Replace file","Cambiar archivo") : tt("Upload BIMTECH Setup Package (.json)","Cargar paquete de configuración BIMTECH (.json)")}
+      </button>
+    </div>
+    {disabled && !busy && <p role="status">{tt("Save your pending changes before uploading.","Guarde los cambios pendientes antes de cargar el archivo.")}</p>}
+    {busy && <p role="status">{tt("Processing package…","Procesando paquete…")}</p>}
+    {error && <div className="setup-package__message setup-package__message--error" role="alert">{error}
+      {!result && <button type="button" onClick={clear}>{tt("Dismiss","Cerrar")}</button>}</div>}
+    {result && review && <section className="setup-package__card setup-package__card--preview">
+      <div className="setup-package__card-heading">
+        <div><span>{tt("Project Setup Review","Revisión de configuración")} · V1 · Rev. {result.preview.project.revision}</span>
+          <h2>{result.preview.project.code} — {result.preview.project.name}</h2>
+          <small>{result.filename} · {result.preview.generatedAt}</small>
+        </div>
+        {!applied && <button type="button" className="setup-package__primary" disabled={blocked || disabled || busy} onClick={approve}>{tt("Approve & Import","Aprobar e importar")}</button>}
+      </div>
+      {applied ? <div className="setup-package__message setup-package__message--success" role="status">{tt("Package imported into Job Intake. No project activation.","Paquete importado en Ingreso. El proyecto no se activó.")}</div> :
+      <div role="status">
+        <b>{result.preview.modules.filter(row=>row.status==="INCLUDED").length}/10 {tt("modules included","módulos incluidos")} · {review.draft.newItems} {tt("new contract items","partidas nuevas")} · {review.draft.pricedItems} {tt("approved rates applied to items","tarifas aprobadas para las partidas")} · {tt("Integrity verified","Integridad verificada")}</b>
+        <p>{tt("Only empty fields will be filled. Existing values are retained. This does not activate the project.","Solo se llenarán campos vacíos. Se conservan los valores existentes. El proyecto no se activará.")}</p>
+        {!!review.draft.preserved.length && <p>{tt("Existing values kept","Valores que se conservan")} · {review.draft.preserved.map(field => field.replace(/([a-z])([A-Z])/g,"$1 $2").toLowerCase()).join(", ")}</p>}
+        {review.destinationConflict && <p role="alert">{tt("Different source project or newer revision already imported.","Ya se importó otro proyecto de origen o una revisión posterior.")}</p>}
+        {review.draft.locked && <p role="alert">{tt("Activated Intake is locked.","El ingreso activado está bloqueado.")}</p>}
+        {!!review.missingRequiredModules.length && <p role="alert">{tt("Missing required modules","Faltan módulos obligatorios")} · {review.missingRequiredModules.join(", ")}</p>}
+      </div>}
+      {!!external.length && <p className="setup-package__warning">{external.length} {tt("unlinked BIMTECH users retained as source references only. No access granted.","usuarios BIMTECH sin vínculo se conservan solo como referencias. No se otorgan permisos.")} {external.map(row=>row.roles.join(", ")).join(" · ")}</p>}
+      {result.preview.warnings.map((warning,index)=><p className="setup-package__warning" key={index}>{warning.code} · {warning.message}</p>)}
+      <button type="button" disabled={busy} onClick={clear}>{applied && !destinationProjectId ? tt("Close","Cerrar") : applied ? tt("Return to Job Intake","Volver a Ingreso") : tt("Cancel review","Cancelar revisión")}</button>
+      {applied && !destinationProjectId && <Link href={`/projects/${projectId}/intake`}>{tt("Open Job Intake","Abrir Ingreso")}</Link>}
+      <SetupPackageReview key={result.importId} result={result}/>
+      {!applied && <div className="setup-package__apply">
+        <p>{tt("Destination","Destino")} · {destinationName || "#" + projectId}</p>
+        <button type="button" className="setup-package__primary" disabled={blocked || disabled || busy} onClick={()=>{
+          fileInput.current?.parentElement?.scrollIntoView({block:"start"}); approve();
+        }}>{tt("Approve & Import","Aprobar e importar")}</button>
+      </div>}
+    </section>}
+  </section>;
 }
 export default BimtechSetupPackageImport;

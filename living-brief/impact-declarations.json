@@ -83885,77 +83885,87 @@
       "reviewedChangeSha256": "8cde58ec370a3e232ea7d4b4eeb7b8a901cb670b068d24b73135717bee6fb233"
     },
     {
-      "taskId": "bimtech-intake-upload-link",
-      "reviewedAt": "2026-12-21T22:41:45.068Z",
+      "taskId": "bsp01-inline-intake-import",
+      "reviewedAt": "2026-12-22T13:58:17.483Z",
       "reviewedThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
       "authorities": [
         {
           "key": "ecosystem_doctrine",
           "result": "reviewed_no_semantic_change",
-          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
         },
         {
           "key": "claude",
           "result": "reviewed_no_semantic_change",
-          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
         },
         {
           "key": "quality",
           "result": "reviewed_no_semantic_change",
-          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+          "reason": "Existing UX, exact-source, duplicate retry and approval evidence gates remain applicable."
         },
         {
           "key": "vision",
           "result": "reviewed_no_semantic_change",
-          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
         },
         {
           "key": "platform",
           "result": "reviewed_no_semantic_change",
-          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+          "reason": "The existing project importer now supports draft projection. Regenerate the structural inventory with the existing generator."
         },
         {
           "key": "status",
           "result": "updated",
-          "reason": "The intake upload-entry candidate places a visible BIMTECH JSON upload link in the Job Intake & Setup header and passes the active project to the existing importer. Browser and release acceptance are recorded separately."
+          "reason": "Records the inline workflow, reviewed team references and disposable import evidence."
         },
         {
           "key": "open_loop",
           "result": "updated",
-          "reason": "The project intake upload-entry candidate requires role-scoped browser and release acceptance."
+          "reason": "Tracks independent and customer acceptance separately from the local PRUE-01 result."
         },
         {
           "key": "plugin",
           "result": "reviewed_no_semantic_change",
-          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+          "reason": "No Autodesk or Lens source, packages or deployment targets change."
         },
         {
           "key": "report_design_system",
           "result": "reviewed_no_semantic_change",
-          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
         },
         {
           "key": "standards_register",
           "result": "reviewed_no_semantic_change",
-          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
         },
         {
           "key": "audit",
           "result": "reviewed_no_semantic_change",
-          "reason": "The Intake header links to the existing scoped importer. The underlying behavior and authority of this document remain in place."
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
         }
       ],
-      "reason": "Builder impact review for the project Intake entry point. Independent release acceptance is separate.",
+      "reason": "BSP-01 consolidates package upload, review and approval inside Intake. Draft projection is additive and preserves approved source snapshots, destination scope and activation controls.",
       "reviewedChangedPaths": [
+        "artifacts/api-server/src/lib/bimtech-intake-draft.ts",
+        "artifacts/api-server/src/lib/bimtech-setup-package-prue01.behavior.ts",
+        "artifacts/api-server/src/lib/bimtech-setup-package-service.ts",
+        "artifacts/api-server/src/lib/job-intake-service.ts",
+        "artifacts/api-server/src/routes/bimtech-setup-packages.ts",
+        "artifacts/bimlog/src/lib/job-intake-apu-default.behavior.ts",
+        "artifacts/bimlog/src/lib/job-intake-apu-default.ts",
         "artifacts/bimlog/src/pages/BimtechSetupPackageImport.behavior.tsx",
+        "artifacts/bimlog/src/pages/BimtechSetupPackageImport.css",
         "artifacts/bimlog/src/pages/BimtechSetupPackageImport.tsx",
         "artifacts/bimlog/src/pages/JobIntakeWorkspace.tsx",
+        "evidence/stabilization-program-20260919/ROUTE_INTERCONNECTION_GRAPH.json",
         "living-brief/OPEN_LOOP.md",
         "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/PLATFORM.md",
         "living-brief/STATUS.md",
         "living-brief/impact-declarations.json"
       ],
-      "reviewedChangeSha256": "dd3b468791cc4c83039057004ae5a5d71f91cd80bc1988a03ac7e77f32ac0dbd"
+      "reviewedChangeSha256": "d69412b3e23048e37fc933568285547df6a03a43c873012acb9975a8c70c2a7f"
     }
   ]
 }

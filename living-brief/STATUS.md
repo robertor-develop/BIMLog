@@ -2,7 +2,7 @@
 
 ## BIMTECH project intake upload entry
 
-The intake upload-entry candidate places a visible BIMTECH JSON upload link in the Job Intake & Setup header and passes the active project to the existing importer. The package preview displays five expanded sections with the ten modules in review order. Local project-admin browser verification passed with PRUE-01. Release acceptance is recorded separately.
+The BSP-01 candidate embeds JSON upload in Job Intake & Setup. A single review shows ten modules in five sections, governance and delivery definitions, draft changes and exceptions before approval. It preserves existing values and stores unlinked identities as external references without granting access. Approved module snapshots, draft changes and audit evidence share one transaction. This does not activate the project. PRUE-01 passed disposable PostgreSQL testing for five work items, approved rates, exact module readback, concurrent retry and scope isolation. Independent review, deployment and customer verification are separate.
 
 ## Academy workspace status successor
 

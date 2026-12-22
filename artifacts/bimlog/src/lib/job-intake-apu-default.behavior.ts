@@ -9,6 +9,8 @@ assert.equal(soleCompatibleApuVersion([...only, { version: 4, sellingPrice: "40"
 assert.equal(soleCompatibleApuVersion([{ version: 0, sellingPrice: "35", currency: "USD" }], "USD"), null);
 const explicit = { id: "A", apuPlanVersion: 2, billingHourlyRate: "22" };
 const unbound = { id: "B", quantity: "1", apuPlanVersion: null, billingHourlyRate: "0" };
+const imported = { ...unbound, id: "BIMTECH-7693", billingHourlyRate: "35.006301" };
+assert.deepEqual(applySoleApuToUnboundItems([imported], only, "USD")[0], imported);
 const applied = applySoleApuToUnboundItems([explicit, unbound], only, "USD");
 assert.deepEqual(applied[0], explicit);
 assert.equal(applied[1].apuPlanVersion, 3);
