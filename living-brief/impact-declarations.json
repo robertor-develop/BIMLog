@@ -83963,9 +83963,10 @@
         "living-brief/OPEN_LOOP_DISPOSITIONS.json",
         "living-brief/PLATFORM.md",
         "living-brief/STATUS.md",
-        "living-brief/impact-declarations.json"
+        "living-brief/impact-declarations.json",
+        "scripts/test-build219-publication-candidate.mjs"
       ],
-      "reviewedChangeSha256": "37a7d9e3e8228e4e7fdb8a8369ca872e61bdc7871678675bb1151c687dec46ee"
+      "reviewedChangeSha256": "00e0e1aca8ce39aa303435050eabb91aad0674e9c0e74830fd6c1d329b4703a9"
     }
   ]
 }

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "reconciledThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
   "catalogSha256": "dc5f759ff121fabd0f4d84bca362dc75a8f290bb38638f2eb4859c10132291a2",
-  "bundleSha256": "f0eb606beb7ad9f02bee926a76c7aee214938eac48d65eb328bdaadb35ac0daf",
+  "bundleSha256": "1495d9226738db02c06c45ebf909a4812b96ba8df4db603a78d17d7f90ef35f6",
   "impact": {
     "baselineCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
     "changedPaths": [
@@ -22,7 +22,8 @@
       "living-brief/OPEN_LOOP_DISPOSITIONS.json",
       "living-brief/PLATFORM.md",
       "living-brief/STATUS.md",
-      "living-brief/impact-declarations.json"
+      "living-brief/impact-declarations.json",
+      "scripts/test-build219-publication-candidate.mjs"
     ],
     "affectedDocuments": [
       "CLAUDE.md",
@@ -84,7 +85,7 @@
       "key": "platform",
       "file": "PLATFORM.md",
       "sha256": "12004a13f6baefe78ec07443277a72ce2d103c9ab46763e7913e865bc21a9065",
-      "sourceChangedAt": "2026-12-22T15:11:30.236Z",
+      "sourceChangedAt": "2026-12-22T16:06:38.259Z",
       "changeState": "candidate",
       "reconciledThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
       "semanticReviewedThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
@@ -131,8 +132,8 @@
     {
       "key": "status",
       "file": "STATUS.md",
-      "sha256": "68cdc6e9a54ad4625fd173e1df253c9720c6b985b7bdadff47c59a4a53cd1d1f",
-      "sourceChangedAt": "2026-12-22T15:11:30.236Z",
+      "sha256": "fa6485b65ba128ac3185525d7e87c897cb8d29d92fd4e90be19949fe7c6ce5aa",
+      "sourceChangedAt": "2026-12-22T16:06:38.259Z",
       "changeState": "candidate",
       "reconciledThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
       "semanticReviewedThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
@@ -143,8 +144,8 @@
     {
       "key": "open_loop",
       "file": "OPEN_LOOP.md",
-      "sha256": "d99094f4fbab2e427cd9a53bb3d2009940698f6c3e98da39835baa3b8a1eaa5c",
-      "sourceChangedAt": "2026-12-22T15:11:30.236Z",
+      "sha256": "6279dd37b5f2cd748a10ad14ec560f1a1467de78f0919ec3e444deb087067e9b",
+      "sourceChangedAt": "2026-12-22T16:06:38.259Z",
       "changeState": "candidate",
       "reconciledThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
       "semanticReviewedThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
