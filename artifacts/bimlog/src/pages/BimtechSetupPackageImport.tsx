@@ -155,7 +155,12 @@ export function BimtechSetupPackageImport({destinationProjectId, destinationName
   const clear = () => { setResult(null); setError(""); onReview?.(false); };
   async function post(path: string,body: unknown, signal: AbortSignal) {
     const response = await fetch(path,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify(body),signal});
-    const data = await response.json().catch(() => null);
+    const data = await response.json().catch(() => {
+      throw new Error(tt(
+        `BIMLog returned an unreadable response (HTTP ${response.status}). Upload the file again to check its import status.`,
+        `BIMLog devolvió una respuesta ilegible (HTTP ${response.status}). Vuelva a cargar el archivo para comprobar su estado.`,
+      ));
+    });
     if (!response.ok || !data?.importId) {
       if (response.status === 403) throw new Error(tt("A project administrator or authorized manager must import this package.","Un administrador o gerente autorizado del proyecto debe importar el paquete."));
       throw new Error(data?.error?.en ? tt(data.error.en,data.error.es ?? data.error.en) : tt("Import failed. Check the connection and retry.","Error de importación. Revise la conexión y vuelva a intentarlo."));

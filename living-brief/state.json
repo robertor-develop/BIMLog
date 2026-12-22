@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "reconciledThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
   "catalogSha256": "dc5f759ff121fabd0f4d84bca362dc75a8f290bb38638f2eb4859c10132291a2",
-  "bundleSha256": "b72b89004525051b3161083e340ebdba95f7bc89874602a4637c9f96bbb8cf41",
+  "bundleSha256": "f0eb606beb7ad9f02bee926a76c7aee214938eac48d65eb328bdaadb35ac0daf",
   "impact": {
     "baselineCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
     "changedPaths": [
@@ -84,7 +84,7 @@
       "key": "platform",
       "file": "PLATFORM.md",
       "sha256": "12004a13f6baefe78ec07443277a72ce2d103c9ab46763e7913e865bc21a9065",
-      "sourceChangedAt": "2026-12-22T13:58:17.551Z",
+      "sourceChangedAt": "2026-12-22T15:11:30.236Z",
       "changeState": "candidate",
       "reconciledThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
       "semanticReviewedThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
@@ -131,8 +131,8 @@
     {
       "key": "status",
       "file": "STATUS.md",
-      "sha256": "fd63eb0cc9443bb7d6ebd8acf2f43b045381346889a3ad6098fe70bc61dd322f",
-      "sourceChangedAt": "2026-12-22T13:58:17.551Z",
+      "sha256": "68cdc6e9a54ad4625fd173e1df253c9720c6b985b7bdadff47c59a4a53cd1d1f",
+      "sourceChangedAt": "2026-12-22T15:11:30.236Z",
       "changeState": "candidate",
       "reconciledThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
       "semanticReviewedThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
@@ -143,8 +143,8 @@
     {
       "key": "open_loop",
       "file": "OPEN_LOOP.md",
-      "sha256": "591ce48976868682ee8341d672f1867a480b7320d69578c9c49e089427cf5ae5",
-      "sourceChangedAt": "2026-12-22T13:58:17.551Z",
+      "sha256": "d99094f4fbab2e427cd9a53bb3d2009940698f6c3e98da39835baa3b8a1eaa5c",
+      "sourceChangedAt": "2026-12-22T15:11:30.236Z",
       "changeState": "candidate",
       "reconciledThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
       "semanticReviewedThroughCommit": "4fdef926f4b1fb876a3b34f1b65302b214ec5ef3",
