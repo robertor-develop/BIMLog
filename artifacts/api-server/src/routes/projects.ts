@@ -20,7 +20,7 @@ router.get("/projects", authMiddleware, async (req, res) => {
     const memberRows = await db
       .select({ projectId: projectMembersTable.projectId, role: projectMembersTable.role })
       .from(projectMembersTable)
-      .where(eq(projectMembersTable.userId, userId));
+      .where(and(eq(projectMembersTable.userId, userId), eq(projectMembersTable.status, "active")));
 
     const projectIds = memberRows.map((m) => m.projectId);
     if (projectIds.length === 0) {
@@ -41,7 +41,7 @@ router.get("/projects", authMiddleware, async (req, res) => {
         const [memberCount] = await db
           .select({ count: count() })
           .from(projectMembersTable)
-          .where(eq(projectMembersTable.projectId, p.id));
+          .where(and(eq(projectMembersTable.projectId, p.id), eq(projectMembersTable.status, "active")));
 
         const [fileCount] = await db
           .select({ count: count() })

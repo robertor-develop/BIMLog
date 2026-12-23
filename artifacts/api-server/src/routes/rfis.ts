@@ -615,8 +615,8 @@ async function buildSavedRfiExportModel(params: {
 
 type ConfiguredRfiStatus = { value: string; meta: Record<string, string> | null };
 
-async function configuredRfiStatuses(): Promise<ConfiguredRfiStatus[]> {
-  return db.select({ value: configOptionsTable.value, meta: configOptionsTable.meta })
+async function configuredRfiStatuses(reader: Pick<typeof db, "select"> = db): Promise<ConfiguredRfiStatus[]> {
+  return reader.select({ value: configOptionsTable.value, meta: configOptionsTable.meta })
     .from(configOptionsTable)
     .where(eq(configOptionsTable.category, "rfi_status"))
     .orderBy(asc(configOptionsTable.sortOrder), asc(configOptionsTable.id));
@@ -632,8 +632,8 @@ function semanticStatus(rows: ConfiguredRfiStatus[], semantic: string): Configur
     || rows.find(row => [row.meta?.semantic, row.meta?.lifecycle, row.meta?.state].some(value => String(value || "").toLowerCase() === normalized));
 }
 
-async function resolveCreationRfiStatus(): Promise<string> {
-  const rows = await configuredRfiStatuses();
+async function resolveCreationRfiStatus(reader: Pick<typeof db, "select"> = db): Promise<string> {
+  const rows = await configuredRfiStatuses(reader);
   const explicit = rows.find(row => metaFlag(row.meta, "isDefault", "default", "is_default"));
   if (explicit) {
     const value = explicit.value.trim().toLowerCase();
@@ -886,13 +886,15 @@ async function createRfiForProject(
   user: { userId: number; fullName: string; companyName: string },
   dbx: Parameters<typeof nextOfficialNumber>[0],
 ): Promise<CreateRfiResult> {
-  if (input.priority && !(await validateConfigValue("rfi_priority", input.priority))) {
+  // Do not acquire another pool connection while the request holds a writer.
+  if (input.priority && !(await dbx.select({ value: configOptionsTable.value }).from(configOptionsTable)
+    .where(and(eq(configOptionsTable.category, "rfi_priority"), eq(configOptionsTable.value, input.priority))).limit(1)).length) {
     return { ok: false, status: 422, payload: { error: `Invalid priority value: ${input.priority}` } };
   }
 
   const generated = await nextOfficialNumber(dbx, projectId, "RFI");
   const proposedNumber = input.number || generated;
-  const { isDuplicate, suggestedNumber } = input.number ? await getNextAvailableNumber(projectId, "rfi", proposedNumber) : { isDuplicate: false, suggestedNumber: generated };
+  const { isDuplicate, suggestedNumber } = input.number ? await getNextAvailableNumber(projectId, "rfi", proposedNumber, dbx) : { isDuplicate: false, suggestedNumber: generated };
   if (isDuplicate && !input.forceNumber) {
     return {
       ok: false,
@@ -907,9 +909,9 @@ async function createRfiForProject(
   }
   const number = isDuplicate ? suggestedNumber : proposedNumber;
 
-  const defaultRfiStatus = await resolveCreationRfiStatus();
+  const defaultRfiStatus = await resolveCreationRfiStatus(dbx);
   const imagePresentation = normalizeImagePresentation(input.imagePresentationJson);
-  await validateImagePresentationFiles(projectId, imagePresentation);
+  await validateImagePresentationFiles(projectId, imagePresentation, dbx);
   const [rfi] = await dbx.insert(rfisTable).values({
     projectId,
     number,

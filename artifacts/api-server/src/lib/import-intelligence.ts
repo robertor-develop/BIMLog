@@ -96,21 +96,22 @@ Return ONLY valid JSON, no markdown:
 export async function getNextAvailableNumber(
   projectId: number,
   entityType: string,
-  proposedNumber: string
+  proposedNumber: string,
+  reader: Pick<typeof db, "select"> = db,
 ): Promise<{ isDuplicate: boolean; suggestedNumber: string; existingNumbers: string[] }> {
   try {
     let existingNumbers: string[] = [];
 
     if (entityType === "rfi") {
-      const rfis = await db.select({ number: rfisTable.number })
+      const rfis = await reader.select({ number: rfisTable.number })
         .from(rfisTable).where(eq(rfisTable.projectId, projectId));
       existingNumbers = rfis.map(r => r.number);
     } else if (entityType === "transmittal") {
-      const items = await db.select({ number: transmittalsTable.number })
+      const items = await reader.select({ number: transmittalsTable.number })
         .from(transmittalsTable).where(eq(transmittalsTable.projectId, projectId));
       existingNumbers = items.map(r => r.number);
     } else if (entityType === "change_order") {
-      const items = await db.select({ number: changeOrdersTable.number })
+      const items = await reader.select({ number: changeOrdersTable.number })
         .from(changeOrdersTable).where(eq(changeOrdersTable.projectId, projectId));
       existingNumbers = items.map(r => r.number);
     }
@@ -130,6 +131,7 @@ export async function getNextAvailableNumber(
 
     return { isDuplicate: true, suggestedNumber, existingNumbers };
   } catch (err) {
+    if (reader !== db) throw err;
     console.error("[getNextAvailableNumber] failed:", err);
     return { isDuplicate: false, suggestedNumber: proposedNumber, existingNumbers: [] };
   }

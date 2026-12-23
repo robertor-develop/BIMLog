@@ -35,6 +35,7 @@ for (const currency of ["USD", "BOB"]) {
 }
 console.log("USD and BOB contracts and rates, edited draft and inconsistent source rejection PASS");
 const {db, pool} = await import("@workspace/db");
+const { getNextAvailableNumber } = await import("./import-intelligence");
 const { reserveSignIn, releaseSuccessfulSignIn } = await import("./sign-in-limit");
 const account = "test-" + process.pid + "@example.invalid";
 const address = "test-" + process.pid;
@@ -53,6 +54,11 @@ try {
     const results = await Promise.all(Array.from({length:200},()=>db.transaction(async tx => {
       await tx.execute(sql`SET LOCAL search_path TO ${schema}`);
       const number = await nextOfficialNumber(tx, 42, kind, kind === "T" || kind === "CO" ? "TEST" : undefined);
+      if (kind === "RFI") {
+        const proposed = await getNextAvailableNumber(42, "rfi", number, tx);
+        assert.equal(proposed.isDuplicate, false);
+        assert.equal(proposed.existingNumbers.length, Number(number.slice(-4)) - 1);
+      }
       await tx.execute(sql`INSERT INTO ${table} VALUES (42,${number})`);
       return number;
     })));

@@ -270,7 +270,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/rfis.ts",
-      "line": 2566,
+      "line": 2568,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",
@@ -280,7 +280,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/rfis.ts",
-      "line": 2632,
+      "line": 2634,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",
@@ -290,7 +290,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/rfis.ts",
-      "line": 2991,
+      "line": 2993,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",
@@ -300,7 +300,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/rfis.ts",
-      "line": 3069,
+      "line": 3071,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",
@@ -310,7 +310,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/rfis.ts",
-      "line": 3178,
+      "line": 3180,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",
@@ -320,7 +320,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/rfis.ts",
-      "line": 3192,
+      "line": 3194,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",
@@ -330,7 +330,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/rfis.ts",
-      "line": 3751,
+      "line": 3753,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",
@@ -340,7 +340,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/rfis.ts",
-      "line": 3772,
+      "line": 3774,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",
