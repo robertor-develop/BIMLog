@@ -13,6 +13,18 @@ assert.equal(reloaded.scopeItems[0].apuPlanVersion, 7);
 assert.equal(reloaded.scopeItems[0].billingHourlyRate, "37.99");
 assert.equal(reloaded.scopeItems[0].contractId, "BASE");
 
+for (const marker of ["automatic", "explicit", "invalid"]) {
+  const draft = normalizeJobIntakeData({
+    ...original,
+    scopeItems: [{ ...original.scopeItems[0], deliveryWorkflowVersionId: "bimlog:GENERAL:1", deliveryWorkflowSelectionSource: marker }],
+    review: { scopeConfirmed: true, deliveryConfirmed: true, pricingConfirmed: true },
+  });
+  const reopened = normalizeJobIntakeData(JSON.parse(JSON.stringify(draft)));
+  assert.equal(reopened.scopeItems[0].deliveryWorkflowSelectionSource, marker === "invalid" ? undefined : marker);
+  assert.deepEqual(reopened.review, draft.review);
+  assert.deepEqual(reopened.scopeItems, draft.scopeItems);
+}
+
 const root = path.resolve(import.meta.dirname, "../../../..");
 const page = fs.readFileSync(path.join(root, "artifacts/bimlog/src/components/job-intake/ContractItemBulkEditor.tsx"), "utf8");
 assert.match(page, /Saved binding: APU v/);

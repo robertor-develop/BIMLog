@@ -593,16 +593,20 @@ export function JobIntakeWorkspace() {
     setNotice(tt("Client company added to this project and selected.", "La empresa cliente se agregó a este proyecto y quedó seleccionada."));
   };
   const setScopeItems = (updater: (items: any[]) => any[]) =>
-    setData((old: any) => ({
-      ...old,
-      scopeItems: updater(old.scopeItems),
-      review: {
-        ...old.review,
-        scopeConfirmed: false,
-        deliveryConfirmed: false,
-        pricingConfirmed: false,
-      },
-    }));
+    setData((old: any) => {
+      const scopeItems = updater(old.scopeItems);
+      if (scopeItems === old.scopeItems || JSON.stringify(scopeItems) === JSON.stringify(old.scopeItems)) return old;
+      return {
+        ...old,
+        scopeItems,
+        review: {
+          ...old.review,
+          scopeConfirmed: false,
+          deliveryConfirmed: false,
+          pricingConfirmed: false,
+        },
+      };
+    });
   const setContracts = (updater: (contracts: any[]) => any[]) =>
     setData((old: any) => ({
       ...old,
@@ -1027,7 +1031,9 @@ export function JobIntakeWorkspace() {
         label: item,
       }));
   const activationPreview = jobIntakeActivationPreview(data, completion, canEnrich || (!isActivated && capabilities.fullCommercialActivation), deliveryWorkflowChoices.options ?? []);
+  const draftMatchesSaved = saveState === "saved" && JSON.stringify(data) === lastSavedRef.current;
   const activationReceiptCurrent = Boolean(
+    draftMatchesSaved &&
     intake.activationConfirmation?.ready &&
     intake.activationConfirmation.revision === intake.revision &&
     intake.activationConfirmation.fingerprint === completion.fingerprint
@@ -1223,7 +1229,7 @@ export function JobIntakeWorkspace() {
           </div>
           <div className="ji-progress">
             {isActivated && <Link href={`/projects/${projectId}/operations`}>{tt("Open job workspace", "Abrir espacio de trabajo")}</Link>}
-            <strong>{completion.percent}%</strong> {tt("setup coverage", "cobertura de configuración")}
+            <strong>{draftMatchesSaved ? completion.percent + "%" : tt("Updating…", "Actualizando…")}</strong> {tt("setup coverage", "cobertura de configuración")}
             <div className="ji-bar" role="progressbar" aria-label={tt("Setup readiness", "Preparación de la configuración")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={completion.percent}>
               <span style={{ width: `${completion.percent}%` }} />
             </div>
@@ -2496,6 +2502,7 @@ export function JobIntakeWorkspace() {
                     disabled={
                       busy ||
                       !completion.ready ||
+                      !reviewItems.every(([field]) => data.review[field]) ||
                       !activationReceiptCurrent
                     }
                     onClick={activate}
@@ -2517,7 +2524,7 @@ export function JobIntakeWorkspace() {
               </fieldset>
               <div className="ji-footer">
                 <span>
-                  <strong>{completion.percent}%</strong> ·{" "}
+                  <strong>{draftMatchesSaved ? completion.percent + "%" : tt("Updating…", "Actualizando…")}</strong> ·{" "}
                   {isActivated ? readinessLabel : firstMissing || readinessLabel} ·{" "}
                   <span
                     className={`ji-save-state ${saveState}`}

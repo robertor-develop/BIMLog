@@ -84046,6 +84046,80 @@
         "living-brief/impact-declarations.json"
       ],
       "reviewedChangeSha256": "7ae55efc687c33cd036e6a6f9f2029fd2f7c654c79564340ce298947d20118ad"
+    },
+    {
+      "taskId": "intake-confirmation-autosave-stability",
+      "reviewedAt": "2026-12-23T01:49:38.761Z",
+      "reviewedThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "claude",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing UX, exact-source, duplicate retry and approval evidence gates remain applicable."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "platform",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing Intake services and routes are unchanged in topology. Regenerate the graph for source references."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "Records confirmation stability and verified package activation."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "Separates synthetic activation from real account acceptance."
+        },
+        {
+          "key": "plugin",
+          "result": "reviewed_no_semantic_change",
+          "reason": "No Autodesk or Lens source, packages or deployment targets change."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        }
+      ],
+      "reason": "Keep workflow selection stable through saves and preserve verified unsplit package hours for built-in operational delivery.",
+      "reviewedChangedPaths": [
+        "artifacts/api-server/src/lib/job-intake-apu-reload.behavior.ts",
+        "artifacts/api-server/src/lib/job-intake-contract.ts",
+        "artifacts/api-server/src/lib/job-intake-service.ts",
+        "artifacts/bimlog/src/pages/JobIntakeWorkspace.tsx",
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json"
+      ],
+      "reviewedChangeSha256": "1de53a8fce46df62821cd7b4949f7ebd693505248fdc437f1afd7181959fb1bc"
     }
   ]
 }

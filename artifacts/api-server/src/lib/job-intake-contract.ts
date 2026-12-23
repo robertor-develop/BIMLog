@@ -548,6 +548,10 @@ export function normalizeJobIntakeData(raw: unknown) {
           throw new FinancialControlError(400,"DELIVERY_WORKFLOW_TYPE_INVALID",`scopeItems[${index}].deliverableType is invalid.`);
         return type;
       })(),
+      // Preserve the provenance used by the delivery editor across autosaves.
+      // Older records without provenance keep their original fingerprint.
+      ...(item.deliveryWorkflowVersionId && (item.deliveryWorkflowSelectionSource === "automatic" || item.deliveryWorkflowSelectionSource === "explicit")
+        ? { deliveryWorkflowSelectionSource: item.deliveryWorkflowSelectionSource } : {}),
       deliveryWorkflowVersionId: optionalText(item.deliveryWorkflowVersionId,`scopeItems[${index}].deliveryWorkflowVersionId`,100),
       submittalStrategy: optionalText(item.submittalStrategy, `scopeItems[${index}].submittalStrategy`, 4000),
       milestoneSummary: optionalText(item.milestoneSummary, `scopeItems[${index}].milestoneSummary`, 4000),

@@ -36,6 +36,7 @@ import { applyIntakePolicyDefaults, normalizeIntakePolicy } from "./job-intake-p
 import { mergeMappedContractItems } from "./job-intake-mapped-item-pricing";
 import { ensureDeliveryWorkflowRuntimeSchema } from "./delivery-workflow-template-migration";
 import { bindDeliveryWorkflowWithClient } from "./delivery-workflow-runtime";
+import { projectBimtechDraft } from "./bimtech-intake-draft";
 import { requireWorkflowPhaseHours } from "./workflow-phase-hours";
 import { previewGovernedWorkflowAllocation } from "./delivery-workflow-allocation-source";
 import { resolveCompanyPricingTemplateBinding } from "./company-pricing-template-binding";
@@ -1068,6 +1069,28 @@ async function createCoreActivationWithClient(
     assignmentsCreated = 0;
   const workItemByScope = new Map<string, { id: string; taskId: string | null }>();
   const packageTaskById = new Map<string, string>();
+  // Only an applied package bound to this exact draft can establish a work-item budget.
+  const importedBudgets = new Map<string, JobIntakeData["scopeItems"][number]>();
+  if (input.data.scopeItems.some(item => item.id.startsWith("BIMTECH-"))) {
+    const applied = await client.query(
+      `SELECT package_json FROM bimtech_setup_package_imports
+       WHERE company_id=$1 AND project_id=$2 AND target_intake_id=$3 AND status='applied'
+       ORDER BY applied_at DESC, id DESC`, [input.companyId, input.projectId, input.intakeId]);
+    for (const { package_json: pkg } of applied.rows) {
+      const baseline = pkg.modules.financialBaseline;
+      const nodes = pkg.modules.executionPlan?.nodes;
+      if (!Array.isArray(nodes) || !baseline?.version?.approved_at ||
+          baseline.version.currency_code !== input.data.identity.currency ||
+          !Array.isArray(baseline.components) ||
+          baseline.components.some((row: any) => row.delivery_stage_definition_id || row.delivery_task_definition_id) ||
+          nodes.some((node: any) => ["DELIVERY_STAGE", "DELIVERY_TASK"].includes(node.node_kind) &&
+            (node.budget_hours != null || node.mapped_hours != null))) continue;
+      for (const source of projectBimtechDraft({}, pkg).data.scopeItems) {
+        if (importedBudgets.has(source.id)) continue;
+        importedBudgets.set(source.id, source);
+      }
+    }
+  }
   for (const item of input.data.scopeItems) {
     const workItemId = uuid();
     const inserted = (
@@ -1123,7 +1146,15 @@ async function createCoreActivationWithClient(
       client, companyId: input.companyId, sourceVersionId: economic.sourceVersionId,
       proposal: economic.proposal, workflowPhases,
     }) : undefined;
-    const phaseHours = requireWorkflowPhaseHours(
+    // Built-in delivery steps have no economic weights. Keep the verified, unsplit
+    // source budget on one scope task. The runtime workflow and its gates remain bound.
+    const source = importedBudgets.get(item.id);
+    const scopeBudget = !economic && workflowPhases.length > 1 &&
+      workflowBinding.versionId === `bimlog:${item.deliverableType}:1` &&
+      !item.workPackages.length && source && source.name === item.name &&
+      source.deliverableType === item.deliverableType && source.plannedHours === item.plannedHours &&
+      source.billingHourlyRate && source.billingHourlyRate === item.billingHourlyRate;
+    const phaseHours = scopeBudget ? [] : requireWorkflowPhaseHours(
       item.plannedHours,
       workflowPhases,
       allocation?.rows,
