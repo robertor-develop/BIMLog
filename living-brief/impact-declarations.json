@@ -84828,6 +84828,76 @@
         "living-brief/impact-declarations.json"
       ],
       "reviewedChangeSha256": "a0770f02aaa21d41dc24d8901a7ad97b5998e72035ba2722aa18804644789945"
+    },
+    {
+      "taskId": "audit-linked-activity",
+      "reviewedAt": "2026-12-23T16:29:14.506Z",
+      "reviewedThroughCommit": "dffe86aa84acf026973b4e186c709e2c59be1775",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The audit checkpoint preserves the existing governance, evidence requirements and release authorities."
+        },
+        {
+          "key": "claude",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The audit checkpoint preserves the existing governance, evidence requirements and release authorities."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The audit checkpoint preserves the existing governance, evidence requirements and release authorities."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The test project reference remains unchanged."
+        },
+        {
+          "key": "platform",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing Intake, workflow and EDT routes remain in place."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "Records isolated tests against the implementation checkpoint."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "Tracks outstanding workflow, load, native and release checks."
+        },
+        {
+          "key": "plugin",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Legacy Lens reads remain available. Installed acceptance remains outstanding."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The audit checkpoint preserves the existing governance, evidence requirements and release authorities."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The audit checkpoint preserves the existing governance, evidence requirements and release authorities."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The audit checkpoint preserves the existing governance, evidence requirements and release authorities."
+        }
+      ],
+      "reason": "Protect both sides of linked records and filter historical commercial activity.",
+      "reviewedChangedPaths": [
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json"
+      ],
+      "reviewedChangeSha256": "ad469484afe67335a2e2b5fba2faa0878d60211d2241143f5b17ad5434fa4eea"
     }
   ]
 }
