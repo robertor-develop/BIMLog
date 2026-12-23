@@ -704,6 +704,7 @@ router.get(
           .text("No activity recorded for this item.", { indent: 5 });
       pdfFooter(doc, project);
       doc.end();
+      doc.pipe(res);
     } catch (err) {
       if (res.headersSent || res.destroyed) { res.destroy(); return; }
       res
