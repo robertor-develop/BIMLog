@@ -21,6 +21,19 @@ const source: ActivatedEdtSource = {
   workflowBindings: [{ workItemId: "wi-1", source: "bimlog", versionId: null, templateCode: workflow.code,
     templateVersion: 1, fingerprint: workflow.fingerprint }],
 };
+import { projectActivatedEdtPlan } from "./edt-engine-plan-projection";
+const combinations = Array.from({ length: 36 }, (_, i) => ({
+  id: "scope-" + i, contractId: "profile-1", deliverableType: i % 2 ? "SLEEVE" : "SHOP",
+  workPackages: [{ id: "building-" + Math.floor(i / 18) + "-wp-" + i, dimensionType: "floor",
+    dimensionValue: "Level " + (1 + Math.floor(i / 6) % 3),
+    classification: { disciplineId: "trade-" + Math.floor(i / 2) % 3, disciplineCode: ["HVAC","PLB","ELE"][Math.floor(i / 2) % 3] } }],
+}));
+const multi = projectActivatedEdtPlan({ ...source,
+  intake: { ...source.intake, data: { ...source.intake.data, scopeItems: combinations } },
+  workItems: combinations.map((item,i) => ({ ...source.workItems[0], id:"wi-"+i, stableScopeItemId:item.id })),
+});
+assert.equal(new Set(multi.workItems.map(item => item.displayCode)).size,36);
+assert.equal(multi.nodes.filter(node => node.kind === "location" && node.name === "Level 1").length,12);
 const candidate = deriveEdtActivationCandidate(source);
 assert.throws(()=>deriveEdtActivationCandidate({...source,canonicalContracts:[]}),{code:"EDT_ACTIVATION_SOURCE_INCOMPLETE"});
 const coreSource = {...source,canonicalContracts:[],workItems:source.workItems.map(w=>({...w,contractId:null,contractVersionId:null})),

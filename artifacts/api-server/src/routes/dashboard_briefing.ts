@@ -1,3 +1,4 @@
+import { visibleActivity } from "../lib/activity-visibility";
 import { Router } from "express";
 import { db } from "@workspace/db";
 import {
@@ -316,7 +317,7 @@ async function getDashboardExportData(userId: number) {
       .leftJoin(usersTable, eq(filesTable.uploadedById, usersTable.id))
       .leftJoin(companiesTable, eq(usersTable.companyId, companiesTable.id))
       .where(inArray(filesTable.projectId, projectIds)),
-    db.select().from(activityLogTable).where(inArray(activityLogTable.projectId, projectIds)).orderBy(desc(activityLogTable.createdAt)),
+    db.select().from(activityLogTable).where(visibleActivity(memberships)).orderBy(desc(activityLogTable.createdAt)),
     db.select({ id: clashReportsTable.id, totalClashes: clashReportsTable.totalClashes, p1Count: clashReportsTable.p1Count }).from(clashReportsTable).where(inArray(clashReportsTable.projectId, projectIds)),
     db.select({ id: clashesTable.id }).from(clashesTable).where(and(inArray(clashesTable.projectId, projectIds), eq(clashesTable.status, "open"))),
     db.select({ id: submittalReportsTable.id }).from(submittalReportsTable).where(inArray(submittalReportsTable.projectId, projectIds)),
@@ -756,7 +757,7 @@ router.get("/dashboard/adoption-summary", authMiddleware, async (req, res) => {
       .orderBy(submittalsTable.dueDate, submittalsTable.createdAt).limit(1),
     db.select({ id: activityLogTable.id, projectId: activityLogTable.projectId, projectName: projectsTable.name, userEmail: usersTable.email, userFullName: activityLogTable.userFullName, userCompanyName: activityLogTable.userCompanyName, actionType: activityLogTable.actionType, entityType: activityLogTable.entityType, details: activityLogTable.details, createdAt: activityLogTable.createdAt })
       .from(activityLogTable).innerJoin(projectsTable, eq(activityLogTable.projectId, projectsTable.id)).leftJoin(usersTable, eq(activityLogTable.userId, usersTable.id))
-      .where(inArray(activityLogTable.projectId, projectIds)).orderBy(desc(activityLogTable.createdAt)).limit(15),
+      .where(visibleActivity(memberships)).orderBy(desc(activityLogTable.createdAt)).limit(15),
     db.select({ company: companiesTable.name, projectId: filesTable.projectId, count: count() }).from(filesTable)
       .innerJoin(usersTable, eq(filesTable.uploadedById, usersTable.id)).innerJoin(companiesTable, eq(usersTable.companyId, companiesTable.id))
       .where(and(inArray(filesTable.projectId, projectIds), eq(filesTable.userConfirmedNonCompliant, true)))

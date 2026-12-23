@@ -1,3 +1,4 @@
+import { visibleActivity } from "../lib/activity-visibility";
 import { db } from "@workspace/db";
 import {
   projectsTable, namingConventionsTable, namingConventionVersionsTable,
@@ -150,7 +151,7 @@ function determineStateLabel(
   return "stable";
 }
 
-export async function getProjectIntelligence(projectId: number, filters: Filters = {}) {
+export async function getProjectIntelligence(projectId: number, filters: Filters = {}, role?: string) {
   const [projectRows, conventionRows, versionRows, fileCountResult, activityCountResult] = await Promise.all([
     db.select().from(projectsTable).where(eq(projectsTable.id, projectId)).limit(1),
     db.select().from(namingConventionsTable).where(eq(namingConventionsTable.projectId, projectId)).limit(1),
@@ -158,7 +159,7 @@ export async function getProjectIntelligence(projectId: number, filters: Filters
       .where(eq(namingConventionVersionsTable.projectId, projectId))
       .orderBy(namingConventionVersionsTable.conventionVersion),
     db.select({ count: sql<number>`count(*)::int` }).from(filesTable).where(eq(filesTable.projectId, projectId)),
-    db.select({ count: sql<number>`count(*)::int` }).from(activityLogTable).where(eq(activityLogTable.projectId, projectId)),
+    db.select({ count: sql<number>`count(*)::int` }).from(activityLogTable).where(visibleActivity([{ projectId, role }])),
   ]);
 
   const project = projectRows[0];
@@ -379,7 +380,7 @@ export async function getProjectIntelligence(projectId: number, filters: Filters
 
   if (activityCount > 0) {
     const activities = await db.select().from(activityLogTable)
-      .where(eq(activityLogTable.projectId, projectId))
+      .where(visibleActivity([{ projectId, role }]))
       .orderBy(activityLogTable.createdAt);
     for (const a of activities) {
       timeline.push({

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   makeEdtWorkItemCode, validateEdtPlanCoverage, validateEdtPlanNodes,
   validateEdtPlanSourceBindings, validateEdtPlanWorkItems,
@@ -105,8 +106,15 @@ export function projectActivatedEdtPlan(source: ActivatedEdtSource): ProjectedEd
     const classification=record(workPackage.classification);
     const tradeIdentity=required(classification.disciplineId,"permanent trade ID");
     const tradeCode=required(classification.disciplineCode,"trade code");
+    // Preserve existing unique floor codes. Disambiguate repeated labels by immutable work item.
+    const duplicate = nodes.some(node => node.parentSourceIdentity === deliverable.sourceIdentity &&
+      node.code.trim().toUpperCase() === dimensionValue.trim().toUpperCase());
+    const shortLabel = dimensionValue.toUpperCase().replace(/[^A-Z0-9]+/g,"-").replace(/^-|-$/g,"");
+    const locationCode = duplicate || !shortLabel || shortLabel.length > 24
+      ? (shortLabel || "LOC").slice(0, 11) + "-" + createHash("sha256").update(String(saved.id)).digest("hex").slice(0,12).toUpperCase()
+      : dimensionValue;
     const location:EdtPlanNode={kind:"location",sourceIdentity:`location:${saved.id}`,parentSourceIdentity:deliverable.sourceIdentity,
-      code:dimensionValue,name:dimensionValue,sequence:source.workItems.filter(item=>{
+      code:locationCode,name:dimensionValue,sequence:source.workItems.filter(item=>{
         const candidate=byScope.get(item.stableScopeItemId);
         return candidate?.contractId===scope.contractId&&candidate?.deliverableType===deliverableType;
       }).findIndex(item=>item.id===saved.id)+1,

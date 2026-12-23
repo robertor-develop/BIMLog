@@ -1,7 +1,9 @@
+import { eq } from "drizzle-orm";
+import { visibleActivity } from "../lib/activity-visibility";
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { activityLogTable, projectsTable } from "@workspace/db/schema";
-import { eq } from "drizzle-orm";
+
 import { ListActivityParams } from "@workspace/api-zod";
 import { authMiddleware, requireProjectMember } from "../middlewares/auth";
 import { addPageNumbers, applyPdfDownloadHeaders, computeContentHash, createPdfDocument, drawBrandedHeader, PALETTE, REPORT_THEMES } from "../lib/pdf-kit";
@@ -296,7 +298,7 @@ router.get("/projects/:projectId/activity", authMiddleware, requireProjectMember
     const { projectId } = ListActivityParams.parse({ projectId: req.params.projectId });
 
     const entries = await db.query.activityLogTable.findMany({
-      where: eq(activityLogTable.projectId, projectId),
+      where: visibleActivity([{ projectId, role: req.memberRole }]),
       orderBy: (a, { desc }) => [desc(a.createdAt)],
     });
 
@@ -319,7 +321,7 @@ router.get("/projects/:projectId/activity/export.pdf", authMiddleware, requirePr
     const [project, entries] = await Promise.all([
       activityProjectContext(projectId),
       db.query.activityLogTable.findMany({
-        where: eq(activityLogTable.projectId, projectId),
+        where: visibleActivity([{ projectId, role: req.memberRole }]),
         orderBy: (a, { desc }) => [desc(a.createdAt)],
       }),
     ]);

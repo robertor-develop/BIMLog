@@ -23,6 +23,7 @@ import {
   namingConventionVersionsTable,
 } from "@workspace/db/schema";
 import { eq, and, inArray, desc, ne } from "drizzle-orm";
+import { visibleActivity } from "../lib/activity-visibility";
 import { authMiddleware, requireProjectMember } from "../middlewares/auth";
 import {
   createPdfDocument,
@@ -655,7 +656,7 @@ router.get(
         .from(activityLogTable)
         .where(
           and(
-            eq(activityLogTable.projectId, projectId),
+            visibleActivity([{ projectId, role: req.memberRole }]),
             eq(activityLogTable.entityId, itemId),
           ),
         )

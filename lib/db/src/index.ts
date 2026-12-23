@@ -19,4 +19,8 @@ console.log("[DB] Connecting to:", connectionString.replace(/:\/\/.*@/, "://***@
 export const pool = new Pool({ connectionString });
 export const db = drizzle(pool, { schema });
 
+// Slow inventory readers must never reserve connections from the interactive pool.
+const inventoryPool = new Pool({ connectionString, max: 3, allowExitOnIdle: true });
+export const inventoryDb = drizzle(inventoryPool, { schema });
+
 export * from "./schema";

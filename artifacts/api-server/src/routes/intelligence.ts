@@ -31,7 +31,7 @@ router.get("/projects/:projectId/intelligence-summary", authMiddleware, requireP
       filters.versionTo = vt;
     }
 
-    const result = await getProjectIntelligence(projectId, filters);
+    const result = await getProjectIntelligence(projectId, filters, req.memberRole);
     if (!result) { res.status(404).json({ error: "Project not found" }); return; }
 
     res.json(result);

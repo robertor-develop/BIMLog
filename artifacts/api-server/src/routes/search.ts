@@ -19,7 +19,7 @@ router.get("/search", authMiddleware, async (req, res) => {
 
   try {
     // Get user's project memberships
-    const memberships = await db.select({ projectId: projectMembersTable.projectId })
+    const memberships = await db.select({ projectId: projectMembersTable.projectId, role: projectMembersTable.role })
       .from(projectMembersTable).where(and(eq(projectMembersTable.userId, req.user!.userId), eq(projectMembersTable.status, "active")));
     let projectIds = memberships.map(m => m.projectId);
     if (projectIdParam) projectIds = projectIds.filter(id => id === projectIdParam);
@@ -40,7 +40,7 @@ router.get("/search", authMiddleware, async (req, res) => {
       db.select({ id: transmittalsTable.id, projectId: transmittalsTable.projectId, name: transmittalsTable.number, status: transmittalsTable.status, sub: transmittalsTable.title })
         .from(transmittalsTable).where(and(inArray(transmittalsTable.projectId, projectIds), or(ilike(transmittalsTable.number, term), ilike(transmittalsTable.title, term)))).limit(5),
       db.select({ id: changeOrdersTable.id, projectId: changeOrdersTable.projectId, name: changeOrdersTable.number, status: changeOrdersTable.status, sub: changeOrdersTable.title })
-        .from(changeOrdersTable).where(and(inArray(changeOrdersTable.projectId, projectIds), or(ilike(changeOrdersTable.number, term), ilike(changeOrdersTable.title, term)))).limit(5),
+        .from(changeOrdersTable).where(and(inArray(changeOrdersTable.projectId, memberships.filter(m => m.role !== "sub_trade" && projectIds.includes(m.projectId)).map(m => m.projectId)), or(ilike(changeOrdersTable.number, term), ilike(changeOrdersTable.title, term)))).limit(5),
       db.select({ id: meetingMinutesTable.id, projectId: meetingMinutesTable.projectId, name: meetingMinutesTable.title })
         .from(meetingMinutesTable).where(and(inArray(meetingMinutesTable.projectId, projectIds), ilike(meetingMinutesTable.title, term))).limit(5),
       db.select({ id: actionItemsTable.id, projectId: actionItemsTable.projectId, name: actionItemsTable.description, status: actionItemsTable.status })
