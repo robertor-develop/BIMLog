@@ -55,8 +55,10 @@ router.use("/projects/:projectId/links",(_req,res,next)=>{res.set("Cache-Control
 router.get("/projects/:projectId/links/:entityType/:entityId", authMiddleware, requireProjectMember(), async (req, res) => {
  const projectId=Number(req.params.projectId),entityType=String(req.params.entityType),entityId=Number(req.params.entityId);
  try{if(!Number.isSafeInteger(projectId)||projectId<=0||!isLinkEntityType(entityType)||!Number.isSafeInteger(entityId)||entityId<=0)throw new LinkFailure(400,"A supported source type and positive numeric record ID are required.");
+ if(req.memberRole==="sub_trade" && entityType==="change_order")throw new LinkFailure(403,"Commercial access required.");
  const access=await linkScope(db,projectId,req.user!.userId);if(!await entityBelongsToProject(entityType,entityId,projectId))throw new LinkFailure(404,"The source record was not found in this project.");
- const links=await db.select().from(linkedItemsTable).where(and(eq(linkedItemsTable.projectId,projectId),ne(linkedItemsTable.linkType,"register_package"),or(and(eq(linkedItemsTable.fromType,entityType),eq(linkedItemsTable.fromId,entityId)),and(eq(linkedItemsTable.toType,entityType),eq(linkedItemsTable.toId,entityId)))));
+ const links=await db.select().from(linkedItemsTable).where(and(eq(linkedItemsTable.projectId,projectId),ne(linkedItemsTable.linkType,"register_package"),
+   req.memberRole==="sub_trade" ? and(ne(linkedItemsTable.fromType,"change_order"),ne(linkedItemsTable.toType,"change_order")) : undefined,or(and(eq(linkedItemsTable.fromType,entityType),eq(linkedItemsTable.fromId,entityId)),and(eq(linkedItemsTable.toType,entityType),eq(linkedItemsTable.toId,entityId)))));
  res.set({"X-BIMLog-Project-Id":String(projectId),"X-BIMLog-Link-Write":String(access.canWrite)}).json(links);
  }catch(error){linkError(res,error);}
 });
@@ -64,6 +66,7 @@ router.get("/projects/:projectId/links/:entityType/:entityId", authMiddleware, r
 router.post("/projects/:projectId/links", authMiddleware, requirePermission("admin", "write"), async (req, res) => {
  const projectId=Number(req.params.projectId),{fromType,fromId,toType,toId,linkType,notes}=req.body??{};
  try{if(!Number.isSafeInteger(projectId)||projectId<=0||!isLinkEntityType(fromType)||!isLinkEntityType(toType)||!Number.isInteger(fromId)||fromId<=0||!Number.isInteger(toId)||toId<=0)throw new LinkFailure(400,"A supported source and target with authoritative numeric IDs are required");
+ if(req.memberRole==="sub_trade" && (fromType==="change_order" || toType==="change_order"))throw new LinkFailure(403,"Commercial access required.");
  const relation=linkType||"related";if(typeof relation!=="string"||relation.length>100||/[\u0000-\u001f]/.test(relation)||(notes!=null&&(typeof notes!=="string"||notes.length>4000)))throw new LinkFailure(400,"Enter a valid relationship label and notes.");
  if(relation==="register_package")throw new LinkFailure(409,"Manage requirement/package links in Submittal Tracking.");
  if(fromType!=="file")canonicalCoordinationType(fromType);if(toType!=="file")canonicalCoordinationType(toType);
@@ -86,6 +89,7 @@ router.delete("/projects/:projectId/links/:linkId", authMiddleware, requirePermi
  await db.transaction(async tx=>{
   if(!(await linkScope(tx,projectId,req.user!.userId)).canWrite)throw new LinkFailure(403,"Current project write permission is required.");
   const [existing]=await tx.select().from(linkedItemsTable).where(and(eq(linkedItemsTable.id, linkId), eq(linkedItemsTable.projectId, projectId))).for("update");
+  if(req.memberRole==="sub_trade" && (existing?.fromType==="change_order" || existing?.toType==="change_order"))throw new LinkFailure(403,"Commercial access required.");
   if(existing?.linkType==="register_package")throw new LinkFailure(409,"Manage requirement/package links in Submittal Tracking.");
   if(!existing)return;
   await tx.delete(linkedItemsTable).where(and(eq(linkedItemsTable.id, linkId), eq(linkedItemsTable.projectId, projectId)));
