@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "reconciledThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
+  "reconciledThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
   "catalogSha256": "dc5f759ff121fabd0f4d84bca362dc75a8f290bb38638f2eb4859c10132291a2",
-  "bundleSha256": "6e43ccb28492a00a964b63d7bfe4ebef7fcad14d1fbb6cc866fe2cae755e3bf7",
+  "bundleSha256": "caa785ea2389196fec1c3e270d5315ac65079b56a07be554a2012d889bc8b2ab",
   "impact": {
-    "baselineCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
+    "baselineCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
     "changedPaths": [
       "living-brief/OPEN_LOOP.md",
       "living-brief/OPEN_LOOP_DISPOSITIONS.json",
@@ -24,11 +24,11 @@
       "sha256": "7bb114ece3c8ad10660c7cc8716253dd6a276535ed10cf91d097851fe9ad7241",
       "sourceChangedAt": "2026-08-05T17:48:26-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewedThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewTask": "audit-approval-and-capture-regression",
+      "reconciledThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewedThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewTask": "audit-rfi-pool-and-membership",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T05:56:23.075Z"
+      "semanticReviewedAt": "2026-12-23T06:06:18.270Z"
     },
     {
       "key": "claude",
@@ -36,11 +36,11 @@
       "sha256": "741191a821878811fb503fe84b019f28159d632e84531b2bdfbe30e195ee6941",
       "sourceChangedAt": "2026-12-20T15:54:38-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewedThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewTask": "audit-approval-and-capture-regression",
+      "reconciledThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewedThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewTask": "audit-rfi-pool-and-membership",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T05:56:23.075Z"
+      "semanticReviewedAt": "2026-12-23T06:06:18.270Z"
     },
     {
       "key": "quality",
@@ -48,11 +48,11 @@
       "sha256": "900bfcd8248689706c40a71cdb086a804613b01d93e4d91b24a97b0c1a4fdbe3",
       "sourceChangedAt": "2026-11-03T12:49:15-05:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewedThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewTask": "audit-approval-and-capture-regression",
+      "reconciledThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewedThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewTask": "audit-rfi-pool-and-membership",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T05:56:23.075Z"
+      "semanticReviewedAt": "2026-12-23T06:06:18.270Z"
     },
     {
       "key": "vision",
@@ -60,11 +60,11 @@
       "sha256": "cce39fc1a5b8350c7e2bb3bed092370919238d1ace36272da8f12b9a155d6ea6",
       "sourceChangedAt": "2026-12-23T01:16:40-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewedThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewTask": "audit-approval-and-capture-regression",
+      "reconciledThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewedThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewTask": "audit-rfi-pool-and-membership",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T05:56:23.075Z"
+      "semanticReviewedAt": "2026-12-23T06:06:18.270Z"
     },
     {
       "key": "platform",
@@ -72,11 +72,11 @@
       "sha256": "88dc9d186016f91d394d71efd0f9ebf85ea2f37f5f16810f13303167bb513295",
       "sourceChangedAt": "2026-12-23T01:17:53-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewedThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewTask": "audit-approval-and-capture-regression",
+      "reconciledThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewedThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewTask": "audit-rfi-pool-and-membership",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T05:56:23.075Z"
+      "semanticReviewedAt": "2026-12-23T06:06:18.270Z"
     },
     {
       "key": "plugin",
@@ -84,11 +84,11 @@
       "sha256": "ee8a261b95dbd12ab5103a25e15ecc6ecdda915ddc00f7f6f276579da589a6a3",
       "sourceChangedAt": "2026-12-20T15:54:38-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewedThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewTask": "audit-approval-and-capture-regression",
+      "reconciledThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewedThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewTask": "audit-rfi-pool-and-membership",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T05:56:23.075Z"
+      "semanticReviewedAt": "2026-12-23T06:06:18.270Z"
     },
     {
       "key": "report_design_system",
@@ -96,11 +96,11 @@
       "sha256": "0f0a304204fb53a6d7e6e0259c21015b9473c130f753a2e30335604e9fa74b0f",
       "sourceChangedAt": "2026-11-03T17:16:18-05:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewedThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewTask": "audit-approval-and-capture-regression",
+      "reconciledThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewedThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewTask": "audit-rfi-pool-and-membership",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T05:56:23.075Z"
+      "semanticReviewedAt": "2026-12-23T06:06:18.270Z"
     },
     {
       "key": "standards_register",
@@ -108,35 +108,35 @@
       "sha256": "74ebce76aa03b9e1301dbbac9342793d76cccf7281c8550f7bef6acfe4a5ad45",
       "sourceChangedAt": "2026-07-13T19:31:40-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewedThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewTask": "audit-approval-and-capture-regression",
+      "reconciledThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewedThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewTask": "audit-rfi-pool-and-membership",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T05:56:23.075Z"
+      "semanticReviewedAt": "2026-12-23T06:06:18.270Z"
     },
     {
       "key": "status",
       "file": "STATUS.md",
-      "sha256": "b5595adf6b878c1e078d0f7a9d4d301a9a6c072b3c5f855eb51aaf0bf5572a58",
-      "sourceChangedAt": "2026-12-23T05:56:23.697Z",
+      "sha256": "3bc85c1c3ffc5b09a8bf1b8d7665a7955719203c0b0d77fb468f4f53d517afb7",
+      "sourceChangedAt": "2026-12-23T06:06:18.817Z",
       "changeState": "candidate",
-      "reconciledThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewedThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewTask": "audit-approval-and-capture-regression",
+      "reconciledThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewedThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewTask": "audit-rfi-pool-and-membership",
       "semanticReviewResult": "updated",
-      "semanticReviewedAt": "2026-12-23T05:56:23.075Z"
+      "semanticReviewedAt": "2026-12-23T06:06:18.270Z"
     },
     {
       "key": "open_loop",
       "file": "OPEN_LOOP.md",
-      "sha256": "38a504d76ab0d381233682456fe1c74c6e65907e65c386139dabdb43f6aa3380",
-      "sourceChangedAt": "2026-12-23T05:56:23.697Z",
+      "sha256": "245fd6e04f3332dc28b2add578c5043a48b08ddf77adb4d25b90c72b31ff540a",
+      "sourceChangedAt": "2026-12-23T06:06:18.817Z",
       "changeState": "candidate",
-      "reconciledThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewedThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewTask": "audit-approval-and-capture-regression",
+      "reconciledThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewedThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewTask": "audit-rfi-pool-and-membership",
       "semanticReviewResult": "updated",
-      "semanticReviewedAt": "2026-12-23T05:56:23.075Z"
+      "semanticReviewedAt": "2026-12-23T06:06:18.270Z"
     },
     {
       "key": "audit",
@@ -144,11 +144,11 @@
       "sha256": "c58e64b3001d9f9ff189d76ecd9ee354f76c6f0431deaa2234c75227b5a4a7ec",
       "sourceChangedAt": "2026-11-04T06:55:09-05:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewedThroughCommit": "39872e51031ee3c0b99cfe786d7f03159de99a61",
-      "semanticReviewTask": "audit-approval-and-capture-regression",
+      "reconciledThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewedThroughCommit": "4b9c956f31b0b4c554d6cfcf8f59953c7f424dd8",
+      "semanticReviewTask": "audit-rfi-pool-and-membership",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T05:56:23.075Z"
+      "semanticReviewedAt": "2026-12-23T06:06:18.270Z"
     }
   ]
 }
