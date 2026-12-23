@@ -316,6 +316,8 @@ It changes only when the code structure or curated architectural facts change.
 - artifacts/api-server/src/lib/bimlog-configuration-authorities.ts
 - artifacts/api-server/src/lib/bimlog-default-configuration-contract.behavior.ts
 - artifacts/api-server/src/lib/bimtech-coordination-starter-library.ts
+- artifacts/api-server/src/lib/bimtech-execution.behavior.ts
+- artifacts/api-server/src/lib/bimtech-execution.ts
 - artifacts/api-server/src/lib/bimtech-intake-draft.ts
 - artifacts/api-server/src/lib/bimtech-setup-package-integration.behavior.ts
 - artifacts/api-server/src/lib/bimtech-setup-package-migration.ts

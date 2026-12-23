@@ -1,13 +1,14 @@
 {
   "schemaVersion": 1,
-  "reconciledThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
+  "reconciledThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
   "catalogSha256": "dc5f759ff121fabd0f4d84bca362dc75a8f290bb38638f2eb4859c10132291a2",
-  "bundleSha256": "abea7531f00fb402bfc08841bf1715fa083b4451a6acef5c79ee987112293ed0",
+  "bundleSha256": "815abef2bbb3d273d9037d4e3017e84c360ab7e13351159b9ad82e1e349a21c2",
   "impact": {
-    "baselineCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
+    "baselineCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
     "changedPaths": [
       "living-brief/OPEN_LOOP.md",
       "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+      "living-brief/PLATFORM.md",
       "living-brief/STATUS.md",
       "living-brief/impact-declarations.json"
     ],
@@ -24,11 +25,11 @@
       "sha256": "7bb114ece3c8ad10660c7cc8716253dd6a276535ed10cf91d097851fe9ad7241",
       "sourceChangedAt": "2026-08-05T17:48:26-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewedThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewTask": "audit-commercial-route-ownership",
+      "reconciledThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewedThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewTask": "edt-package-core-execution",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T13:39:27.482Z"
+      "semanticReviewedAt": "2026-12-23T14:44:31.900Z"
     },
     {
       "key": "claude",
@@ -36,11 +37,11 @@
       "sha256": "741191a821878811fb503fe84b019f28159d632e84531b2bdfbe30e195ee6941",
       "sourceChangedAt": "2026-12-20T15:54:38-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewedThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewTask": "audit-commercial-route-ownership",
+      "reconciledThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewedThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewTask": "edt-package-core-execution",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T13:39:27.482Z"
+      "semanticReviewedAt": "2026-12-23T14:44:31.900Z"
     },
     {
       "key": "quality",
@@ -48,11 +49,11 @@
       "sha256": "900bfcd8248689706c40a71cdb086a804613b01d93e4d91b24a97b0c1a4fdbe3",
       "sourceChangedAt": "2026-11-03T12:49:15-05:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewedThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewTask": "audit-commercial-route-ownership",
+      "reconciledThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewedThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewTask": "edt-package-core-execution",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T13:39:27.482Z"
+      "semanticReviewedAt": "2026-12-23T14:44:31.900Z"
     },
     {
       "key": "vision",
@@ -60,23 +61,23 @@
       "sha256": "cce39fc1a5b8350c7e2bb3bed092370919238d1ace36272da8f12b9a155d6ea6",
       "sourceChangedAt": "2026-12-23T01:16:40-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewedThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewTask": "audit-commercial-route-ownership",
+      "reconciledThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewedThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewTask": "edt-package-core-execution",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T13:39:27.482Z"
+      "semanticReviewedAt": "2026-12-23T14:44:31.900Z"
     },
     {
       "key": "platform",
       "file": "PLATFORM.md",
-      "sha256": "1aecbd07cfdd9c88c4b2463efa2e93d03cef8e4ebcbbd3335672272405fd9e2a",
-      "sourceChangedAt": "2026-12-23T09:04:34-04:00",
-      "changeState": "accepted",
-      "reconciledThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewedThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewTask": "audit-commercial-route-ownership",
+      "sha256": "88f6808e26d146cf7ffb786989e8dff758e6789eaac77445d97a26e2937008df",
+      "sourceChangedAt": "2026-12-23T14:44:32.648Z",
+      "changeState": "candidate",
+      "reconciledThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewedThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewTask": "edt-package-core-execution",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T13:39:27.482Z"
+      "semanticReviewedAt": "2026-12-23T14:44:31.900Z"
     },
     {
       "key": "plugin",
@@ -84,11 +85,11 @@
       "sha256": "ee8a261b95dbd12ab5103a25e15ecc6ecdda915ddc00f7f6f276579da589a6a3",
       "sourceChangedAt": "2026-12-20T15:54:38-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewedThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewTask": "audit-commercial-route-ownership",
+      "reconciledThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewedThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewTask": "edt-package-core-execution",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T13:39:27.482Z"
+      "semanticReviewedAt": "2026-12-23T14:44:31.900Z"
     },
     {
       "key": "report_design_system",
@@ -96,11 +97,11 @@
       "sha256": "0f0a304204fb53a6d7e6e0259c21015b9473c130f753a2e30335604e9fa74b0f",
       "sourceChangedAt": "2026-11-03T17:16:18-05:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewedThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewTask": "audit-commercial-route-ownership",
+      "reconciledThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewedThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewTask": "edt-package-core-execution",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T13:39:27.482Z"
+      "semanticReviewedAt": "2026-12-23T14:44:31.900Z"
     },
     {
       "key": "standards_register",
@@ -108,35 +109,35 @@
       "sha256": "74ebce76aa03b9e1301dbbac9342793d76cccf7281c8550f7bef6acfe4a5ad45",
       "sourceChangedAt": "2026-07-13T19:31:40-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewedThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewTask": "audit-commercial-route-ownership",
+      "reconciledThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewedThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewTask": "edt-package-core-execution",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T13:39:27.482Z"
+      "semanticReviewedAt": "2026-12-23T14:44:31.900Z"
     },
     {
       "key": "status",
       "file": "STATUS.md",
-      "sha256": "60ab1922675d3d69b4f1d81817b21ce7b71b2f41374b5865be5e6c7a610405a8",
-      "sourceChangedAt": "2026-12-23T13:39:28.133Z",
+      "sha256": "7cb0dd065f3f8698c590ec7618b2bf52df59d14a71b0db629c4b651dd4f377ba",
+      "sourceChangedAt": "2026-12-23T14:44:32.648Z",
       "changeState": "candidate",
-      "reconciledThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewedThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewTask": "audit-commercial-route-ownership",
+      "reconciledThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewedThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewTask": "edt-package-core-execution",
       "semanticReviewResult": "updated",
-      "semanticReviewedAt": "2026-12-23T13:39:27.482Z"
+      "semanticReviewedAt": "2026-12-23T14:44:31.900Z"
     },
     {
       "key": "open_loop",
       "file": "OPEN_LOOP.md",
-      "sha256": "e2a8820022906ab576854cb130fe482dd172b66b0033d5744d06890360158964",
-      "sourceChangedAt": "2026-12-23T13:39:28.133Z",
+      "sha256": "d08983d7f656b1b36e378ec78456a3df229e590d053954cbdfaf676cdf5162f2",
+      "sourceChangedAt": "2026-12-23T14:44:32.648Z",
       "changeState": "candidate",
-      "reconciledThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewedThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewTask": "audit-commercial-route-ownership",
+      "reconciledThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewedThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewTask": "edt-package-core-execution",
       "semanticReviewResult": "updated",
-      "semanticReviewedAt": "2026-12-23T13:39:27.482Z"
+      "semanticReviewedAt": "2026-12-23T14:44:31.900Z"
     },
     {
       "key": "audit",
@@ -144,11 +145,11 @@
       "sha256": "c58e64b3001d9f9ff189d76ecd9ee354f76c6f0431deaa2234c75227b5a4a7ec",
       "sourceChangedAt": "2026-11-04T06:55:09-05:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewedThroughCommit": "6d5a81cd03a4a2696b946a59c3480bf758948b17",
-      "semanticReviewTask": "audit-commercial-route-ownership",
+      "reconciledThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewedThroughCommit": "f3361cd4a5d250caf65ee1d65be01946798848fd",
+      "semanticReviewTask": "edt-package-core-execution",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T13:39:27.482Z"
+      "semanticReviewedAt": "2026-12-23T14:44:31.900Z"
     }
   ]
 }
