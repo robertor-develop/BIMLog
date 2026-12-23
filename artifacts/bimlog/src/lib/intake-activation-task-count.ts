@@ -8,7 +8,7 @@ export function expectedIntakeTaskCount(items: Scope[], assignments: Assignment[
     const workflowPhaseTasks = phaseCounts.get(String(item.deliveryWorkflowVersionId ?? "")) ?? 0;
     // For an applied, unsplit BIMTECH work item the built-in workflow remains
     // bound, but its steps share one budget task. The API verifies provenance.
-    if (!packages.length && item.id.startsWith("BIMTECH-") &&
+    if (!packages.length && String(item.id ?? "").startsWith("BIMTECH-") &&
         /^bimlog:(SHOP_DRAWING|SLEEVE):1$/.test(item.deliveryWorkflowVersionId ?? "")) return total + 1;
     if (workflowPhaseTasks > 0) {
       const packageTasks = packages.reduce((count, entry) => count + (entry.tasks?.length ?? 0), 0);

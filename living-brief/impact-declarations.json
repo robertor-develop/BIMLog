@@ -84192,6 +84192,77 @@
         "living-brief/impact-declarations.json"
       ],
       "reviewedChangeSha256": "847e1bed28f25c09b9bf5ea7a119cba120f9fb890fc27703dd025141bf4b068c"
+    },
+    {
+      "taskId": "intake-unidentified-preview-row",
+      "reviewedAt": "2026-12-23T02:14:37.176Z",
+      "reviewedThroughCommit": "278d9ae100943872197c56f2f919bc2367b8dc59",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "claude",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing UX, exact-source, duplicate retry and approval evidence gates remain applicable."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "platform",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing Intake services and routes are unchanged in topology. Regenerate the graph for source references."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "Records confirmation stability and verified package activation."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "Separates synthetic activation from real account acceptance."
+        },
+        {
+          "key": "plugin",
+          "result": "reviewed_no_semantic_change",
+          "reason": "No Autodesk or Lens source, packages or deployment targets change."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "This scoped Intake change uses existing project, approval and release controls. No change to this authority."
+        }
+      ],
+      "reason": "Keep incomplete draft rows without a stable ID on the standard preview path.",
+      "reviewedChangedPaths": [
+        "artifacts/bimlog/src/lib/intake-activation-task-count.ts",
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json"
+      ],
+      "reviewedChangeSha256": "00249da12b62de47fb2ccff0fc5a75ff0fd39ce39701e02f3dd60767191d48a0"
     }
   ]
 }
