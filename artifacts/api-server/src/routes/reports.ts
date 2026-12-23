@@ -1,4 +1,5 @@
 import { Router } from "express";
+
 import { db } from "@workspace/db";
 import {
   projectsTable,
@@ -215,7 +216,7 @@ router.post(
     res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(title)}"`);
     res.setHeader("X-BIMLog-Report-Number", reportNumber);
     res.setHeader("X-BIMLog-Source-SHA256", sourceHash);
-    doc.pipe(res);
+    doc.once("error", () => res.destroy());
     pdfHeader(doc, project, title, REPORT_THEMES.platform.standard, lang);
     doc.y = sectionBar(doc, lang === "es" ? "Contexto de la vista" : "Current View Context", doc.y, {
       margin: 50,
@@ -253,6 +254,7 @@ router.post(
         });
     }
     finishProfessionalReport(doc, project, reportNumber, sourceSnapshot, lang);
+    doc.pipe(res);
   },
 );
 
@@ -267,7 +269,7 @@ router.post("/help/manual/pdf", authMiddleware, async (req, res) => {
   if (!sections.length) { res.status(400).json({ error: "At least one bounded manual section is required" }); return; }
   const title = clean(req.body?.title, 180) || (lang === "es" ? "Manual de usuario de BIMLog" : "BIMLog User Manual");
   const doc = createPdfDocument({ size: "LETTER", layout: "portrait", margin: 50, bufferPages: true });
-  res.type("application/pdf"); res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(title)}"`); doc.pipe(res);
+  res.type("application/pdf"); res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(title)}"`); doc.once("error", () => res.destroy());
   const project = { name: "BIMLog", code: "HELP", companyName: "IgniteSmart" };
   pdfHeader(doc, project, title, REPORT_THEMES.platform.standard);
   for (const section of sections) {
@@ -277,6 +279,7 @@ router.post("/help/manual/pdf", authMiddleware, async (req, res) => {
   }
   const snapshot = { surface: "help-center", lang, title, sections };
   finishProfessionalReport(doc, project, `HELP-${computeContentHash(snapshot).slice(0, 10).toUpperCase()}`, snapshot);
+  doc.pipe(res);
 });
 
 router.get(
@@ -324,7 +327,7 @@ router.get(
         "Content-Disposition",
         `attachment; filename="${reportFileName(title)}"`,
       );
-      doc.pipe(res);
+      doc.once("error", () => res.destroy());
       pdfHeader(doc, project, title, REPORT_THEMES.platform.health);
       drawReportContext(doc, options, visibleRfis.length + visibleSubs.length + visibleFiles.length, rfis.length + subs.length + files.length, REPORT_THEMES.platform.health);
       drawKpis(doc, [["OPEN RFIS", String(openRfis.length)], ["OVERDUE RFIS", String(overdueRfis.length)], ["PENDING SUBMITTALS", String(pendingSubs.length)], ["FILE COMPLIANCE", `${compRate}%`]], REPORT_THEMES.platform.health);
@@ -350,7 +353,9 @@ router.get(
       }
       const reportNumber = `HEALTH-${computeContentHash({ projectId, options, visibleRfis, visibleSubs, visibleFiles }).slice(0, 10).toUpperCase()}`;
       finishProfessionalReport(doc, project, reportNumber, { projectId, options, visibleRfis, visibleSubs, visibleFiles });
+      doc.pipe(res);
     } catch (err) {
+      if (res.headersSent || res.destroyed) { res.destroy(); return; }
       res
         .status(500)
         .json({
@@ -384,7 +389,7 @@ router.get("/projects/:projectId/reports/compliance/pdf", authMiddleware, requir
       "Content-Disposition",
       `attachment; filename="${reportFileName(title)}"`,
     );
-    doc.pipe(res);
+    doc.once("error", () => res.destroy());
     pdfHeader(doc, project, title, REPORT_THEMES.files.compliance);
 
     const valid = visibleFiles.filter((f) => f.status === "valid");
@@ -411,7 +416,9 @@ router.get("/projects/:projectId/reports/compliance/pdf", authMiddleware, requir
     }
     const reportNumber = `COMP-${computeContentHash({ projectId, options, visibleFiles }).slice(0, 10).toUpperCase()}`;
     finishProfessionalReport(doc, project, reportNumber, { projectId, options, visibleFiles });
+    doc.pipe(res);
   } catch (err) {
+      if (res.headersSent || res.destroyed) { res.destroy(); return; }
     res
       .status(500)
       .json({
@@ -455,7 +462,7 @@ router.get("/projects/:projectId/reports/rfi-aging/pdf", authMiddleware, require
       "Content-Disposition",
       `attachment; filename="${reportFileName(title)}"`,
     );
-    doc.pipe(res);
+    doc.once("error", () => res.destroy());
     pdfHeader(doc, project, title, REPORT_THEMES.rfi.log);
 
     const rows = visibleRfis.map((rfi) => {
@@ -477,7 +484,9 @@ router.get("/projects/:projectId/reports/rfi-aging/pdf", authMiddleware, require
     }
     const reportNumber = `RFI-AGING-${computeContentHash({ projectId, options, rows }).slice(0, 10).toUpperCase()}`;
     finishProfessionalReport(doc, project, reportNumber, { projectId, options, rows });
+    doc.pipe(res);
   } catch (err) {
+      if (res.headersSent || res.destroyed) { res.destroy(); return; }
     res
       .status(500)
       .json({
@@ -522,7 +531,7 @@ router.get(
         "Content-Disposition",
         `attachment; filename="${reportFileName(title)}"`,
       );
-      doc.pipe(res);
+      doc.once("error", () => res.destroy());
       pdfHeader(doc, project, title, REPORT_THEMES.submittal.log);
 
       drawReportContext(doc, options, visibleSubs.length, subs.length, REPORT_THEMES.submittal.log);
@@ -544,7 +553,9 @@ router.get(
       }
       const reportNumber = `SUBMITTAL-${computeContentHash({ projectId, options, visibleSubs }).slice(0, 10).toUpperCase()}`;
       finishProfessionalReport(doc, project, reportNumber, { projectId, options, visibleSubs });
+      doc.pipe(res);
     } catch (err) {
+      if (res.headersSent || res.destroyed) { res.destroy(); return; }
       res
         .status(500)
         .json({
@@ -590,7 +601,7 @@ router.get("/projects/:projectId/reports/performance/pdf", authMiddleware, requi
       "Content-Disposition",
       `attachment; filename="${reportFileName(title)}"`,
     );
-    doc.pipe(res);
+    doc.once("error", () => res.destroy());
     pdfHeader(doc, project, title, REPORT_THEMES.platform.performance);
 
     drawReportContext(doc, options, visibleRfis.length + visibleSubs.length + visibleFiles.length, rfis.length + subs.length + files.length, REPORT_THEMES.platform.performance);
@@ -626,7 +637,9 @@ router.get("/projects/:projectId/reports/performance/pdf", authMiddleware, requi
     );
     const reportNumber = `PERFORMANCE-${computeContentHash({ projectId, options, visibleRfis, visibleSubs, visibleFiles, members }).slice(0, 10).toUpperCase()}`;
     finishProfessionalReport(doc, project, reportNumber, { projectId, options, visibleRfis, visibleSubs, visibleFiles, members });
+    doc.pipe(res);
   } catch (err) {
+      if (res.headersSent || res.destroyed) { res.destroy(); return; }
     res
       .status(500)
       .json({
@@ -669,7 +682,7 @@ router.get(
         "Content-Disposition",
         `attachment; filename="${reportFileName(title)}"`,
       );
-      doc.pipe(res);
+      doc.once("error", () => res.destroy());
       pdfHeader(doc, project, title, REPORT_THEMES.platform.dispute);
 
       doc.fontSize(10).font("Helvetica-Bold").text("Full Audit Trail:");
@@ -692,6 +705,7 @@ router.get(
       pdfFooter(doc, project);
       doc.end();
     } catch (err) {
+      if (res.headersSent || res.destroyed) { res.destroy(); return; }
       res
         .status(500)
         .json({
@@ -726,7 +740,7 @@ router.get(
         "Content-Disposition",
         `attachment; filename="${reportFileName(title)}"`,
       );
-      doc.pipe(res);
+      doc.once("error", () => res.destroy());
       pdfHeader(doc, project, title, REPORT_THEMES.files.audit);
 
       const hashedFiles = files.filter((file) => file.fileHash);
@@ -776,7 +790,9 @@ router.get(
       }
       const reportNumber = `AUDIT-${computeContentHash({ projectId, files }).slice(0, 10).toUpperCase()}`;
       finishProfessionalReport(doc, project, reportNumber, { projectId, files });
+      doc.pipe(res);
     } catch (err) {
+      if (res.headersSent || res.destroyed) { res.destroy(); return; }
       res
         .status(500)
         .json({
@@ -853,7 +869,7 @@ router.get(
         "Content-Disposition",
         `attachment; filename="${reportFileName(title)}"`,
       );
-      doc.pipe(res);
+      doc.once("error", () => res.destroy());
       pdfHeader(doc, project, title, REPORT_THEMES.meeting.log);
       drawKpis(doc, [
         ["MEETINGS", String(meetings.length)],
@@ -1095,7 +1111,9 @@ router.get(
           .text("No meetings recorded.", { align: "center" });
       const reportNumber = `MEETING-${computeContentHash({ projectId, requestedMeetingId, meetings }).slice(0, 10).toUpperCase()}`;
       finishProfessionalReport(doc, project, reportNumber, { projectId, requestedMeetingId, meetings });
+      doc.pipe(res);
     } catch (err) {
+      if (res.headersSent || res.destroyed) { res.destroy(); return; }
       res
         .status(500)
         .json({
@@ -1111,6 +1129,11 @@ router.get(
   authMiddleware,
   requireProjectMember(),
   async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
+    if (req.memberRole === "sub_trade") {
+      res.status(403).json({ error: "Commercial access required." });
+      return;
+    }
     const userId = req.user!.userId;
     const projectId = Number(req.params.projectId);
     try {
@@ -1136,7 +1159,7 @@ router.get(
         "Content-Disposition",
         `attachment; filename="${reportFileName(title)}"`,
       );
-      doc.pipe(res);
+      doc.once("error", () => res.destroy());
       pdfHeader(doc, project, title, REPORT_THEMES.changeOrder.log);
       drawKpis(doc, [
         ["CHANGE ORDERS", String(cos.length)],
@@ -1176,7 +1199,9 @@ router.get(
       }
       const reportNumber = `CHANGE-${computeContentHash({ projectId, cos }).slice(0, 10).toUpperCase()}`;
       finishProfessionalReport(doc, project, reportNumber, { projectId, cos });
+      doc.pipe(res);
     } catch (err) {
+      if (res.headersSent || res.destroyed) { res.destroy(); return; }
       res
         .status(500)
         .json({
@@ -1217,7 +1242,7 @@ router.get(
         "Content-Disposition",
         `attachment; filename="${reportFileName(title)}"`,
       );
-      doc.pipe(res);
+      doc.once("error", () => res.destroy());
       pdfHeader(doc, project, title, REPORT_THEMES.transmittal.log);
       drawKpis(doc, [
         ["TRANSMITTALS", String(txs.length)],
@@ -1231,7 +1256,7 @@ router.get(
           pageBottom: doc.page.height - 54,
           columns: [
             { label: "Number", key: "number", width: 95 },
-            { label: "Title", key: "title", width: 235, wrap: true },
+            { label: "Title", key: "title", width: 230, wrap: true },
             { label: "Purpose", key: "purpose", width: 135, wrap: true },
             { label: "Status", key: "status", width: 90 },
             { label: "Sent / Acknowledged", key: "dates", width: 140, wrap: true },
@@ -1257,7 +1282,9 @@ router.get(
       }
       const reportNumber = `TRANSMITTAL-${computeContentHash({ projectId, txs }).slice(0, 10).toUpperCase()}`;
       finishProfessionalReport(doc, project, reportNumber, { projectId, txs });
+      doc.pipe(res);
     } catch (err) {
+      if (res.headersSent || res.destroyed) { res.destroy(); return; }
       res
         .status(500)
         .json({
@@ -1336,7 +1363,7 @@ router.get("/projects/:projectId/reports/cvr/pdf", authMiddleware, requireProjec
       "Content-Disposition",
       `attachment; filename="${reportFileName(title)}"`,
     );
-    doc.pipe(res);
+    doc.once("error", () => res.destroy());
     pdfHeader(doc, project, title, REPORT_THEMES.files.cvr);
 
     doc
@@ -1585,7 +1612,9 @@ router.get("/projects/:projectId/reports/cvr/pdf", authMiddleware, requireProjec
 
     const reportNumber = `CVR-${computeContentHash({ projectId, allFiles, convention, fields, versions }).slice(0, 10).toUpperCase()}`;
     finishProfessionalReport(doc, project, reportNumber, { projectId, allFiles, convention, fields, versions });
+    doc.pipe(res);
   } catch (err) {
+      if (res.headersSent || res.destroyed) { res.destroy(); return; }
     res
       .status(500)
       .json({

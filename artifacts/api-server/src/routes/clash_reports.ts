@@ -1593,14 +1593,28 @@ router.get("/projects/:projectId/clash-reports/lens-pull",
             yield* result.viewpoints;
           }
         }
-        await sendLensInventory(req, res, {
-          success: true, publishing, viewpoints: readSnapshot(),
-          ...(paged ? { streamedMetadata: true, nextBefore: null } : {}),
-        });
+        // Bound inactivity, not total time or bytes, for large legacy projects.
+        const socket = res.socket;
+        const priorTimeout = socket?.timeout ?? 0;
+        const stalled = () => res.destroy();
+        res.setTimeout(30_000, stalled);
+        try {
+          await sendLensInventory(req, res, {
+            success: true, publishing, viewpoints: readSnapshot(),
+            ...(paged ? { streamedMetadata: true, nextBefore: null } : {}),
+          });
+        } finally {
+          res.off("timeout", stalled);
+          if (socket && !socket.destroyed) socket.setTimeout(priorTimeout);
+        }
       }, { isolationLevel: "repeatable read", accessMode: "read only" });
     } catch (err) {
       if (res.headersSent || res.destroyed) {
         if (!res.destroyed) res.destroy();
+        return;
+      }
+      if (err instanceof Error && /timeout exceeded when trying to connect|connection terminated due to connection timeout/i.test(err.message)) {
+        res.set("Retry-After", "3").status(503).json({ error: "lens_inventory_busy", message: "Lens is busy. Retry in a few seconds." });
         return;
       }
       res.status(500).json({ error: "lens_pull_failed", message: err instanceof Error ? err.message : String(err) });
