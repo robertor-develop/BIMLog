@@ -2,7 +2,7 @@
 
 ## Job Intake confirmation recovery — 2026-12-22
 
-Workflow selection survives autosave. Applied BIMTECH packages with verified unsplit work-item budgets retain those hours on one scope task under built-in delivery workflows. Company allocations and workflow gates remain governed. Disposable PRUE-01 browser activation and reopen passed with five tasks and 27.775 hours.
+Workflow selection survives autosave. Applied BIMTECH packages with verified unsplit work-item budgets retain those hours on one scope task under built-in delivery workflows. Company allocations and workflow gates remain governed. Disposable PRUE-01 browser activation and reopen passed with five tasks and 27.775 hours. The preview and immediate success check count one task per unsplit imported item.
 
 ## Lens inventory delivery incident
 

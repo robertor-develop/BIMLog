@@ -7,4 +7,10 @@ assert.equal(count([{id:"A",workPackages:[{},{}]}],assignment),1,"Shared links d
 assert.equal(count([{id:"A",workPackages:[{}]}],[{scopeItemId:"A",workPackageId:"P"}]),1);
 assert.equal(count([{id:"A",workPackages:[{tasks:[{},{}]},{}]}],assignment),3);
 assert.equal(count([],[]),0);
+const builtIn = { versionId: "bimlog:SLEEVE:1", definition: { phases: [{}, {}] } };
+const imported = { id: "BIMTECH-item", deliveryWorkflowVersionId: builtIn.versionId };
+assert.equal(count([imported], [], [builtIn]), 1);
+assert.equal(count([{ ...imported, id: "manual" }], [], [builtIn]), 2);
+assert.equal(count([{ ...imported, deliveryWorkflowVersionId: "company" }], [], [{ ...builtIn, versionId: "company" }]), 2);
+assert.equal(count([{ ...imported, workPackages: [{ tasks: [{}] }] }], [], [builtIn]), 3);
 console.log("C013 activation task-count parity PASS");

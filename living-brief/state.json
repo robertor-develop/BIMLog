@@ -1,15 +1,13 @@
 {
   "schemaVersion": 1,
-  "reconciledThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
+  "reconciledThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
   "catalogSha256": "dc5f759ff121fabd0f4d84bca362dc75a8f290bb38638f2eb4859c10132291a2",
-  "bundleSha256": "33b799176e79af7a3634935e7baae91f2eb7e912721c6b9fac4fb6887f6bd4d4",
+  "bundleSha256": "a5358559fb5976b1af6ba37002ff10abf3819bc4e33a9f2c2c9286f765840bcb",
   "impact": {
-    "baselineCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
+    "baselineCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
     "changedPaths": [
-      "artifacts/api-server/src/lib/job-intake-apu-reload.behavior.ts",
-      "artifacts/api-server/src/lib/job-intake-contract.ts",
-      "artifacts/api-server/src/lib/job-intake-service.ts",
-      "artifacts/bimlog/src/pages/JobIntakeWorkspace.tsx",
+      "artifacts/bimlog/src/lib/intake-activation-task-count.behavior.ts",
+      "artifacts/bimlog/src/lib/intake-activation-task-count.ts",
       "living-brief/OPEN_LOOP.md",
       "living-brief/OPEN_LOOP_DISPOSITIONS.json",
       "living-brief/STATUS.md",
@@ -29,11 +27,11 @@
       "sha256": "7bb114ece3c8ad10660c7cc8716253dd6a276535ed10cf91d097851fe9ad7241",
       "sourceChangedAt": "2026-08-05T17:48:26-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewedThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewTask": "intake-confirmation-autosave-stability",
+      "reconciledThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewedThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewTask": "intake-activation-preview-task-parity",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T01:49:38.761Z"
+      "semanticReviewedAt": "2026-12-23T01:56:47.470Z"
     },
     {
       "key": "claude",
@@ -41,11 +39,11 @@
       "sha256": "741191a821878811fb503fe84b019f28159d632e84531b2bdfbe30e195ee6941",
       "sourceChangedAt": "2026-12-20T15:54:38-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewedThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewTask": "intake-confirmation-autosave-stability",
+      "reconciledThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewedThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewTask": "intake-activation-preview-task-parity",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T01:49:38.761Z"
+      "semanticReviewedAt": "2026-12-23T01:56:47.470Z"
     },
     {
       "key": "quality",
@@ -53,11 +51,11 @@
       "sha256": "900bfcd8248689706c40a71cdb086a804613b01d93e4d91b24a97b0c1a4fdbe3",
       "sourceChangedAt": "2026-11-03T12:49:15-05:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewedThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewTask": "intake-confirmation-autosave-stability",
+      "reconciledThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewedThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewTask": "intake-activation-preview-task-parity",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T01:49:38.761Z"
+      "semanticReviewedAt": "2026-12-23T01:56:47.470Z"
     },
     {
       "key": "vision",
@@ -65,11 +63,11 @@
       "sha256": "c99033a8b02a4f52d59a108d233abef6cbd690fb0a307a07a7dbc18b78926631",
       "sourceChangedAt": "2026-09-14T22:42:41-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewedThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewTask": "intake-confirmation-autosave-stability",
+      "reconciledThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewedThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewTask": "intake-activation-preview-task-parity",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T01:49:38.761Z"
+      "semanticReviewedAt": "2026-12-23T01:56:47.470Z"
     },
     {
       "key": "platform",
@@ -77,11 +75,11 @@
       "sha256": "0a1a99cccbe9a67d381052f463f6b0b8a6e4891bda5de61a3646caea3260c492",
       "sourceChangedAt": "2026-12-22T14:58:04-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewedThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewTask": "intake-confirmation-autosave-stability",
+      "reconciledThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewedThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewTask": "intake-activation-preview-task-parity",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T01:49:38.761Z"
+      "semanticReviewedAt": "2026-12-23T01:56:47.470Z"
     },
     {
       "key": "plugin",
@@ -89,11 +87,11 @@
       "sha256": "ee8a261b95dbd12ab5103a25e15ecc6ecdda915ddc00f7f6f276579da589a6a3",
       "sourceChangedAt": "2026-12-20T15:54:38-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewedThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewTask": "intake-confirmation-autosave-stability",
+      "reconciledThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewedThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewTask": "intake-activation-preview-task-parity",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T01:49:38.761Z"
+      "semanticReviewedAt": "2026-12-23T01:56:47.470Z"
     },
     {
       "key": "report_design_system",
@@ -101,11 +99,11 @@
       "sha256": "0f0a304204fb53a6d7e6e0259c21015b9473c130f753a2e30335604e9fa74b0f",
       "sourceChangedAt": "2026-11-03T17:16:18-05:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewedThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewTask": "intake-confirmation-autosave-stability",
+      "reconciledThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewedThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewTask": "intake-activation-preview-task-parity",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T01:49:38.761Z"
+      "semanticReviewedAt": "2026-12-23T01:56:47.470Z"
     },
     {
       "key": "standards_register",
@@ -113,35 +111,35 @@
       "sha256": "74ebce76aa03b9e1301dbbac9342793d76cccf7281c8550f7bef6acfe4a5ad45",
       "sourceChangedAt": "2026-07-13T19:31:40-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewedThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewTask": "intake-confirmation-autosave-stability",
+      "reconciledThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewedThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewTask": "intake-activation-preview-task-parity",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T01:49:38.761Z"
+      "semanticReviewedAt": "2026-12-23T01:56:47.470Z"
     },
     {
       "key": "status",
       "file": "STATUS.md",
-      "sha256": "ee3a1cdc82ebb0050ba061acfbd1cdc5d4fc9fbcc1add32c50cee614b0a54ef2",
-      "sourceChangedAt": "2026-12-23T01:50:26.926Z",
+      "sha256": "7ab3ced50224a799d376d45faf99626c058d835e1e21899922123fac243451c1",
+      "sourceChangedAt": "2026-12-23T01:56:48.816Z",
       "changeState": "candidate",
-      "reconciledThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewedThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewTask": "intake-confirmation-autosave-stability",
+      "reconciledThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewedThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewTask": "intake-activation-preview-task-parity",
       "semanticReviewResult": "updated",
-      "semanticReviewedAt": "2026-12-23T01:49:38.761Z"
+      "semanticReviewedAt": "2026-12-23T01:56:47.470Z"
     },
     {
       "key": "open_loop",
       "file": "OPEN_LOOP.md",
-      "sha256": "fb5dcf6b6f2e3631a643c12c269d7b90978897fb24f85660e9caa3bdba830c80",
-      "sourceChangedAt": "2026-12-23T01:50:26.926Z",
+      "sha256": "6e53ba5a03fd3d8e3391a24a66f0a96ed36addce182485d5233653ac4c6475c4",
+      "sourceChangedAt": "2026-12-23T01:56:48.816Z",
       "changeState": "candidate",
-      "reconciledThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewedThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewTask": "intake-confirmation-autosave-stability",
+      "reconciledThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewedThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewTask": "intake-activation-preview-task-parity",
       "semanticReviewResult": "updated",
-      "semanticReviewedAt": "2026-12-23T01:49:38.761Z"
+      "semanticReviewedAt": "2026-12-23T01:56:47.470Z"
     },
     {
       "key": "audit",
@@ -149,11 +147,11 @@
       "sha256": "c58e64b3001d9f9ff189d76ecd9ee354f76c6f0431deaa2234c75227b5a4a7ec",
       "sourceChangedAt": "2026-11-04T06:55:09-05:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewedThroughCommit": "e410ea56d027f5ab9b7c0e516441c5db162d9f5a",
-      "semanticReviewTask": "intake-confirmation-autosave-stability",
+      "reconciledThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewedThroughCommit": "47db858ba146c6e8010b03c7c36be46f90c3953b",
+      "semanticReviewTask": "intake-activation-preview-task-parity",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-23T01:49:38.761Z"
+      "semanticReviewedAt": "2026-12-23T01:56:47.470Z"
     }
   ]
 }
