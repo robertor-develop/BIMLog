@@ -1002,58 +1002,60 @@ router.patch("/projects/:projectId/submittals/:submittalId", authMiddleware, req
     });
     const body = req.body as Record<string, unknown>;
 
-    const [existing] = await db.select().from(submittalsTable)
-      .where(and(eq(submittalsTable.id, submittalId), eq(submittalsTable.projectId, projectId))).limit(1);
-    if (!existing) { res.status(404).json({ error: "Submittal not found" }); return; }
-    if (rejectStaleSubmittalMutation(res, body.expectedUpdatedAt, existing.updatedAt)) return;
+    const updated = await db.transaction(async tx => {
+      const [existing] = await tx.select().from(submittalsTable)
+        .where(and(eq(submittalsTable.id, submittalId), eq(submittalsTable.projectId, projectId))).limit(1).for("update");
+      if (!existing) { res.status(404).json({ error: "Submittal not found" }); return; }
+      if (rejectStaleSubmittalMutation(res, body.expectedUpdatedAt, existing.updatedAt)) return;
 
-    const updates: Record<string, unknown> = { updatedAt: new Date() };
-    if (body.status !== undefined && body.status !== existing.status) {
-      if (!["draft", "pending", "submitted", "under_review", "closed"].includes(String(body.status)) || typeof body.status !== "string") {
-        res.status(422).json({ code: "INVALID_SUBMITTAL_STATUS", error: "Use the review action for a decision." }); return;
+      const updates: Record<string, unknown> = { updatedAt: new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1)) };
+      if (body.status !== undefined && body.status !== existing.status) {
+        if (!["draft", "pending", "submitted", "under_review", "closed"].includes(String(body.status)) || typeof body.status !== "string") {
+          res.status(422).json({ code: "INVALID_SUBMITTAL_STATUS", error: "Use the review action for a decision." }); return;
+        }
+        if (existing.reviewDecision && body.status !== "closed") {
+          res.status(409).json({ error: "Create a revision to reopen a reviewed submittal." }); return;
+        }
       }
-      if (existing.reviewDecision && body.status !== "closed") {
-        res.status(409).json({ error: "Create a revision to reopen a reviewed submittal." }); return;
+      for (const key of ["reviewDecision", "reviewedAt", "reviewerName", "rejectionReason", "complianceNotes"] as const) {
+        if (body[key] !== undefined && String(body[key] ?? "") !== String(key === "reviewedAt" ? existing.reviewedAt?.toISOString() ?? "" : existing[key] ?? "")) {
+          res.status(422).json({ error: "Use the review action to record a decision." }); return;
+        }
       }
-    }
-    for (const key of ["reviewDecision", "reviewedAt", "reviewerName", "rejectionReason", "complianceNotes"] as const) {
-      if (body[key] !== undefined && String(body[key] ?? "") !== String(existing[key] ?? "")) {
-        res.status(422).json({ error: "Use the review action to record a decision." }); return;
-      }
-    }
-    const textFields = [
-      "title", "description", "status", "specSection", "drawingNumber", "drawingTitle",
-      "submittalCategory", "submittalType", "trade", "floor", "responsibleCompany",
-      "submittedByCompany", "submittedByPerson", "submittedByEmail", "submittedByPhone", "submittedByAddress",
-      "submittedToCompany", "submittedToPerson", "submittedToEmail",
-      "manufacturer", "modelNumber", "procurementStatus", "ballInCourt",
-      "reviewDecision", "complianceNotes", "rejectionReason", "reviewerName",
-    ];
-    textFields.forEach(f => { if (body[f] !== undefined) updates[f] = body[f]; });
-    if (body.dueDate !== undefined) updates.dueDate = body.dueDate ? new Date(body.dueDate as string) : null;
-    if (body.dateRequired !== undefined) updates.dateRequired = body.dateRequired ? new Date(body.dateRequired as string) : null;
-    if (body.dateSubmitted !== undefined) updates.dateSubmitted = body.dateSubmitted ? new Date(body.dateSubmitted as string) : null;
-    if (body.reviewedAt !== undefined) updates.reviewedAt = body.reviewedAt ? new Date(body.reviewedAt as string) : null;
-    if (body.linkedRfiId !== undefined) updates.linkedRfiId = body.linkedRfiId || null;
-    if (body.submittedToExternal !== undefined) updates.submittedToExternal = body.submittedToExternal;
-    if (body.distributionList !== undefined) updates.distributionList = body.distributionList;
-    if (body.attachmentsJson !== undefined) updates.attachmentsJson = body.attachmentsJson;
-    if (body.ballInCourtHistory !== undefined) updates.ballInCourtHistory = body.ballInCourtHistory;
+      const textFields = [
+        "title", "description", "status", "specSection", "drawingNumber", "drawingTitle",
+        "submittalCategory", "submittalType", "trade", "floor", "responsibleCompany",
+        "submittedByCompany", "submittedByPerson", "submittedByEmail", "submittedByPhone", "submittedByAddress",
+        "submittedToCompany", "submittedToPerson", "submittedToEmail",
+        "manufacturer", "modelNumber", "procurementStatus", "ballInCourt",
+      ];
+      textFields.forEach(f => { if (body[f] !== undefined) updates[f] = body[f]; });
+      if (body.dueDate !== undefined) updates.dueDate = body.dueDate ? new Date(body.dueDate as string) : null;
+      if (body.dateRequired !== undefined) updates.dateRequired = body.dateRequired ? new Date(body.dateRequired as string) : null;
+      if (body.dateSubmitted !== undefined) updates.dateSubmitted = body.dateSubmitted ? new Date(body.dateSubmitted as string) : null;
+      if (body.linkedRfiId !== undefined) updates.linkedRfiId = body.linkedRfiId || null;
+      if (body.submittedToExternal !== undefined) updates.submittedToExternal = body.submittedToExternal;
+      if (body.distributionList !== undefined) updates.distributionList = body.distributionList;
+      if (body.attachmentsJson !== undefined) updates.attachmentsJson = body.attachmentsJson;
+      if (body.ballInCourtHistory !== undefined) updates.ballInCourtHistory = body.ballInCourtHistory;
 
-    const [updated] = await db.update(submittalsTable).set(updates)
-      .where(and(eq(submittalsTable.id, submittalId), eq(submittalsTable.projectId, projectId))).returning();
+      const [updated] = await tx.update(submittalsTable).set(updates)
+        .where(and(eq(submittalsTable.id, submittalId), eq(submittalsTable.projectId, projectId))).returning();
 
-    await db.insert(activityLogTable).values({
-      projectId,
-      userId: req.user!.userId,
-      userFullName: req.user!.fullName,
-      userCompanyName: req.user!.companyName,
-      actionType: "update",
-      entityType: "submittal",
-      entityId: submittalId,
-      details: `Updated submittal ${updated.number}${body.status ? ` → ${body.status}` : ""}`,
+      await tx.insert(activityLogTable).values({
+        projectId,
+        userId: req.user!.userId,
+        userFullName: req.user!.fullName,
+        userCompanyName: req.user!.companyName,
+        actionType: "update",
+        entityType: "submittal",
+        entityId: submittalId,
+        details: `Updated submittal ${updated.number}${body.status ? ` → ${body.status}` : ""}`,
+      });
+
+      return updated;
     });
-
+    if (!updated) return;
     const submitter = await db.select().from(usersTable).where(eq(usersTable.id, updated.submittedById)).limit(1);
     res.json({ ...subToJson(updated), submittedByName: submitter[0]?.fullName || "" });
 
@@ -1145,74 +1147,82 @@ router.post("/projects/:projectId/submittals/:submittalId/respond", authMiddlewa
       expectedUpdatedAt?: string;
     };
 
-    const [existing] = await db.select().from(submittalsTable)
-      .where(and(eq(submittalsTable.id, submittalId), eq(submittalsTable.projectId, projectId))).limit(1);
-    if (!existing) { res.status(404).json({ error: "Submittal not found" }); return; }
-    if (rejectStaleSubmittalMutation(res, body.expectedUpdatedAt, existing.updatedAt)) return;
+    const decision = await db.transaction(async tx => {
+      const [existing] = await tx.select().from(submittalsTable)
+        .where(and(eq(submittalsTable.id, submittalId), eq(submittalsTable.projectId, projectId))).limit(1).for("update");
+      if (!existing) { res.status(404).json({ error: "Submittal not found" }); return; }
+      if (rejectStaleSubmittalMutation(res, body.expectedUpdatedAt, existing.updatedAt)) return;
 
-    const statusMap: Record<string, string> = {
-      approved: "approved",
-      approved_as_noted: "approved_as_noted",
-      revise_resubmit: "revise_resubmit",
-      rejected: "rejected",
-      not_required: "rejected",
-    };
-    if (typeof body.reviewDecision !== "string" || !Object.prototype.hasOwnProperty.call(statusMap, body.reviewDecision)) {
-      res.status(422).json({ error: "Unknown review decision." }); return;
-    }
-    if (existing.submittedById === req.user!.userId) {
-      res.status(403).json({ code: "INDEPENDENT_REVIEW_REQUIRED", error: "A different reviewer is required." }); return;
-    }
-    const newStatus = statusMap[body.reviewDecision];
+      const statusMap: Record<string, string> = {
+        approved: "approved",
+        approved_as_noted: "approved_as_noted",
+        revise_resubmit: "revise_resubmit",
+        rejected: "rejected",
+        not_required: "not_required",
+      };
+      if (typeof body.reviewDecision !== "string" || !Object.prototype.hasOwnProperty.call(statusMap, body.reviewDecision)) {
+        res.status(422).json({ error: "Unknown review decision." }); return;
+      }
+      if (existing.submittedById === req.user!.userId) {
+        res.status(403).json({ code: "INDEPENDENT_REVIEW_REQUIRED", error: "A different reviewer is required." }); return;
+      }
+      if (existing.reviewDecision || existing.status === "closed" || existing.deletedAt) {
+        res.status(409).json({code: "SUBMITTAL_REVIEW_LOCKED", error: "A new submission is required for another review."}); return;
+      }
+      const newStatus = statusMap[body.reviewDecision];
 
-    // ── Rapid approval detection ──────────────────────────────────────────────
-    let rapidApprovalFlag = existing.rapidApprovalFlag ?? false;
-    if (body.reviewDecision === "approved" || body.reviewDecision === "approved_as_noted") {
-      const viewEvents = await db.select().from(submittalViewEventsTable)
-        .where(eq(submittalViewEventsTable.submittalId, submittalId))
-        .orderBy(submittalViewEventsTable.viewedAt)
-        .limit(1);
-      if (viewEvents.length > 0) {
-        const firstOpenMs = new Date(viewEvents[0].viewedAt).getTime();
-        const nowMs = Date.now();
-        if (nowMs - firstOpenMs < 60_000) {
-          rapidApprovalFlag = true;
-          await db.insert(activityLogTable).values({
-            projectId,
-            userId: req.user!.userId,
-            userFullName: req.user!.fullName,
-            userCompanyName: req.user!.companyName,
-            actionType: "warning",
-            entityType: "submittal",
-            entityId: submittalId,
-            details: `RAPID APPROVAL WARNING: Submittal ${existing.number} was approved in under 60 seconds of first being opened. Review may be inadequate.`,
-          });
+      // ── Rapid approval detection ──────────────────────────────────────────────
+      let rapidApprovalFlag = existing.rapidApprovalFlag ?? false;
+      if (body.reviewDecision === "approved" || body.reviewDecision === "approved_as_noted") {
+        const viewEvents = await tx.select().from(submittalViewEventsTable)
+          .where(eq(submittalViewEventsTable.submittalId, submittalId))
+          .orderBy(submittalViewEventsTable.viewedAt)
+          .limit(1);
+        if (viewEvents.length > 0) {
+          const firstOpenMs = new Date(viewEvents[0].viewedAt).getTime();
+          const nowMs = Date.now();
+          if (nowMs - firstOpenMs < 60_000) {
+            rapidApprovalFlag = true;
+            await tx.insert(activityLogTable).values({
+              projectId,
+              userId: req.user!.userId,
+              userFullName: req.user!.fullName,
+              userCompanyName: req.user!.companyName,
+              actionType: "warning",
+              entityType: "submittal",
+              entityId: submittalId,
+              details: `RAPID APPROVAL WARNING: Submittal ${existing.number} was approved in under 60 seconds of first being opened. Review may be inadequate.`,
+            });
+          }
         }
       }
-    }
 
-    const [updated] = await db.update(submittalsTable).set({
-      status: newStatus,
-      reviewDecision: body.reviewDecision,
-      complianceNotes: body.complianceNotes || null,
-      rejectionReason: body.rejectionReason || null,
-      reviewerName: req.user!.fullName,
-      reviewedAt: new Date(),
-      rapidApprovalFlag,
-      updatedAt: new Date(),
-    }).where(and(eq(submittalsTable.id, submittalId), eq(submittalsTable.projectId, projectId))).returning();
+      const [updated] = await tx.update(submittalsTable).set({
+        status: newStatus,
+        reviewDecision: body.reviewDecision,
+        complianceNotes: body.complianceNotes || null,
+        rejectionReason: body.rejectionReason || null,
+        reviewerName: req.user!.fullName,
+        reviewedAt: new Date(),
+        rapidApprovalFlag,
+        updatedAt: new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1)),
+      }).where(and(eq(submittalsTable.id, submittalId), eq(submittalsTable.projectId, projectId))).returning();
 
-    await db.insert(activityLogTable).values({
-      projectId,
-      userId: req.user!.userId,
-      userFullName: req.user!.fullName,
-      userCompanyName: req.user!.companyName,
-      actionType: "review",
-      entityType: "submittal",
-      entityId: submittalId,
-      details: `Review decision on ${existing.number}: ${body.reviewDecision}${body.rejectionReason ? ` — ${body.rejectionReason}` : ""}`,
+      await tx.insert(activityLogTable).values({
+        projectId,
+        userId: req.user!.userId,
+        userFullName: req.user!.fullName,
+        userCompanyName: req.user!.companyName,
+        actionType: "review",
+        entityType: "submittal",
+        entityId: submittalId,
+        details: `Review decision on ${existing.number}: ${body.reviewDecision}${body.rejectionReason ? ` — ${body.rejectionReason}` : ""}`,
+      });
+
+      return { existing, updated, rapidApprovalFlag };
     });
-
+    if (!decision) return;
+    const { existing, updated, rapidApprovalFlag } = decision;
     res.json(subToJson(updated));
 
     // ── T8: Rapid Approval email ────────────────────────────────────────────

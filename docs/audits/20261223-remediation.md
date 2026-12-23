@@ -6,7 +6,7 @@ Base 22578d78. Local evidence covers disposable projects only. A local result do
 |---|---|---|
 | BL-01 | Public by owner decision. Temporary credentials replaced per owner. | Prevent new accidental disclosures without changing visibility or sessions. |
 | BL-02 | Limited directory read for active project members | Verify external roles and denial for nonmembers. |
-| BL-03 | Draft and decision guards, transactional audit | Verify decision roles and revision workflow. |
+| BL-03 | HTTP verified independent approval, blocked self-review and rollback on audit failure | Verify decision roles and revision workflow. |
 | BL-04 | Lens deletion redirected to void, test reset restricted | Verify append-only history and maintenance compatibility. |
 | BL-05 | Lens edit permission checked | Exercise all write paths across roles. |
 | BL-06 | Response validation and self-review guard | Verify delegated reviewers and transitions. |
@@ -19,7 +19,7 @@ Base 22578d78. Local evidence covers disposable projects only. A local result do
 | BL-13 | Active administrator recipients | Verify notification deduplication. |
 | BL-14 | Single-run lock and retry on failed delivery | Verify concurrent workers and escalation. |
 | BL-15 | Route-specific parsing limits and earlier authorization | Test boundary payloads and plugin requests. |
-| BL-16 | Open | Time a clean restore and verify seed roles. |
+| BL-16 | Synthetic restore matched all 77 fixture tables in 3.6 s. Configuration fixture was empty | Time a clean restore and verify seed roles. |
 | BL-17 | Impact validation | Verify linked financial changes and reversals. |
 | BL-18 | Open | Establish new-account policy without restricting existing users. |
 | BL-19 | Browser verified named project selection, destination and restricted-tool filter | Verify tools and project selection by role. |

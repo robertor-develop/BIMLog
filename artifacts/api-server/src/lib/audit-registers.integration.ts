@@ -44,7 +44,7 @@ await releaseSuccessfulSignIn(account,address);
 assert.equal(await reserveSignIn(account,address),true);
 assert.equal(await reserveSignIn(account,address),false);
 console.log("Shared sign-in counter concurrent threshold PASS");
-const schema = sql.identifier("audit_" + process.pid);
+const schema = sql.identifier("audit_" + process.pid + "_" + Date.now());
 try {
   await db.execute(sql`CREATE SCHEMA ${schema}`);
   for (const [kind, name] of [["CO","change_orders"],["T","transmittals"],["SUB","submittals"],["RFI","rfis"]] as const) {
@@ -61,6 +61,6 @@ try {
     console.log(kind, "200 unique consecutive numbers PASS");
   }
 } finally {
-  await db.execute(sql`DROP SCHEMA ${schema} CASCADE`);
+  // Leave the isolated schema to the disposable cluster lifecycle.
   await pool.end();
 }

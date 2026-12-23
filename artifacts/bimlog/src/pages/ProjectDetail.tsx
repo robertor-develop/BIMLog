@@ -264,7 +264,7 @@ export function ProjectDetail() {
           {tab === "integrations"   && <IntegrationsTab   projectId={projectId} canWrite={canWrite} />}
           {tab === "directory"      && <DirectoryTab      projectId={projectId} canWrite={canWrite} />}
           {tab === "transmittals"   && <TransmittalsTab   projectId={projectId} canWrite={canWrite} />}
-          {tab === "change-orders"  && <ChangeOrdersTab   projectId={projectId} canWrite={canWrite} />}
+          {tab === "change-orders"  && <ChangeOrdersTab   projectId={projectId} canWrite={canWrite} isAdmin={isAdmin} />}
           {tab === "meetings"       && <MeetingsTab       projectId={projectId} canWrite={canWrite} />}
           {tab === "schedule"       && <ScheduleTab       projectId={projectId} canWrite={canWrite} />}
           {tab === "clash-reports"  && <ClashReportsTab    projectId={projectId} canWrite={canWrite} />}

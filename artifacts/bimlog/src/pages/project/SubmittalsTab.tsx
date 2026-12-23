@@ -2148,6 +2148,7 @@ export function SubmittalDetail({ projectId, submittal, lang, canWrite, onClose,
     submittal.aiCheckResult ? submittal.aiCheckResult as AiCheckResult : null
   );
   const [aiCheckLoading, setAiCheckLoading] = useState(false);
+  const reviewerId = useAuthStore(state => state.user?.id);
   const [respondOpen, setRespondOpen] = useState(false);
   const [reviewDecision, setReviewDecision] = useState("");
   const [complianceNotes, setComplianceNotes] = useState("");
@@ -2597,7 +2598,9 @@ export function SubmittalDetail({ projectId, submittal, lang, canWrite, onClose,
           {aiEmailLoading ? <Loader2 style={{ width: 11, height: 11, animation: "spin 1s linear infinite" }} /> : <Sparkles style={{ width: 11, height: 11 }} />}
           {w("AI Email Draft", "Borrador Email IA", lang)}
         </button>
-        {canWrite && !respondOpen && (
+        {canWrite && !respondOpen && !submittal.reviewDecision && submittal.status !== "closed" && reviewerId === submittal.submittedById &&
+          <span>{w("Another reviewer must respond.", "Otro revisor debe responder.", lang)}</span>}
+        {canWrite && !respondOpen && !submittal.reviewDecision && submittal.status !== "closed" && reviewerId && reviewerId !== submittal.submittedById && (
           <Button size="sm" style={{ fontSize: 11, gap: 5, marginLeft: "auto" }} onClick={() => setRespondOpen(true)}>
             <CheckCircle2 style={{ width: 12, height: 12 }} />
             {w("Add Review Response", "Agregar Revisión", lang)}

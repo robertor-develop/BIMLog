@@ -14,7 +14,7 @@ import { parseChangeOriginContext, type ChangeOriginContext } from "@/lib/projec
 interface ChangeOrder {
   id: number; number: string; title: string; description?: string;
   status: string; contractValueImpact?: string; scheduleImpactDays?: number;
-  createdAt: string; approvedAt?: string; initiatedByCompany?: string | null;
+  createdAt: string; approvedAt?: string; initiatedByCompany?: string | null; initiatedById?: number | null;
 }
 
 const API = "/api/v1";
@@ -67,9 +67,9 @@ const parseContentDispositionFileName = (header: string | null) => {
   return sanitizePdfFileName(value);
 };
 
-export function ChangeOrdersTab({ projectId, canWrite }: { projectId: number; canWrite: boolean }) {
+export function ChangeOrdersTab({ projectId, canWrite, isAdmin = false }: { projectId: number; canWrite: boolean; isAdmin?: boolean }) {
   const { lang } = useI18n();
-  const { token } = useAuthStore();
+  const { token, user } = useAuthStore();
   const searchParams = useSearch();
   const origin = useMemo(() => parseChangeOriginContext(searchParams, projectId), [searchParams, projectId]);
   const t = (en: string, es: string) => lang === "es" ? es : en;
@@ -472,7 +472,10 @@ export function ChangeOrdersTab({ projectId, canWrite }: { projectId: number; ca
                       <button className="btn btn-sm btn-primary" disabled={acting||saving||importing||aiLoading} onClick={() => action(co.id, "submit")}>{t("Submit", "Enviar")}</button>
                     </>
                   )}
-                  {canWrite && co.status === "pending_approval" && (
+                  {canWrite && co.status === "pending_approval" && (!isAdmin || co.initiatedById === user?.id) && (
+                    <span>{t("Awaiting review by another project administrator.", "Pendiente de revisión por otro administrador del proyecto.")}</span>
+                  )}
+                  {isAdmin && user && co.initiatedById !== user.id && co.status === "pending_approval" && (
                     <>
                       <button className="btn btn-sm btn-success" disabled={acting||saving||importing||aiLoading} onClick={() => action(co.id, "approve")}>{t("Approve", "Aprobar")}</button>
                       <button className="btn btn-sm btn-danger-outline" disabled={acting||saving||importing||aiLoading} onClick={() => action(co.id, "reject")}>{t("Reject", "Rechazar")}</button>
@@ -485,7 +488,7 @@ export function ChangeOrdersTab({ projectId, canWrite }: { projectId: number; ca
                     downloadUrl={`/api/v1/projects/${projectId}/change-orders/${co.id}/export`}
                     telegramDelivery={{ projectId, artifactType: "change_order_pdf", entityId: co.id }}
                   />
-                  {canWrite && (
+                  {canWrite && co.status === "draft" && (
                     <button
                       title={t("Delete", "Eliminar")}
                       onClick={() => setDeleteTarget({ id: co.id, label: co.number })}
