@@ -2,7 +2,7 @@
 
 ## Local audit remediation
 
-The [ticket ledger](../docs/audits/20261223-remediation.md) tracks 31 findings. Local API and web type checks, web build, synthetic activation and project switching passed. This work is unreleased.
+The [ticket ledger](../docs/audits/20261223-remediation.md) tracks 31 findings. Local API and web type checks, web build, synthetic activation and project switching passed. This work is unreleased. Independent change-order approval, rejected self-review, audit rollback and mismatched capture rejection passed using local test data.
 
 ## Job Intake confirmation recovery — 2026-12-22
 
