@@ -997,7 +997,7 @@
     },
     {
       "route": "/projects/:id/change-orders",
-      "owner": "ChangeOrdersTab",
+      "owner": "ProjectDetail",
       "availability": "gated",
       "boundary": "project membership and module permissions",
       "verification": "source tab binding; runtime findings in audit/COVERAGE.md"
