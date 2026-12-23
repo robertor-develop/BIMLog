@@ -26,16 +26,31 @@ import { getAnthropicClientForUser, sendAiUsageError } from "../lib/ai-usage";
 
 const router: Router = Router();
 
+// The change order register has no trade-specific financial grants.
+const protectCommercialRead: import("express").RequestHandler = (req, res, next) => {
+  if (req.memberRole === "sub_trade") {
+    res.status(403).json({code:"commercial_access_required",error:"Commercial access required"});
+    return;
+  }
+  next();
+};
+
 
 
 // ── GET /projects/:projectId/change-orders ────────────────────────────────────
-router.get("/projects/:projectId/change-orders", authMiddleware, requireProjectMember(), async (req, res) => {
+router.get("/projects/:projectId/change-orders", authMiddleware, requireProjectMember(), protectCommercialRead, async (req, res) => {
   const projectId = Number(req.params.projectId);
   try {
     const rows = await db.select().from(changeOrdersTable)
       .where(and(eq(changeOrdersTable.projectId, projectId), isNull(changeOrdersTable.deletedAt)))
       .orderBy(desc(changeOrdersTable.createdAt));
-    res.json(rows);
+    const pending = rows.filter(row => row.status === "pending_approval").map(row => row.id);
+    const actions = pending.length ? await db.selectDistinct({id: activityLogTable.entityId}).from(activityLogTable)
+      .where(and(eq(activityLogTable.projectId, projectId), eq(activityLogTable.entityType, "change_order"),
+        eq(activityLogTable.userId, req.user!.userId), inArray(activityLogTable.entityId, pending),
+        inArray(activityLogTable.actionType, ["create", "update", "submit"]))) : [];
+    const participated = new Set(actions.map(row => row.id));
+    res.json(rows.map(row => ({ ...row, requiresOtherReviewer: row.initiatedById === req.user!.userId || participated.has(row.id) })));
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Internal server error" });
   }
@@ -87,7 +102,7 @@ router.post("/projects/:projectId/change-orders", authMiddleware, requirePermiss
 });
 
 // ── GET /projects/:projectId/change-orders/current-view/pdf ───────────────────
-router.get("/projects/:projectId/change-orders/current-view/pdf", authMiddleware, requireProjectMember(), async (req, res) => {
+router.get("/projects/:projectId/change-orders/current-view/pdf", authMiddleware, requireProjectMember(), protectCommercialRead, async (req, res) => {
   const projectId = Number(req.params.projectId);
   const lang = req.query.lang === "es" ? "es" : "en";
   const label = (en: string, es: string) => lang === "es" ? es : en;
@@ -290,7 +305,7 @@ router.get("/projects/:projectId/change-orders/current-view/pdf", authMiddleware
   }
 });
 
-router.get("/projects/:projectId/change-orders/:changeOrderId", authMiddleware, requireProjectMember(), async (req, res) => {
+router.get("/projects/:projectId/change-orders/:changeOrderId", authMiddleware, requireProjectMember(), protectCommercialRead, async (req, res) => {
   const projectId = Number(req.params.projectId);
   const coId = Number(req.params.changeOrderId);
   try {
@@ -363,7 +378,13 @@ for (const action of ["submit", "approve", "reject"] as const) {
       const updatedCo=await db.transaction(async transaction=>{
       const [existing]=await transaction.select().from(changeOrdersTable).where(and(eq(changeOrdersTable.id,coId),eq(changeOrdersTable.projectId,projectId),isNull(changeOrdersTable.deletedAt))).limit(1).for("update");
       if(!existing)throw new Error("CHANGE_ORDER_NOT_FOUND");
-      if (action !== "submit" && existing.initiatedById === req.user!.userId) throw new Error("INDEPENDENT_APPROVER_REQUIRED");
+      if (action !== "submit") {
+        const [participated] = await transaction.select({ id: activityLogTable.id }).from(activityLogTable)
+          .where(and(eq(activityLogTable.projectId, projectId), eq(activityLogTable.entityType, "change_order"),
+            eq(activityLogTable.entityId, coId), eq(activityLogTable.userId, req.user!.userId),
+            inArray(activityLogTable.actionType, ["create", "update", "submit"]))).limit(1);
+        if (existing.initiatedById === req.user!.userId || participated) throw new Error("INDEPENDENT_APPROVER_REQUIRED");
+      }
       if(existing.status!==requiredStatus)throw new Error("CHANGE_ORDER_TRANSITION_INVALID");
       const [updatedCo] = await transaction.update(changeOrdersTable).set(updates as any)
         .where(and(eq(changeOrdersTable.id, coId), eq(changeOrdersTable.projectId, projectId),eq(changeOrdersTable.status,requiredStatus)))
@@ -394,7 +415,7 @@ for (const action of ["submit", "approve", "reject"] as const) {
       }
       res.json({ ok: true, status: statusMap[action] });
     } catch (err) {
-      if (err instanceof Error && err.message === "INDEPENDENT_APPROVER_REQUIRED") { res.status(403).json({code:err.message,error:"A different authorized reviewer is required."});return; }
+      if (err instanceof Error && err.message === "INDEPENDENT_APPROVER_REQUIRED") { res.status(403).json({code:err.message,error:"An administrator who did not create, edit or submit this order must review it."});return; }
       if(err instanceof Error&&err.message==="CHANGE_ORDER_NOT_FOUND"){res.status(404).json({error:"Not found"});return;}
       if(err instanceof Error&&err.message==="CHANGE_ORDER_TRANSITION_INVALID"){res.status(409).json({error:"Change order state changed or transition is not allowed. Reload saved status before retrying.",code:"CHANGE_ORDER_TRANSITION_INVALID"});return;}
       res.status(500).json({ error: err instanceof Error ? err.message : "Internal server error" });
@@ -442,7 +463,7 @@ Return JSON only: { "description": "...", "suggested_cost_impact": "...", "sugge
 });
 
 // ── GET /projects/:projectId/change-orders/:changeOrderId/export ──────────────
-router.get("/projects/:projectId/change-orders/:changeOrderId/export", authMiddleware, requireProjectMember(), async (req, res) => {
+router.get("/projects/:projectId/change-orders/:changeOrderId/export", authMiddleware, requireProjectMember(), protectCommercialRead, async (req, res) => {
   const projectId = Number(req.params.projectId);
   const coId = Number(req.params.changeOrderId);
   try {
@@ -583,7 +604,7 @@ ${chunk}`
           number: finalNum,
           title: r.title || "Imported Change Order",
           description: r.description || null,
-          status: r.status || "draft",
+          status: "draft", // External status cannot serve as an independent BIMLog decision.
           initiatedById: req.user!.userId,
           contractValueImpact: r.contractValueImpact || null,
         });
@@ -593,11 +614,11 @@ ${chunk}`
         projectId, userId: req.user!.userId,
         userFullName: req.user!.fullName ?? "", userCompanyName: req.user!.companyName ?? "",
         actionType: "import", entityType: "change_order", entityId: projectId,
-        details: `Imported ${imported} change orders from ${importFilename}`,
+        details: `Imported ${imported} draft change orders from ${importFilename}`,
       });
         return {imported,renamedCo};
       });
-      res.json({ imported, message: `${imported} change orders imported`, renamed: renamedCo, renameCount: renamedCo.length });
+      res.json({ imported, message: `${imported} change orders imported as drafts`, renamed: renamedCo, renameCount: renamedCo.length });
     } catch (err) {
       if (sendAiUsageError(res, err)) return;
       res.status(500).json({ error: err instanceof Error ? err.message : String(err) });

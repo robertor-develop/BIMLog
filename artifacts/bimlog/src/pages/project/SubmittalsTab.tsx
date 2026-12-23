@@ -719,8 +719,8 @@ function SubmittalTrackingList({ projectId, submittals, lang, onGoSubmittals }: 
 }
 
 // ─── Main SubmittalsTab ───────────────────────────────────────────────────────
-export function SubmittalsTab({ projectId, canWrite = true, initialView = "submittals" }: {
-  projectId: number; canWrite?: boolean; initialView?: "register" | "submittals" | "tracking";
+export function SubmittalsTab({ projectId, isAdmin = false, canWrite = true, initialView = "submittals" }: {
+  projectId: number; isAdmin?: boolean; canWrite?: boolean; initialView?: "register" | "submittals" | "tracking";
 }) {
   const { lang } = useI18n();
   const { token } = useAuthStore();
@@ -925,6 +925,7 @@ export function SubmittalsTab({ projectId, canWrite = true, initialView = "submi
             closeRequestRef={detailCloseRequest}
             lang={lang}
             canWrite={canWrite}
+            isAdmin={isAdmin}
             onClose={() => setSelectedSubmittal(null)}
             onUpdated={(updated) => setSelectedSubmittal(updated)}
             revisionFamily={submittalRevisionFamily(submittals, selectedSubmittal)}
@@ -1459,7 +1460,7 @@ function SubmittalsList({ projectId, submittals, isLoading, lang, canWrite, onSe
                           title="Export Word"
                           style={{ padding: "2px 6px", borderRadius: 4, border: "1px solid #D1D5DB", background: "white", cursor: "pointer", fontSize: 10, color: "#1D4ED8" }}
                         >DOC</button>
-                        {canWrite && (
+                        {canWrite && !sub.reviewDecision && !sub.reviewedAt && ["draft", "pending"].includes(sub.status) && (
                           <button
                             onClick={() => onRequestDelete(sub)}
                             title="Delete submittal"
@@ -2134,8 +2135,8 @@ function AiCheckDisplay({ result, lang }: { result: AiCheckResult; lang: string 
 }
 
 // ─── Submittal Detail ─────────────────────────────────────────────────────────
-export function SubmittalDetail({ projectId, submittal, lang, canWrite, onClose, onUpdated, closeRequestRef, revisionFamily, onOpenRevision }: {
-  projectId: number; submittal: Submittal; lang: string; canWrite: boolean;
+export function SubmittalDetail({ projectId, submittal, lang, isAdmin = false, canWrite, onClose, onUpdated, closeRequestRef, revisionFamily, onOpenRevision }: {
+  projectId: number; submittal: Submittal; lang: string; canWrite: boolean; isAdmin?: boolean;
   onClose: () => void; onUpdated: (s: Submittal) => void;
   revisionFamily: Submittal[]; onOpenRevision: (s: Submittal) => void;
   closeRequestRef?: React.MutableRefObject<(() => void) | null>;
@@ -2148,6 +2149,7 @@ export function SubmittalDetail({ projectId, submittal, lang, canWrite, onClose,
     submittal.aiCheckResult ? submittal.aiCheckResult as AiCheckResult : null
   );
   const [aiCheckLoading, setAiCheckLoading] = useState(false);
+  const locked = Boolean(submittal.reviewDecision || submittal.reviewedAt || ["approved","approved_as_noted","closed","rejected","revise_resubmit","not_required"].includes(submittal.status));
   const reviewerId = useAuthStore(state => state.user?.id);
   const [respondOpen, setRespondOpen] = useState(false);
   const [reviewDecision, setReviewDecision] = useState("");
@@ -2545,7 +2547,7 @@ export function SubmittalDetail({ projectId, submittal, lang, canWrite, onClose,
         <div><strong style={{ display: "block", fontSize: 10, color: "#64748B" }}>{w("Next action", "Próxima acción", lang)}</strong><span>{submittalReviewAction(submittal) === "complete" ? w("Review complete", "Revisión completada", lang) : submittalReviewAction(submittal) === "revise" ? w("Prepare a new revision", "Preparar una nueva revisión", lang) : w("Record the authorized review decision", "Registrar la decisión de revisión autorizada", lang)}</span></div>
       </section>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-        {canWrite && (
+        {canWrite && !locked && (
           <Button ref={editButtonRef} disabled={editSaving || uploadingAttachment} variant={editOpen ? "default" : "outline"} size="sm" style={{ fontSize: 11, gap: 5 }} onClick={() => { if (editOpen) { if (editDirty) setDiscardTarget("edit"); else finishEditing(); } else { setEditForm(submittalToEditorForm(submittal)); setEditOpen(true); } }}>
             <Pencil style={{ width: 12, height: 12 }} />
             {editOpen ? w("Cancel editing", "Cancelar edición", lang) : w("Edit Submittal", "Editar Entregable", lang)}
@@ -2598,9 +2600,9 @@ export function SubmittalDetail({ projectId, submittal, lang, canWrite, onClose,
           {aiEmailLoading ? <Loader2 style={{ width: 11, height: 11, animation: "spin 1s linear infinite" }} /> : <Sparkles style={{ width: 11, height: 11 }} />}
           {w("AI Email Draft", "Borrador Email IA", lang)}
         </button>
-        {canWrite && !respondOpen && !submittal.reviewDecision && submittal.status !== "closed" && reviewerId === submittal.submittedById &&
-          <span>{w("Another reviewer must respond.", "Otro revisor debe responder.", lang)}</span>}
-        {canWrite && !respondOpen && !submittal.reviewDecision && submittal.status !== "closed" && reviewerId && reviewerId !== submittal.submittedById && (
+        {canWrite && !respondOpen && !locked && (!isAdmin || reviewerId === submittal.submittedById) &&
+          <span>{w("An independent project administrator must respond.", "Debe responder un administrador independiente del proyecto.", lang)}</span>}
+        {isAdmin && !respondOpen && !locked && reviewerId && reviewerId !== submittal.submittedById && (
           <Button size="sm" style={{ fontSize: 11, gap: 5, marginLeft: "auto" }} onClick={() => setRespondOpen(true)}>
             <CheckCircle2 style={{ width: 12, height: 12 }} />
             {w("Add Review Response", "Agregar Revisión", lang)}

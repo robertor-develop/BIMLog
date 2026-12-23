@@ -1008,6 +1008,10 @@ router.patch("/projects/:projectId/submittals/:submittalId", authMiddleware, req
       if (!existing) { res.status(404).json({ error: "Submittal not found" }); return; }
       if (rejectStaleSubmittalMutation(res, body.expectedUpdatedAt, existing.updatedAt)) return;
 
+      if (existing.reviewDecision || existing.reviewedAt || existing.deletedAt ||
+          ["approved", "approved_as_noted", "closed", "rejected", "revise_resubmit", "not_required"].includes(existing.status)) {
+        res.status(409).json({ code: "SUBMITTAL_REVIEW_LOCKED", error: "Create a revision to change a reviewed submittal." }); return;
+      }
       const updates: Record<string, unknown> = { updatedAt: new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1)) };
       if (body.status !== undefined && body.status !== existing.status) {
         if (!["draft", "pending", "submitted", "under_review", "closed"].includes(String(body.status)) || typeof body.status !== "string") {
@@ -1018,7 +1022,7 @@ router.patch("/projects/:projectId/submittals/:submittalId", authMiddleware, req
         }
       }
       for (const key of ["reviewDecision", "reviewedAt", "reviewerName", "rejectionReason", "complianceNotes"] as const) {
-        if (body[key] !== undefined && String(body[key] ?? "") !== String(key === "reviewedAt" ? existing.reviewedAt?.toISOString() ?? "" : existing[key] ?? "")) {
+        if (body[key] !== undefined && String(body[key] ?? "") !== String(existing[key] ?? "")) {
           res.status(422).json({ error: "Use the review action to record a decision." }); return;
         }
       }
@@ -1135,7 +1139,7 @@ router.get("/projects/:projectId/submittals/:submittalId/viewed-by", authMiddlew
 });
 
 // ─── POST /projects/:projectId/submittals/:submittalId/respond ────────────────
-router.post("/projects/:projectId/submittals/:submittalId/respond", authMiddleware, requirePermission("admin", "write"), async (req, res) => {
+router.post("/projects/:projectId/submittals/:submittalId/respond", authMiddleware, requirePermission("admin"), async (req, res) => {
   try {
     const { projectId, submittalId } = UpdateSubmittalParams.parse({
       projectId: req.params.projectId, submittalId: req.params.submittalId,
@@ -1166,7 +1170,7 @@ router.post("/projects/:projectId/submittals/:submittalId/respond", authMiddlewa
       if (existing.submittedById === req.user!.userId) {
         res.status(403).json({ code: "INDEPENDENT_REVIEW_REQUIRED", error: "A different reviewer is required." }); return;
       }
-      if (existing.reviewDecision || existing.status === "closed" || existing.deletedAt) {
+      if (existing.reviewDecision || existing.reviewedAt || existing.deletedAt || ["approved", "approved_as_noted", "closed", "rejected", "revise_resubmit", "not_required"].includes(existing.status)) {
         res.status(409).json({code: "SUBMITTAL_REVIEW_LOCKED", error: "A new submission is required for another review."}); return;
       }
       const newStatus = statusMap[body.reviewDecision];
@@ -2256,38 +2260,44 @@ router.delete("/projects/:projectId/submittals/:submittalId",
     const submittalId = Number(req.params.submittalId);
     const reason = (req.body?.reason as string | undefined) ?? null;
     try {
-      const [existing] = await db.select().from(submittalsTable)
-        .where(and(eq(submittalsTable.id, submittalId), eq(submittalsTable.projectId, projectId)));
-      if (!existing) { res.status(404).json({ error: "not_found" }); return; }
+      const result = await db.transaction(async tx => {
+        const [existing] = await tx.select().from(submittalsTable)
+          .where(and(eq(submittalsTable.id, submittalId), eq(submittalsTable.projectId, projectId))).for("update");
+        if (!existing || existing.deletedAt) return "missing";
+        if (existing.reviewedAt || existing.reviewDecision || !["draft", "pending"].includes(existing.status)) return "locked";
 
-      await db.update(submittalsTable)
-        .set({ deletedAt: new Date(), deleteReason: reason })
-        .where(and(eq(submittalsTable.id, submittalId), eq(submittalsTable.projectId, projectId)));
+        await tx.update(submittalsTable)
+          .set({ deletedAt: new Date(), deleteReason: reason })
+          .where(and(eq(submittalsTable.id, submittalId), eq(submittalsTable.projectId, projectId)));
 
-      await db.delete(linkedItemsTable).where(and(
-        eq(linkedItemsTable.projectId, projectId),
-        or(
-          and(eq(linkedItemsTable.fromType, "submittal"), eq(linkedItemsTable.fromId, submittalId)),
-          and(eq(linkedItemsTable.toType, "submittal"), eq(linkedItemsTable.toId, submittalId)),
-        ),
-      ));
+        await tx.delete(linkedItemsTable).where(and(
+          eq(linkedItemsTable.projectId, projectId),
+          or(
+            and(eq(linkedItemsTable.fromType, "submittal"), eq(linkedItemsTable.fromId, submittalId)),
+            and(eq(linkedItemsTable.toType, "submittal"), eq(linkedItemsTable.toId, submittalId)),
+          ),
+        ));
 
-      await db.insert(activityLogTable).values({
-        projectId, userId: req.user!.userId,
-        userFullName: req.user!.fullName ?? "",
-        userCompanyName: req.user!.companyName ?? "",
-        actionType: "delete", entityType: "submittal", entityId: submittalId,
-        details: JSON.stringify({ reason, number: existing.number, title: existing.title }),
+        await tx.insert(activityLogTable).values({
+          projectId, userId: req.user!.userId,
+          userFullName: req.user!.fullName ?? "",
+          userCompanyName: req.user!.companyName ?? "",
+          actionType: "delete", entityType: "submittal", entityId: submittalId,
+          details: JSON.stringify({ reason, number: existing.number, title: existing.title }),
+        });
+
+        await tx.insert(agentInsightsTable).values({
+          projectId, agentType: "submittal", entityType: "submittal", entityId: submittalId,
+          insightType: "delete_pattern",
+          message: `Submittal ${existing.number} deleted: ${reason ?? "no reason"}`,
+          recommendation: "Track delete reasons to detect duplicate or premature submittals.",
+          severity: "info",
+        });
+
+        return "deleted";
       });
-
-      await db.insert(agentInsightsTable).values({
-        projectId, agentType: "submittal", entityType: "submittal", entityId: submittalId,
-        insightType: "delete_pattern",
-        message: `Submittal ${existing.number} deleted: ${reason ?? "no reason"}`,
-        recommendation: "Track delete reasons to detect duplicate or premature submittals.",
-        severity: "info",
-      });
-
+      if (result === "missing") { res.status(404).json({ error: "not_found" }); return; }
+      if (result === "locked") { res.status(409).json({ code: "SUBMITTAL_REVIEW_LOCKED", error: "Submitted records must be retained." }); return; }
       res.json({ success: true });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : String(err) });

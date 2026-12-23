@@ -16,6 +16,11 @@ console.log("P116 fixture ready");const jwt=(user:typeof writer)=>signToken({use
 console.log("P116 server ready");const call=async(user:typeof writer,path="",method="GET",body?:any)=>{console.log("P116 request",method,path);const response=await fetch(`http://127.0.0.1:${address.port}/api/v1/projects/${first}/change-orders${path}`,{method,headers:{Authorization:`Bearer ${jwt(user)}`,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});console.log("P116 response",response.status);return{status:response.status,body:await response.json() as any};};
 try {
 assert.equal((await call(reader)).status,200);
+await pool.query("UPDATE project_members SET role='sub_trade' WHERE project_id=$1 AND user_id=$2",[first,reader.id]);
+for (const path of ["", "/current-view/pdf", "/"+items[0].id, "/"+items[0].id+"/export"]) {
+  assert.equal((await call(reader,path)).status,403);
+}
+await pool.query("UPDATE project_members SET role=$1 WHERE project_id=$2 AND user_id=$3",[marker+"-reader",first,reader.id]);
 assert.equal((await call(inactive)).status,403);
 assert.equal((await call(reader,`/${items[0].id}/submit`,"POST")).status,403);
 assert.equal((await call(writer,`/${items[1].id}/submit`,"POST")).status,404);
@@ -50,6 +55,16 @@ assert.equal((await upload(true)).status,500);assert.equal((await call(writer)).
 await pool.query("DROP TRIGGER p116_owned_audit_failure ON activity_log;DROP FUNCTION p116_owned_audit_failure()");
 const imported=await upload(true);assert.equal(imported.status,200);assert.equal(imported.body.imported,1);assert.equal(imported.body.renameCount,1);
 const reopened=(await call(writer)).body;assert.equal(reopened.length,2);assert.ok(reopened.some((record:any)=>record.title==="Imported fixture"&&record.number!=="CO-A"));assert.equal((await pool.query("SELECT count(*)::int AS count FROM activity_log WHERE project_id=$1 AND action_type='import'",[first])).rows[0].count,1);
+const delegated = (await pool.query("INSERT INTO change_orders(project_id,number,title,contract_value_impact,initiated_by_id) VALUES($1,'CO-EDIT','Independent review','10000',$2) RETURNING id",[first,writer.id])).rows[0];
+assert.equal((await call(reviewer,`/${delegated.id}`,"PATCH",{contract_value_impact:"950000"})).status,200);
+assert.equal((await call(reviewer,`/${delegated.id}/submit`,"POST")).status,200);
+for (const action of ["approve","reject"]) {
+  const denied = await call(reviewer,`/${delegated.id}/${action}`,"POST");
+  assert.equal(denied.status,403);
+  assert.equal(denied.body.code,"INDEPENDENT_APPROVER_REQUIRED");
+}
+assert.equal((await pool.query("SELECT status FROM change_orders WHERE id=$1",[delegated.id])).rows[0].status,"pending_approval");
+console.log("PASS editor and submitter cannot decide another author's order");
 console.log("P116 loopback provider: unsaved proposal preserves saved description/amount, extraction failure stops, invalid duplicate-review stops, explicit warning confirmation, import+audit rollback, duplicate rename and reopened persisted import PASS; real provider calls=0; loopback calls="+providerCalls);
 console.log("P116 real HTTP: read/write/inactive permissions, cross-project404, invalid/repeated transitions409, audit failure500 with status rollback, retry persisted approval, explicit description save preserves amount, reopen persistence PASS");
 }

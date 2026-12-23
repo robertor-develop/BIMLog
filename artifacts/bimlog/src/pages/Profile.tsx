@@ -798,7 +798,13 @@ export function Profile() {
   function handleAvatarFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = "";
+    if (file.size > 5 * 1024 * 1024) {
+      toast({title: tt("Choose a photo up to 5 MB.", "Seleccione una foto de hasta 5 MB."), variant: "destructive"});
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => toast({ title: tt("Could not read photo.", "No se pudo leer la foto."), variant: "destructive" });
     reader.onload = async () => {
       const base64Avatar = reader.result as string;
       try {
@@ -807,7 +813,11 @@ export function Profile() {
           headers: authHeaders,
           body: JSON.stringify({ avatarUrl: base64Avatar }),
         });
-        if (!res.ok) throw new Error((await res.json()).error);
+        if (!res.ok) {
+          const problem = await res.json().catch(() => null);
+          throw new Error(res.status === 413 ? tt("Choose a photo up to 5 MB.", "Seleccione una foto de hasta 5 MB.") :
+            problem?.error || tt("Photo upload failed", "No se pudo subir la foto") + " (HTTP " + res.status + ").");
+        }
         setProfile(prev => prev ? { ...prev, avatarUrl: base64Avatar } : prev);
         toast({ title: "Profile photo updated" });
       } catch (err) {

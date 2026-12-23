@@ -251,7 +251,7 @@ export function ProjectDetail() {
           {tab === "analytics"      && <AnalyticsTab     projectId={projectId} />}
           {tab === "files"          && <FilesTab          projectId={projectId} canWrite={canWrite} />}
           {tab === "rfis"           && <RfisTab           projectId={projectId} canWrite={canWrite} />}
-          {tab === "submittals"     && <SubmittalsTab     projectId={projectId} canWrite={canWrite} />}
+          {tab === "submittals"     && <SubmittalsTab     projectId={projectId} canWrite={canWrite} isAdmin={isAdmin} />}
           {tab === "activity"       && <ActivityTab       projectId={projectId} />}
           {tab === "team"           && <TeamTab           projectId={projectId} isAdmin={isAdmin} />}
           {tab === "generator"      && <NameGenerator     projectId={projectId} onGoToConvention={() => setLocation(`/projects/${projectId}/convention`)} />}
@@ -264,7 +264,9 @@ export function ProjectDetail() {
           {tab === "integrations"   && <IntegrationsTab   projectId={projectId} canWrite={canWrite} />}
           {tab === "directory"      && <DirectoryTab      projectId={projectId} canWrite={canWrite} />}
           {tab === "transmittals"   && <TransmittalsTab   projectId={projectId} canWrite={canWrite} />}
-          {tab === "change-orders"  && <ChangeOrdersTab   projectId={projectId} canWrite={canWrite} isAdmin={isAdmin} />}
+          {tab === "change-orders" && (memberRole === "sub_trade"
+            ? <p role="status">{lang === "es" ? "Se requiere acceso comercial para ver las órdenes de cambio." : "Commercial access is required to view change orders."}</p>
+            : <ChangeOrdersTab projectId={projectId} canWrite={canWrite} isAdmin={isAdmin} />)}
           {tab === "meetings"       && <MeetingsTab       projectId={projectId} canWrite={canWrite} />}
           {tab === "schedule"       && <ScheduleTab       projectId={projectId} canWrite={canWrite} />}
           {tab === "clash-reports"  && <ClashReportsTab    projectId={projectId} canWrite={canWrite} />}

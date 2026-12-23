@@ -5,15 +5,19 @@ import { createGzip } from "node:zlib";
 type Inventory = {
   success: true;
   publishing: object;
-  viewpoints: readonly object[];
+  viewpoints: readonly object[] | AsyncIterable<object>;
+  nextBefore?: number | null;
+  streamedMetadata?: boolean;
 };
 
 // Keep the existing JSON contract for installed clients. Serialize one row at a
 // time so the HTTP stack can forward the body without buffering every image.
 async function* inventoryChunks({ viewpoints, ...header }: Inventory) {
   yield JSON.stringify(header).slice(0, -1) + ',"viewpoints":[';
-  for (const [index, row] of viewpoints.entries()) {
-    yield (index ? "," : "") + JSON.stringify(row);
+  let first = true;
+  for await (const row of viewpoints) {
+    yield (first ? "" : ",") + JSON.stringify(row);
+    first = false;
   }
   yield "]}";
 }

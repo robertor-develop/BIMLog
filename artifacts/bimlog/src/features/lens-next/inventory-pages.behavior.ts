@@ -7,6 +7,15 @@ const rows = Array.from({length: 5001}, (_, index) => ({
   mutationVersion: 2, lifecycleStatus: "active", status: "open", priority: 3,
   hasCapture: true, screenshotUrl: null,
 }));
+const snapshot = {success:true,streamedMetadata:true,viewpoints:rows,nextBefore:null};
+assert.equal((await readInventory(91,async suffix=>{
+  assert.equal(suffix,"?inventory=metadata&stream=1");
+  return snapshot;
+})).viewpoints.length,5001);
+for (const nextBefore of [undefined,1]) {
+  await assert.rejects(readInventory(91,async()=>({...snapshot,nextBefore})),/snapshot/);
+}
+await assert.rejects(readInventory(91,async()=>({...snapshot,viewpoints:[rows[0],rows[0]]})),/identity/);
 let pages = 0, images = 0;
 const api = createLensNextApiClient({token:"fixture", fetchImpl: async (input, init) => {
   const url = new URL(String(input), "https://fixture.invalid");

@@ -1492,85 +1492,111 @@ router.get("/projects/:projectId/clash-reports/lens-pull",
       const before = Number(req.query.before ?? 2147483648);
       if (paged && (!Number.isSafeInteger(before) || before < 1 || before > 2147483648))
         { res.status(400).json({ error: "invalid_inventory_cursor" }); return; }
-      // Project only presence flags for large TOAST columns. Legacy clients still
-      // receive the complete streamed contract on the unqualified URL.
-      const rows = paged ? await db.select({
-        ...getTableColumns(v),
-        screenshotUrl: sql<string | null>`case when octet_length(${v.screenshotUrl}) > 0 then 'present' end`,
-        visualStateJson: sql<string | null>`case when octet_length(${v.visualStateJson}) > 0 then 'present' end`,
-      }).from(v).where(and(eq(v.projectId, projectId), before <= 2147483647 ? lt(v.id, before) : undefined))
-        .orderBy(desc(v.id)).limit(101)
-        : await db.select().from(v).where(eq(v.projectId, projectId)).orderBy(desc(v.capturedAt));
-      const more = paged && rows.length > 100;
-      if (more) rows.pop();
-      const predecessors = paged ? rows.flatMap(row => row.supersedesId == null ? [] : [row.supersedesId]) : [];
-      // Resolve each row's predecessor (supersedesId) to its short code so the table can
-      // show "supersedes FI-001" without a second round-trip.
-      const codeOf = (row: { trade: string | null; tradeFloorSeq: number | null }): string | null => {
-        if (row.tradeFloorSeq == null) return null;
-        const tr = row.trade || "";
-        const abbr = (tr.length > 2 ? tr.slice(0, 2) : tr).toUpperCase() || "??";
-        return `${abbr}-${String(row.tradeFloorSeq).padStart(3, "0")}`;
-      };
-      const byId = new Map<number, Pick<typeof rows[number], "trade" | "tradeFloorSeq">>(rows.map(r => [r.id, r]));
-      if (predecessors.length) {
-        const refs = await db.select({ id: v.id, trade: v.trade, tradeFloorSeq: v.tradeFloorSeq })
-          .from(v).where(and(eq(v.projectId, projectId), inArray(v.id, predecessors)));
-        for (const ref of refs) byId.set(ref.id, ref);
-      }
-      const viewpoints = rows.map(r => {
-        const visualPackage = classifyVisualPackageTruth(r);
-        return ({
-        id: r.id,
-        projectId: r.projectId,
-        viewpointId: r.viewpointId,
-        displayId: r.displayId,
-        navisworksGuid: r.navisworksGuid,
-        note: r.note,
-        trade: r.trade,
-        responsibleCompany: r.responsibleCompany,
-        reportType: r.reportType,
-        priority: r.priority,
-        floor: r.floor,
-        openItems: r.openItems,
-        capturedAt: r.capturedAt,
-        status: r.status,
-        syncedAt: r.syncedAt,
-        tradeFloorSeq: r.tradeFloorSeq,
-        tradeFloorSeqCorrection: r.tradeFloorSeqCorrection,
-        issueGroupId: r.issueGroupId,
-        lifecycleStatus: r.lifecycleStatus,
-        supersedesId: r.supersedesId,
-        supersedesCode: r.supersedesId != null && byId.has(r.supersedesId) ? codeOf(byId.get(r.supersedesId)!) : null,
-        revisionNumber: r.revisionNumber,
-        mutationVersion: r.mutationVersion,
-        bimlogPhysicalId: r.bimlogPhysicalId,
-        importBatchId: r.importBatchId,
-        sourceProjectId: r.sourceProjectId,
-        sourceServerId: r.sourceServerId,
-        sourcePhysicalId: r.sourcePhysicalId,
-        importedLineageStatus: r.importedLineageStatus,
-        screenshotUrl: paged ? null : r.screenshotUrl,
-        ...(paged ? { hasCapture: Boolean(r.screenshotUrl) } : {}),
-        visualStateAvailable: visualPackage.available,
-        visualStateDigest: visualPackage.digest,
-        visualPackageState: visualPackage.state,
-      });
-      });
       const [currentUser] = await db.select({ isSuperAdmin: usersTable.isSuperAdmin }).from(usersTable).where(eq(usersTable.id, req.user!.userId)).limit(1);
       const activeMembership = currentUser?.isSuperAdmin ? null : await pool.query(`SELECT role FROM project_members WHERE project_id=$1 AND user_id=$2 AND status='active'`, [projectId, req.user!.userId]);
       const activeRole = currentUser?.isSuperAdmin ? "project_admin" : activeMembership?.rows[0]?.role ?? null;
       const roleMeta = activeRole ? await getConfigOptionMeta("member_role", activeRole) : null;
-      await sendLensInventory(req, res, {
-        ...(paged ? { nextBefore: more ? rows[rows.length - 1].id : null } : {}),
-        success: true,
-        publishing: {
-          contractVersion: "lens-next-publish.v1",
-          allowed: Boolean(currentUser?.isSuperAdmin || ["admin", "write"].includes(roleMeta?.permission ?? "")),
-          actions: ["status", "comment", "assignment"],
-        },
-        viewpoints,
-      });
+      const publishing = {
+        contractVersion: "lens-next-publish.v1",
+        allowed: Boolean(currentUser?.isSuperAdmin || ["admin", "write"].includes(roleMeta?.permission ?? "")),
+        actions: ["status", "comment", "assignment"],
+      };
+      // Read heavy columns only for installed clients that need the original contract.
+      const batch = async (reader: Pick<typeof db, "select">, ids?: number[]) => {
+        const rows = await reader.select({
+          ...getTableColumns(v),
+          screenshotUrl: paged ? sql<string | null>`case when octet_length(${v.screenshotUrl}) > 0 then 'present' end` : v.screenshotUrl,
+          visualStateJson: sql<string | null>`case when octet_length(${v.visualStateJson}) > 0 then 'present' end`,
+        }).from(v).where(and(eq(v.projectId, projectId), ids ? inArray(v.id, ids)
+          : before <= 2147483647 ? lt(v.id, before) : undefined))
+          .orderBy(desc(v.id)).limit(ids ? ids.length : 101);
+        const more = !ids && rows.length > 100;
+        if (more) rows.pop();
+        if (ids) {
+          const positions = new Map(ids.map((id,index) => [id,index]));
+          if (rows.length !== ids.length) throw new Error("Lens snapshot changed");
+          rows.sort((a,b) => positions.get(a.id)! - positions.get(b.id)!);
+        }
+        const predecessors = rows.flatMap(row => row.supersedesId == null ? [] : [row.supersedesId]);
+        // Resolve each row's predecessor (supersedesId) to its short code so the table can
+        // show "supersedes FI-001" without a second round-trip.
+        const codeOf = (row: { trade: string | null; tradeFloorSeq: number | null }): string | null => {
+          if (row.tradeFloorSeq == null) return null;
+          const tr = row.trade || "";
+          const abbr = (tr.length > 2 ? tr.slice(0, 2) : tr).toUpperCase() || "??";
+          return `${abbr}-${String(row.tradeFloorSeq).padStart(3, "0")}`;
+        };
+        const byId = new Map<number, Pick<typeof rows[number], "trade" | "tradeFloorSeq">>(rows.map(r => [r.id, r]));
+        if (predecessors.length) {
+          const refs = await reader.select({ id: v.id, trade: v.trade, tradeFloorSeq: v.tradeFloorSeq })
+            .from(v).where(and(eq(v.projectId, projectId), inArray(v.id, predecessors)));
+          for (const ref of refs) byId.set(ref.id, ref);
+        }
+        const viewpoints = rows.map(r => {
+          const visualPackage = classifyVisualPackageTruth(r);
+          return ({
+          id: r.id,
+          projectId: r.projectId,
+          viewpointId: r.viewpointId,
+          displayId: r.displayId,
+          navisworksGuid: r.navisworksGuid,
+          note: r.note,
+          trade: r.trade,
+          responsibleCompany: r.responsibleCompany,
+          reportType: r.reportType,
+          priority: r.priority,
+          floor: r.floor,
+          openItems: r.openItems,
+          capturedAt: r.capturedAt,
+          status: r.status,
+          syncedAt: r.syncedAt,
+          tradeFloorSeq: r.tradeFloorSeq,
+          tradeFloorSeqCorrection: r.tradeFloorSeqCorrection,
+          issueGroupId: r.issueGroupId,
+          lifecycleStatus: r.lifecycleStatus,
+          supersedesId: r.supersedesId,
+          supersedesCode: r.supersedesId != null && byId.has(r.supersedesId) ? codeOf(byId.get(r.supersedesId)!) : null,
+          revisionNumber: r.revisionNumber,
+          mutationVersion: r.mutationVersion,
+          bimlogPhysicalId: r.bimlogPhysicalId,
+          importBatchId: r.importBatchId,
+          sourceProjectId: r.sourceProjectId,
+          sourceServerId: r.sourceServerId,
+          sourcePhysicalId: r.sourcePhysicalId,
+          importedLineageStatus: r.importedLineageStatus,
+          screenshotUrl: paged ? null : r.screenshotUrl,
+          ...(paged ? { hasCapture: Boolean(r.screenshotUrl) } : {}),
+          visualStateAvailable: visualPackage.available,
+          visualStateDigest: visualPackage.digest,
+          visualPackageState: visualPackage.state,
+        });
+        });
+        return { viewpoints, nextBefore: more ? rows[rows.length - 1].id : null };
+      };
+      if (paged && (req.query.stream !== "1" || req.query.before !== undefined)) {
+        await sendLensInventory(req, res, { success: true, publishing, ...await batch(db) });
+        return;
+      }
+      // A single consistent snapshot, with bounded DB reads and socket backpressure.
+      // The cursor carries only IDs, even when the project has gigabytes of images.
+      await db.transaction(async tx => {
+        async function* readSnapshot() {
+          const order = paged ? sql`id DESC` : sql`captured_at DESC, id DESC`;
+          await tx.execute(sql`DECLARE lens_rows NO SCROLL CURSOR FOR SELECT id FROM lens_viewpoints
+            WHERE project_id=${projectId} ORDER BY ${order}`);
+          while (!res.destroyed) {
+            const page = await tx.execute(paged ? sql`FETCH FORWARD 100 FROM lens_rows` : sql`FETCH FORWARD 8 FROM lens_rows`);
+            if (!page.rows.length) break;
+            const ids = page.rows.map(row => Number(row.id));
+            const result = await batch(tx, ids);
+            yield* result.viewpoints;
+          }
+        }
+        await sendLensInventory(req, res, {
+          success: true, publishing, viewpoints: readSnapshot(),
+          ...(paged ? { streamedMetadata: true, nextBefore: null } : {}),
+        });
+      }, { isolationLevel: "repeatable read", accessMode: "read only" });
     } catch (err) {
       if (res.headersSent || res.destroyed) {
         if (!res.destroyed) res.destroy();

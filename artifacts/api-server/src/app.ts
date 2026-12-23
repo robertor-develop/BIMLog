@@ -1,3 +1,4 @@
+import { parseProfileBody } from "./middlewares/profile-body";
 ﻿import express, {
   type Express,
   type Request,
@@ -289,6 +290,7 @@ app.use(
 );
 // Keep the large parser behind authentication on known media routes only.
 const largeProjectJson = express.json({ limit: "500mb", type: jsonTypeMatcher, verify: captureRawBody });
+app.patch("/api/v1/users/me", authMiddleware, parseProfileBody);
 const packageJson = express.json({ limit: "6mb", type: jsonTypeMatcher, verify: captureRawBody });
 app.use((req: Request, res: Response, next: NextFunction) => {
   if (!["POST", "PATCH", "PUT"].includes(req.method) || !jsonTypeMatcher(req)) return next();

@@ -1071,6 +1071,7 @@ async function createCoreActivationWithClient(
   const packageTaskById = new Map<string, string>();
   // Only an applied package bound to this exact draft can establish a work-item budget.
   const importedBudgets = new Map<string, JobIntakeData["scopeItems"][number]>();
+  const savedItems = new Map(input.data.scopeItems.map(item => [item.id, item]));
   if (input.data.scopeItems.some(item => item.id.startsWith("BIMTECH-"))) {
     const applied = await client.query(
       `SELECT package_json FROM bimtech_setup_package_imports
@@ -1085,8 +1086,14 @@ async function createCoreActivationWithClient(
           baseline.components.some((row: any) => row.delivery_stage_definition_id || row.delivery_task_definition_id) ||
           nodes.some((node: any) => ["DELIVERY_STAGE", "DELIVERY_TASK"].includes(node.node_kind) &&
             (node.budget_hours != null || node.mapped_hours != null))) continue;
-      for (const source of projectBimtechDraft({}, pkg).data.scopeItems) {
-        if (importedBudgets.has(source.id)) continue;
+      for (const source of projectBimtechDraft(null, pkg).data.scopeItems) {
+        // A coordinator may retain the prior approved hours. Match the entire
+        // saved line to one applied revision, never mix prices across versions.
+        const saved = savedItems.get(source.id);
+        if (!saved || importedBudgets.has(source.id) || source.name !== saved.name ||
+            source.deliverableType !== saved.deliverableType ||
+            source.plannedHours !== saved.plannedHours ||
+            source.billingHourlyRate !== saved.billingHourlyRate) continue;
         importedBudgets.set(source.id, source);
       }
     }

@@ -14,7 +14,7 @@ import { parseChangeOriginContext, type ChangeOriginContext } from "@/lib/projec
 interface ChangeOrder {
   id: number; number: string; title: string; description?: string;
   status: string; contractValueImpact?: string; scheduleImpactDays?: number;
-  createdAt: string; approvedAt?: string; initiatedByCompany?: string | null; initiatedById?: number | null;
+  createdAt: string; approvedAt?: string; initiatedByCompany?: string | null; initiatedById?: number | null; requiresOtherReviewer?: boolean;
 }
 
 const API = "/api/v1";
@@ -472,10 +472,10 @@ export function ChangeOrdersTab({ projectId, canWrite, isAdmin = false }: { proj
                       <button className="btn btn-sm btn-primary" disabled={acting||saving||importing||aiLoading} onClick={() => action(co.id, "submit")}>{t("Submit", "Enviar")}</button>
                     </>
                   )}
-                  {canWrite && co.status === "pending_approval" && (!isAdmin || co.initiatedById === user?.id) && (
+                  {canWrite && co.status === "pending_approval" && (!isAdmin || co.requiresOtherReviewer || co.initiatedById === user?.id) && (
                     <span>{t("Awaiting review by another project administrator.", "Pendiente de revisión por otro administrador del proyecto.")}</span>
                   )}
-                  {isAdmin && user && co.initiatedById !== user.id && co.status === "pending_approval" && (
+                  {isAdmin && user && !co.requiresOtherReviewer && co.initiatedById !== user.id && co.status === "pending_approval" && (
                     <>
                       <button className="btn btn-sm btn-success" disabled={acting||saving||importing||aiLoading} onClick={() => action(co.id, "approve")}>{t("Approve", "Aprobar")}</button>
                       <button className="btn btn-sm btn-danger-outline" disabled={acting||saving||importing||aiLoading} onClick={() => action(co.id, "reject")}>{t("Reject", "Rechazar")}</button>

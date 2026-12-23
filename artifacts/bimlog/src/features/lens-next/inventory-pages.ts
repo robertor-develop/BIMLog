@@ -1,5 +1,5 @@
 type Row = { id: number; projectId: number; capturedAt?: string; hasCapture?: boolean };
-type Page = { success: true; viewpoints: Row[]; nextBefore?: number | null; publishing?: { allowed?: boolean } };
+type Page = { success: true; streamedMetadata?: boolean; viewpoints: Row[]; nextBefore?: number | null; publishing?: { allowed?: boolean } };
 
 // Never publish a prefix of an inventory. A failed page rejects the entire read.
 export async function readInventory(projectId: number, read: (suffix: string) => Promise<unknown>) {
@@ -7,10 +7,10 @@ export async function readInventory(projectId: number, read: (suffix: string) =>
   const viewpoints: Row[] = [];
   let first: Page | undefined;
   for (;;) {
-    const page = await read("?inventory=metadata" + (before === Infinity ? "" : "&before=" + before)) as Page;
+    const page = await read("?inventory=metadata" + (before === Infinity ? "&stream=1" : "&before=" + before)) as Page;
     if (page?.success !== true || !Array.isArray(page.viewpoints)) throw Error("Invalid Lens inventory");
     const legacy = page.nextBefore === undefined;
-    if (legacy && !first) {
+    if (legacy && !first && page.streamedMetadata !== true) {
       // Older servers sort by capture time, so IDs need not be descending.
       const ids = new Set<number>();
       for (const row of page.viewpoints) {
@@ -20,7 +20,9 @@ export async function readInventory(projectId: number, read: (suffix: string) =>
       }
       return page;
     }
-    if (legacy || page.viewpoints.length > 100) throw Error("Invalid Lens page");
+    const stream = page.streamedMetadata === true;
+    if (stream && (first || page.nextBefore !== null)) throw Error("Invalid Lens snapshot");
+    if (legacy || (!stream && page.viewpoints.length > 100)) throw Error("Invalid Lens page");
     first ??= page;
     if (JSON.stringify(first.publishing) !== JSON.stringify(page.publishing)) throw Error("Lens permissions changed");
     for (const row of page.viewpoints) {
