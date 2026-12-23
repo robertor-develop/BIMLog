@@ -309,6 +309,7 @@ It changes only when the code structure or curated architectural facts change.
 - artifacts/api-server/src/lib/apu-library-reuse.behavior.ts
 - artifacts/api-server/src/lib/apu-library-reuse.ts
 - artifacts/api-server/src/lib/assistant-route-registry.ts
+- artifacts/api-server/src/lib/audit-registers.integration.ts
 - artifacts/api-server/src/lib/bimlog-configuration-authorities.behavior.ts
 - artifacts/api-server/src/lib/bimlog-configuration-authorities.ts
 - artifacts/api-server/src/lib/bimlog-default-configuration-contract.behavior.ts
@@ -1275,6 +1276,7 @@ It changes only when the code structure or curated architectural facts change.
 - artifacts/api-server/src/lib/my-setup-browser.behavior.ts
 - artifacts/api-server/src/lib/my-setup-http.behavior.ts
 - artifacts/api-server/src/lib/oauth.ts
+- artifacts/api-server/src/lib/official-number.ts
 - artifacts/api-server/src/lib/onboarding-first-value-acknowledgement.behavior.ts
 - artifacts/api-server/src/lib/onboarding-first-value-evidence.behavior.ts
 - artifacts/api-server/src/lib/onboarding-first-value.behavior.ts
@@ -1531,6 +1533,7 @@ It changes only when the code structure or curated architectural facts change.
 - artifacts/api-server/src/lib/sharepoint-publication-security.ts
 - artifacts/api-server/src/lib/sharepoint-reconciliation.behavior.ts
 - artifacts/api-server/src/lib/sharepoint-reconciliation.ts
+- artifacts/api-server/src/lib/sign-in-limit.ts
 - artifacts/api-server/src/lib/smart-choice-preferences.behavior.ts
 - artifacts/api-server/src/lib/smart-choice-preferences.ts
 - artifacts/api-server/src/lib/smart-meeting-agenda-schema.behavior.ts

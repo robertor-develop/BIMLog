@@ -6,8 +6,8 @@
     "projectTabs": 19,
     "sidebarTabs": 18,
     "sidebarLinks": 5,
-    "apiRoutes": 819,
-    "frontendApiReferences": 411,
+    "apiRoutes": 820,
+    "frontendApiReferences": 410,
     "routeOwnedTables": 79
   },
   "compatibilityRedirects": [
@@ -2456,6 +2456,24 @@
     {
       "method": "GET",
       "path": "/projects/:projectId/clash-reports/lens-pull",
+      "owner": "artifacts/api-server/src/routes/clash_reports.ts",
+      "tables": [
+        "clashReportsTable",
+        "clashesTable",
+        "lensViewpointsTable",
+        "lensViewpointReportsTable",
+        "lensViewpointEventsTable",
+        "lensViewpointSequenceCountersTable",
+        "lensIssueViewpointsTable",
+        "lensIssueViewpointRevisionsTable",
+        "lensIssueResponsesTable",
+        "lensNextPublishReceiptsTable",
+        "filesTable"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/projects/:projectId/clash-reports/lens-capture/:id",
       "owner": "artifacts/api-server/src/routes/clash_reports.ts",
       "tables": [
         "clashReportsTable",
@@ -11582,10 +11600,6 @@
     {
       "screen": "artifacts/bimlog/src/components/layout/ProjectHome.tsx",
       "apiPath": "${import.meta.env.VITE_API_URL || \"\"}/api/v1/projects/${projectId}/intake"
-    },
-    {
-      "screen": "artifacts/bimlog/src/components/layout/ProjectSidebar.tsx",
-      "apiPath": "/api/v1/downloads/sync-agent-windows"
     },
     {
       "screen": "artifacts/bimlog/src/components/ManualBonusPanel.tsx",
