@@ -814,7 +814,7 @@ export function Profile() {
           body: JSON.stringify({ avatarUrl: base64Avatar }),
         });
         if (!res.ok) {
-          const problem = await res.json().catch(() => null);
+          const problem = await res.json().catch(() => ({error:tt("Photo upload failed", "No se pudo subir la foto") + " (HTTP " + res.status + ")"}));
           throw new Error(res.status === 413 ? tt("Choose a photo up to 5 MB.", "Seleccione una foto de hasta 5 MB.") :
             problem?.error || tt("Photo upload failed", "No se pudo subir la foto") + " (HTTP " + res.status + ").");
         }

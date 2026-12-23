@@ -7,6 +7,8 @@ const documentCode = /^[A-Z][A-Z0-9_]{0,63}$/;
 const maxDefinitionBytes = 64 * 1024;
 
 export type DeliveryWorkflowTask = {
+  optional?: boolean;
+  kind?: string;
   id: string;
   code: string;
   name: string;
@@ -94,6 +96,7 @@ export function validateDeliveryWorkflowDefinition(input: unknown): DeliveryWork
         code: code(task.code, `phases[${phaseIndex}].tasks[${taskIndex}].code`),
         name: text(task.name, `phases[${phaseIndex}].tasks[${taskIndex}].name`),
         order: task.order,
+        ...(task.kind ? {kind:code(task.kind,"task.kind"), optional: boolean(task.optional,"task.optional")} : {}),
         requiredDocuments: documents(task.requiredDocuments, `phases[${phaseIndex}].tasks[${taskIndex}].requiredDocuments`),
       };
     });

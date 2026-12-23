@@ -63,6 +63,7 @@ export async function bindDeliveryWorkflowWithClient(input: {
   actorUserId: number;
   deliverableType: unknown;
   selectedVersionId: unknown;
+  packagePlan?: import("./bimtech-execution").PackageExecution;
   executeUserId: number | null;
   leaderUserId: number | null;
 }) {
@@ -81,7 +82,16 @@ export async function bindDeliveryWorkflowWithClient(input: {
     input.deliverableType,
     input.selectedVersionId,
   );
-  const option = selected.option;
+  // Compile an applied package into the local runtime. Never replace a governed company choice.
+  if (input.packagePlan && (selected.option.source !== "bimlog" || available.mode !== "defaults_allowed"))
+    throw new FinancialControlError(409,"BIMTECH_WORKFLOW_CONFLICT","Review the company workflow and the package workflow before activation.");
+  const option = input.packagePlan ? {
+    ...selected.option, ...input.packagePlan.compile(selected.option.definition),
+    code:"BIMTECH-"+input.packagePlan.snapshot.workflowId,
+    versionId:"bimtech:"+input.packagePlan.snapshot.workflowId,
+    version:input.packagePlan.snapshot.version,
+    name:input.packagePlan.snapshot.workflowName,
+  } : selected.option;
   const governance = await resolveWorkflowGovernanceSnapshot(input.client, input.companyId, { templateId: option.templateId, definition: option.definition });
   const inserted = (
     await input.client.query(
@@ -101,7 +111,7 @@ export async function bindDeliveryWorkflowWithClient(input: {
         selected.deliverableType,
         JSON.stringify(option.definition),
         option.fingerprint,
-        selected.selection,
+        input.packagePlan ? "explicit" : selected.selection,
         input.actorUserId,
         governance?.policyId ?? null,
         governance?.versionId ?? null,
@@ -154,7 +164,7 @@ export async function bindDeliveryWorkflowWithClient(input: {
       versionId: option.versionId,
       source: option.source,
       fingerprint: option.fingerprint,
-      selection: selected.selection,
+      selection: input.packagePlan ? "explicit" : selected.selection,
       governancePolicyVersionId: governance?.versionId ?? null,
       governancePolicyFingerprint: governance?.fingerprint ?? null,
     },
@@ -294,6 +304,7 @@ async function allStepsComplete(
   client: Queryable,
   workItemId: string,
   phase: DeliveryWorkflowDefinition["phases"][number],
+  binding: {source: string; template_code: string},
 ) {
   const rows = (
     await client.query(
@@ -305,7 +316,7 @@ async function allStepsComplete(
     rows.length !== phase.tasks.length ||
     phase.tasks.some(
       (task) =>
-        rows.find((row) => row.task_id === task.id)?.status !== "complete",
+        !(task.optional && binding.source === "bimlog" && binding.template_code.startsWith("BIMTECH-")) && rows.find((row) => row.task_id === task.id)?.status !== "complete",
     )
   )
     throw new FinancialControlError(
@@ -468,7 +479,7 @@ async function governanceDecision(client: Queryable, context: Awaited<ReturnType
       if (!context.phase.approvalRequired) throw new FinancialControlError(409,"DELIVERY_WORKFLOW_APPROVAL_NOT_REQUIRED","No approval required.");
       await requireRole(client,context.workItemId,"approve",actorUserId);
     }
-    await allStepsComplete(client,context.workItemId,context.phase);
+    await allStepsComplete(client,context.workItemId,context.phase, context.binding);
     await independentPhaseReviewer(client,context.workItemId,context.phase.id,actorUserId);
     await requiredEvidence(client,context.workItemId,context.phase);
     const checks = await phaseChecks(client,context.workItemId,context.phase.id);
@@ -496,7 +507,9 @@ async function readWorkItemDeliveryWorkflow(input: {
   const access = await jobOperationScope(input.actorUserId, projectId, client);
   const binding = (
     await client.query(
-      `SELECT b.* FROM company_delivery_workflow_work_items b JOIN job_activation_work_items w ON w.id=b.work_item_id
+      `SELECT b.*, j.activation_summary->'packageLocations'->w.stable_scope_item_id->>'workflowName' AS imported_name
+      FROM company_delivery_workflow_work_items b JOIN job_activation_work_items w ON w.id=b.work_item_id
+      LEFT JOIN job_intakes j ON j.id=w.intake_id AND j.project_id=b.project_id AND j.company_id=b.company_id
     WHERE b.work_item_id=$1 AND b.project_id=$2 AND b.company_id=$3 AND w.project_id=$2`,
       [workItemId, projectId, access.companyId],
     )
@@ -543,11 +556,12 @@ async function readWorkItemDeliveryWorkflow(input: {
     workItemId,
     projectId,
     templateCode: binding.template_code,
+    ...(binding.imported_name ? {templateName:binding.imported_name} : {}),
     templateVersion: Number(binding.template_version),
     versionId:
       binding.version_id ??
       (binding.source === "bimlog"
-        ? `bimlog:${binding.template_code}:1`
+        ? (binding.imported_name ? "bimtech:"+binding.template_code.slice(8) : `bimlog:${binding.template_code}:1`)
         : null),
     source: binding.source,
     deliverableType: binding.deliverable_type,
@@ -859,7 +873,7 @@ export function approveWorkItemDeliveryPhase(input: {
       requireWorkflowPolicyRole(validateWorkflowGovernancePolicy(context.binding.policy_definition), actorRoles,
         progress.next.role, "approve");
     } else await requireRole(client, context.workItemId, input.kind === "qc" ? "review" : "approve", input.actorUserId);
-    await allStepsComplete(client, context.workItemId, phase);
+    await allStepsComplete(client, context.workItemId, phase, context.binding);
     await independentPhaseReviewer(client,context.workItemId,phase.id,input.actorUserId);
     await requiredEvidence(client, context.workItemId, phase);
     const before = await phaseChecks(client, context.workItemId, phase.id);
@@ -924,7 +938,7 @@ export function advanceWorkItemDeliveryPhase(input: {
         "This workflow is already complete.",
       );
     await requireRole(client, context.workItemId, "approve", input.actorUserId);
-    await allStepsComplete(client, context.workItemId, context.phase);
+    await allStepsComplete(client, context.workItemId, context.phase, context.binding);
     const index = Number(context.binding.phase_index) - 1;
     const transition = context.definition.transitions[index];
     await requiredEvidence(

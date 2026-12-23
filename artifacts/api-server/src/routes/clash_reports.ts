@@ -4158,7 +4158,7 @@ router.post("/projects/:projectId/clash-reports/lens-viewpoints/report",
       console.error("[lens-pdf] FAILED:", err);
       if (!res.headersSent) res.status(500).json({ error: "lens_pdf_failed", message: err instanceof Error ? err.message : String(err) });
     } finally {
-      if (temporaryPdfPath) await rm(temporaryPdfPath, { force: true }).catch(() => undefined);
+      if (temporaryPdfPath) await rm(temporaryPdfPath, { force: true }).catch(() => console.warn("[lens-pdf] Temporary file cleanup failed"));
     }
   }
 );

@@ -8,6 +8,7 @@ type Translate = (en: string, es: string) => string;
 type Runtime = {
   workItemId: string;
   templateCode: string;
+  templateName?: string;
   templateVersion: number;
   source: string;
   selection: string;
@@ -35,7 +36,7 @@ type Runtime = {
     phases: Array<{
       id: string;
       name: string;
-      tasks: Array<{ id: string; name: string; requiredDocuments: string[] }>;
+      tasks: Array<{ id: string; name: string; optional?: boolean; requiredDocuments: string[] }>;
       completionRule: string;
       qcRequired: boolean;
       approvalRequired: boolean;
@@ -193,10 +194,10 @@ function ScopedWorkflowPanel({ projectId, workItemId, members, files, api, tt }:
             <>
               <div>
                 <strong>
-                  {runtime.templateCode} · v{runtime.templateVersion}
+                  {runtime.templateName ?? runtime.templateCode} · v{runtime.templateVersion}
                 </strong>{" "}
                 ·{" "}
-                {runtime.source === "bimlog"
+                {runtime.source === "bimlog" && runtime.templateCode.startsWith("BIMTECH-") ? "BIMTECH" : runtime.source === "bimlog"
                   ? "BIMLog"
                   : tt("Company", "Empresa")}{" "}
                 · {runtime.status === "complete" ? tt("Complete", "Completado") : tt("Active", "Activo")} ·{" "}
@@ -284,7 +285,7 @@ function ScopedWorkflowPanel({ projectId, workItemId, members, files, api, tt }:
                         }}
                       >
                         <strong>
-                          {task.name} · {step?.status === "complete" ? tt("Complete", "Completado") : tt("Pending", "Pendiente")}
+                          {task.name}{task.optional ? tt(" (optional)", " (opcional)") : ""} · {step?.status === "complete" ? tt("Complete", "Completado") : tt("Pending", "Pendiente")}
                         </strong>
                         <div
                           style={{ display: "flex", gap: 8, flexWrap: "wrap" }}

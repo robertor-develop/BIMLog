@@ -140,7 +140,15 @@ export async function approveResolvedEdtActivation(input: {
         WHERE intake_id=$1 AND project_id=$2 AND status<>'cancelled' ORDER BY id FOR UPDATE`,
       [request.intake_id, input.projectId])).rows;
     validateEdtPlanCoverage(saved.map(item => item.id), candidate.plan.workItems);
-    validateEdtPlanSourceBindings(saved, candidate.plan.workItems);
+    if (candidate.coreScope) {
+      const scoped = new Map(candidate.plan.workItems.map(item=>[item.id,item]));
+      for (const row of saved) {
+        const planned = scoped.get(row.id);
+        if (row.contractId !== null || !row.stableScopeItemId || candidate.coreScope.get(row.id)!==row.stableScopeItemId ||
+            !planned?.contractSourceIdentity.startsWith("intake-contract:"+request.intake_id+":"))
+          throw new EdtEngineConflict("EDT_PLAN_SOURCE_MISMATCH","Core scope changed after planning.");
+      }
+    } else validateEdtPlanSourceBindings(saved, candidate.plan.workItems);
     if (saved.some(item => item.edtNodeId || item.displayCode))
       throw new EdtEngineConflict("EDT_ALREADY_ACTIVATED", "A saved Work Item already has an EDT identity.");
     const existingNodes = (await client.query<{ id: string }>(

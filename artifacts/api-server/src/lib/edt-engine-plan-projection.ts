@@ -90,6 +90,13 @@ export function projectActivatedEdtPlan(source: ActivatedEdtSource): ProjectedEd
       nodes.push(deliverable);deliverableNodes.set(deliverableKey,deliverable);
     }
     const packages=list(scope.workPackages);
+    // An approved package location is a classification, never another billable task.
+    const imported = record(record(source.intake.activationSummary.packageLocations ?? {})[saved.stableScopeItemId] ?? {});
+    if (!packages.length && saved.stableScopeItemId === "BIMTECH-" + imported.sourceId && imported.nodeId) {
+      packages.push({id:imported.nodeId, dimensionType:imported.locationKind==="FLOOR"?"floor":"zone",
+        dimensionValue:imported.label, classification:{disciplineId:"BIMTECH-"+imported.tradeId,
+          disciplineCode:imported.tradeCode,disciplineName:imported.tradeName}});
+    }
     if(packages.length!==1)throw new EdtEngineConflict("EDT_LOCATION_AMBIGUOUS","A Work Item requires exactly one governed floor or area Work Package.");
     const workPackage=packages[0];
     const dimensionType=required(workPackage.dimensionType,"location dimension type");

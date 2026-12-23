@@ -1053,6 +1053,8 @@ export async function removeJobIntakeDocument(input: {
   }
 }
 
+import { packageExecution, type PackageExecution } from "./bimtech-execution";
+
 async function createCoreActivationWithClient(
   input: {
     actorUserId: number;
@@ -1070,6 +1072,7 @@ async function createCoreActivationWithClient(
   const workItemByScope = new Map<string, { id: string; taskId: string | null }>();
   const packageTaskById = new Map<string, string>();
   // Only an applied package bound to this exact draft can establish a work-item budget.
+  const execution = new Map<string, PackageExecution>();
   const importedBudgets = new Map<string, JobIntakeData["scopeItems"][number]>();
   const savedItems = new Map(input.data.scopeItems.map(item => [item.id, item]));
   if (input.data.scopeItems.some(item => item.id.startsWith("BIMTECH-"))) {
@@ -1077,7 +1080,11 @@ async function createCoreActivationWithClient(
       `SELECT package_json FROM bimtech_setup_package_imports
        WHERE company_id=$1 AND project_id=$2 AND target_intake_id=$3 AND status='applied'
        ORDER BY applied_at DESC, id DESC`, [input.companyId, input.projectId, input.intakeId]);
+    const expectedExecution = new Set<string>();
     for (const { package_json: pkg } of applied.rows) {
+      for (const node of pkg.modules.executionPlan?.nodes ?? []) {
+        if (node.node_kind === "DELIVERY_TASK") expectedExecution.add("BIMTECH-"+node.work_item_id);
+      }
       const baseline = pkg.modules.financialBaseline;
       const nodes = pkg.modules.executionPlan?.nodes;
       if (!Array.isArray(nodes) || !baseline?.version?.approved_at ||
@@ -1094,8 +1101,15 @@ async function createCoreActivationWithClient(
             source.deliverableType !== saved.deliverableType ||
             source.plannedHours !== saved.plannedHours ||
             source.billingHourlyRate !== saved.billingHourlyRate) continue;
+        const binding = packageExecution(pkg, source.id);
+        if (binding) execution.set(source.id, binding);
         importedBudgets.set(source.id, source);
       }
+    }
+    for (const id of savedItems.keys()) {
+      if (expectedExecution.has(id) && !execution.has(id))
+        throw new FinancialControlError(409,"BIMTECH_EXECUTION_SOURCE_CHANGED",
+          "Review the applied BIMTECH revision before activation. A saved work item no longer matches its approved workflow and budget.");
     }
   }
   for (const item of input.data.scopeItems) {
@@ -1144,6 +1158,7 @@ async function createCoreActivationWithClient(
       client, companyId: input.companyId, projectId: input.projectId, workItemId: actualWorkItemId,
       actorUserId: input.actorUserId, deliverableType: item.deliverableType,
       selectedVersionId: item.deliveryWorkflowVersionId,
+      packagePlan: execution.get(item.id),
       executeUserId: input.data.team.assignments.find((assignment: JobIntakeData["team"]["assignments"][number]) => assignment.scopeItemId === item.id && assignment.userId)?.userId ?? null,
       leaderUserId: input.data.team.projectLeaderUserId,
     });
@@ -1157,7 +1172,7 @@ async function createCoreActivationWithClient(
     // source budget on one scope task. The runtime workflow and its gates remain bound.
     const source = importedBudgets.get(item.id);
     const scopeBudget = !economic && workflowPhases.length > 1 &&
-      workflowBinding.versionId === `bimlog:${item.deliverableType}:1` &&
+      (execution.has(item.id) || workflowBinding.versionId === `bimlog:${item.deliverableType}:1`) &&
       !item.workPackages.length && source && source.name === item.name &&
       source.deliverableType === item.deliverableType && source.plannedHours === item.plannedHours &&
       source.billingHourlyRate && source.billingHourlyRate === item.billingHourlyRate;
@@ -1325,6 +1340,7 @@ async function createCoreActivationWithClient(
     tasksCreated,
     assignmentsCreated,
     workItemByScope,
+    packageLocations: Object.fromEntries([...execution].map(([id, value]) => [id,value.snapshot])),
   };
 }
 
@@ -1606,6 +1622,7 @@ export async function activateJobIntake(input: {
     }) : null;
     if (commercialBaseline) await persistActivatedCommercialBaselineWithClient(client, commercialBaseline, input.actorUserId);
     const activationSummary = {
+      ...(Object.keys(core.packageLocations).length ? {packageLocations: core.packageLocations} : {}),
       activationMode,
       configurationSnapshot: {
         deliveryMethod: data.delivery.workflowTemplate,

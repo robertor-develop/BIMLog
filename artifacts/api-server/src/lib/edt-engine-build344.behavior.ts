@@ -22,6 +22,13 @@ const source: ActivatedEdtSource = {
     templateVersion: 1, fingerprint: workflow.fingerprint }],
 };
 const candidate = deriveEdtActivationCandidate(source);
+assert.throws(()=>deriveEdtActivationCandidate({...source,canonicalContracts:[]}),{code:"EDT_ACTIVATION_SOURCE_INCOMPLETE"});
+const coreSource = {...source,canonicalContracts:[],workItems:source.workItems.map(w=>({...w,contractId:null,contractVersionId:null})),
+  intake:{...source.intake,activationSummary:{...source.intake.activationSummary,activationMode:"core"}}};
+const coreCandidate=deriveEdtActivationCandidate(coreSource);
+assert.match(coreCandidate.pricingVersionId,/^activated-core:/);
+assert.throws(()=>deriveEdtActivationCandidate({...coreSource,workItems:source.workItems}),{code:"EDT_CONTRACT_SOURCE_MISMATCH"});
+assert.notEqual(coreCandidate.requestFingerprint,deriveEdtActivationCandidate({...coreSource,intake:{...coreSource.intake,revision:5}}).requestFingerprint);
 const requestActor = { grants: ["JOB_ACTIVATION_REQUEST"] as const, actorUserId: 3,
   actorCompanyId: 7, actorProjectIds: [11], eligibleRole: "PROJECT_LEADER" };
 const approveActor = { grants: ["JOB_ACTIVATION_APPROVE"] as const, actorUserId: 8,
