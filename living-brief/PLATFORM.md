@@ -272,6 +272,8 @@ It changes only when the code structure or curated architectural facts change.
 - artifacts/api-server/src/middlewares/auth.ts
 - artifacts/api-server/src/middlewares/config-validator.ts
 - artifacts/api-server/src/middlewares/multipart.ts
+- artifacts/api-server/src/middlewares/profile-body.behavior.ts
+- artifacts/api-server/src/middlewares/profile-body.ts
 - artifacts/api-server/src/middlewares/request-diagnostics.ts
 - artifacts/api-server/src/middlewares/team-resource-planning-rate-limit.ts
 
