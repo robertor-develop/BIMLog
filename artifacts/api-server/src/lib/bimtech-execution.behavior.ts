@@ -34,3 +34,32 @@ for(const alter of [
   assert.throws(()=>packageExecution(copy,"BIMTECH-w"),{code:"BIMTECH_EXECUTION_BINDING_INVALID"});
 }
 console.log("PASS package identity, source version, optional step, tenant, draft, edge and duplicate checks");
+
+// An optional decision is not a stage gate. Explicit evidence still applies.
+for (const type of ["REVIEW","APPROVAL"]) {
+  for (const required of [false,true]) {
+    const copy=structuredClone(pkg);
+    const v=copy.modules.controlReference.deliveryWorkflowDefinitions.versions[0];
+    v.tasks[0].task_type=type;
+    v.tasks[0].requirement=required?"REQUIRED":"OPTIONAL";
+    const next={...v.stages[0],id:"end",code:"END",sequence:2};
+    v.stages.push(next);
+    v.tasks.push({...v.tasks[0],id:"finish",code:"FINISH",task_type:"WORK",requirement:"REQUIRED",delivery_stage_definition_id:"end"});
+    const plan=copy.modules.executionPlan;
+    plan.nodes.push({...plan.nodes[1],id:"second",delivery_stage_definition_id:"end"},
+      {...plan.nodes[2],id:"last",parent_node_id:"second",delivery_task_definition_id:"finish"});
+    plan.relations.push({parent_node_id:"root",child_node_id:"second"},{parent_node_id:"second",child_node_id:"last"});
+    const transition={...shared,id:"link",delivery_workflow_version_id:"v",from_stage_id:"stage",to_stage_id:"end"};
+    const gate={...shared,id:"gate",delivery_workflow_version_id:"v",delivery_stage_transition_id:"link",gate_condition_code:"EXTERNAL_DRAWING_APPROVED"};
+    const withGate={...v,transitions:[transition],transitionGateRequirements:[gate]};
+    const input={...copy,modules:{...copy.modules,controlReference:{...copy.modules.controlReference,deliveryWorkflowDefinitions:{versions:[withGate]}}}};
+    const result=packageExecution(input,"BIMTECH-w")!.compile(BIMLOG_DELIVERY_WORKFLOWS[0].definition).definition;
+    assert.equal(result.phases[0].qcRequired,required && type==="REVIEW");
+    assert.equal(result.phases[0].approvalRequired,required && type==="APPROVAL");
+    assert.equal(result.transitions[0].gate,!required?"tasks_complete":type==="REVIEW"?"qc_approved":"approval_granted");
+    assert.deepEqual(result.transitions[0].requiredDocuments,["EXTERNAL_DRAWING_APPROVED"]);
+    gate.delivery_stage_transition_id="unknown";
+    assert.throws(()=>packageExecution(input,"BIMTECH-w"),{code:"BIMTECH_EXECUTION_BINDING_INVALID"});
+  }
+}
+console.log("PASS optional and required review and approval, approved transition evidence and orphan gate rejection");

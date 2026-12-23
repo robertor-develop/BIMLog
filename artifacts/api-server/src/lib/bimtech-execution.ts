@@ -53,8 +53,8 @@ export function packageExecution(pkg: any, scopeId: string) {
     const node = match(stages,"delivery_stage_definition_id", stage.id, roots[0].id);
     const steps = version.tasks.filter((t: any) => t.delivery_stage_definition_id === stage.id).sort(ordered);
     return { id:stage.id, code:stage.code, name:stage.name, order:index+1,
-      completionRule:"all_tasks_complete", qcRequired:steps.some((t:any)=>t.task_type==="REVIEW"),
-      approvalRequired:steps.some((t:any)=>t.task_type==="APPROVAL"),
+      completionRule:"all_tasks_complete", qcRequired:steps.some((t:any)=>t.requirement==="REQUIRED" && t.task_type==="REVIEW"),
+      approvalRequired:steps.some((t:any)=>t.requirement==="REQUIRED" && t.task_type==="APPROVAL"),
       tasks:steps.map((t:any,j:number) => {
         match(tasks,"delivery_task_definition_id",t.id,node.id);
         check(t.requirement==="OPTIONAL" || t.requirement==="REQUIRED");
