@@ -284,6 +284,7 @@ It changes only when the code structure or curated architectural facts change.
 - artifacts/api-server/src/lib/access-route-authority.behavior.ts
 - artifacts/api-server/src/lib/accountability-outbox.behavior.ts
 - artifacts/api-server/src/lib/accountability-outbox.ts
+- artifacts/api-server/src/lib/activity-visibility.ts
 - artifacts/api-server/src/lib/agent-lane-contract.ts
 - artifacts/api-server/src/lib/ai-assistance-governance.behavior.ts
 - artifacts/api-server/src/lib/ai-assistance-governance.ts
