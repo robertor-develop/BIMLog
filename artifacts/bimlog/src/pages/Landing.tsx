@@ -184,7 +184,7 @@ export function Landing() {
       </section>
 
       {/* User Guide — How It Works */}
-      <section className="max-w-7xl mx-auto px-6 lg:px-8 py-24">
+      <section id="how-it-works" className="max-w-7xl mx-auto px-6 lg:px-8 py-24">
         <div className="text-center mb-16">
           <div className="inline-flex items-center gap-2 bg-primary/8 border border-primary/20 text-blue-700 text-sm font-medium rounded-full px-4 py-1.5 mb-6">
             <span className="w-2 h-2 rounded-full bg-primary" />

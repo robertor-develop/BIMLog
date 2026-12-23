@@ -83,6 +83,7 @@ import { ensureDeliveryWorkflowRuntimeSchema } from "./lib/delivery-workflow-tem
 import { ensureCoordinationKnowledgeSchema } from "./lib/coordination-knowledge-migration";
 import { ensureEdtEngineSchema } from "./lib/edt-engine-migration";
 import { requestDiagnostics } from "./middlewares/request-diagnostics";
+import { authMiddleware, requirePermission } from "./middlewares/auth";
 import { governedCorsOptions, resolveSessionSecret, securityHeaders } from "./lib/runtime-security";
 import { startOnboardingMigration } from "./lib/onboarding-migration";
 import { startCommercialSubscriptionMigration } from "./lib/commercial-subscription-migration";
@@ -210,11 +211,16 @@ const jsonTypeMatcher = (req: Request): boolean => {
 // _body=true so express.json/urlencoded skip them. The route then parses the raw
 // bytes with a string-aware repair.
 const RAW_BODY_BYPASS_RE = /\/clash-reports\/(plugin-sync|lens-sync)$/;
-const RAW_BODY_BYPASS_MAX_BYTES = 500 * 1024 * 1024; // mirror express.json's 500mb cap
+// Native clients can upload large, non-standard JSON. Authenticate before reading it.
+app.post("/api/v1/projects/:projectId/clash-reports/:sync", (req, res, next) => {
+  if (!RAW_BODY_BYPASS_RE.test(req.path)) return next("route");
+  return authMiddleware(req, res, next);
+}, requirePermission("admin", "write"), (_req, _res, next) => next());
+const RAW_BODY_BYPASS_MAX_BYTES = 500 * 1024 * 1024;
 const TELEGRAM_WEBHOOK_RE = /^\/api\/v1\/webhooks\/telegram\//;
 const STRIPE_COMMERCIAL_WEBHOOK_RE = /^\/api\/v1\/commercial\/providers\/stripe\/webhook$/;
 app.use((req: Request, res: Response, next: NextFunction) => {
-  if (req.method !== "POST" || !RAW_BODY_BYPASS_RE.test(req.path))
+  if (req.method !== "POST" || !/^\/api\/v1\/projects\/\d+\/clash-reports\/(plugin-sync|lens-sync)$/.test(req.path))
     return next();
   const chunks: Buffer[] = [];
   let total = 0;
@@ -281,20 +287,18 @@ app.use(
     verify: captureRawBody,
   }),
 );
-app.use(
-  express.json({
-    limit: "500mb",
-    type: jsonTypeMatcher,
-    verify: captureRawBody,
-  }),
-);
-app.use(
-  express.urlencoded({
-    extended: true,
-    limit: "500mb",
-    verify: captureRawBody,
-  }),
-);
+// Keep the large parser behind authentication on known media routes only.
+const largeProjectJson = express.json({ limit: "500mb", type: jsonTypeMatcher, verify: captureRawBody });
+const packageJson = express.json({ limit: "6mb", type: jsonTypeMatcher, verify: captureRawBody });
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (!["POST", "PATCH", "PUT"].includes(req.method) || !jsonTypeMatcher(req)) return next();
+  const match = /^\/api\/v1\/projects\/\d+\/(bimtech-setup-packages|clash-reports|files|intake|submittals|rfis|transmittals|change-orders)(?:\/|$)/.exec(req.path);
+  if (!match || RAW_BODY_BYPASS_RE.test(req.path)) return next();
+  const parser = match[1] === "bimtech-setup-packages" ? packageJson : largeProjectJson;
+  return authMiddleware(req, res, () => parser(req, res, next));
+});
+app.use(express.json({ limit: "1mb", type: jsonTypeMatcher, verify: captureRawBody }));
+app.use(express.urlencoded({ extended: true, limit: "1mb", verify: captureRawBody }));
 
 app.use(
   session({

@@ -1,3 +1,4 @@
+import { lockRegister, nextOfficialNumber } from "../lib/official-number";
 import { Router, type IRouter } from "express";
 import { db, pool } from "@workspace/db";
 import { rfisTable, usersTable, companiesTable, activityLogTable, projectsTable, projectCompanyBindingVersionsTable, namingConventionsTable, namingFieldsTable, filesTable, rfiViewEventsTable, rfiResponsesTable, projectMembersTable, linkedItemsTable, agentInsightsTable, rfiBallInCourtHistoryTable, lensViewpointsTable, userConnectionsTable, emailLogTable, configOptionsTable, rfiReportSettingsTable } from "@workspace/db/schema";
@@ -883,15 +884,15 @@ async function createRfiForProject(
   projectId: number,
   input: CreateRfiInput,
   user: { userId: number; fullName: string; companyName: string },
-  dbx: Pick<typeof db, "insert"> = db,
+  dbx: Parameters<typeof nextOfficialNumber>[0],
 ): Promise<CreateRfiResult> {
   if (input.priority && !(await validateConfigValue("rfi_priority", input.priority))) {
     return { ok: false, status: 422, payload: { error: `Invalid priority value: ${input.priority}` } };
   }
 
-  const [rfiCount] = await db.select({ count: count() }).from(rfisTable).where(eq(rfisTable.projectId, projectId));
-  const proposedNumber = input.number || `RFI-${String((rfiCount.count as number) + 1).padStart(4, "0")}`;
-  const { isDuplicate, suggestedNumber } = await getNextAvailableNumber(projectId, "rfi", proposedNumber);
+  const generated = await nextOfficialNumber(dbx, projectId, "RFI");
+  const proposedNumber = input.number || generated;
+  const { isDuplicate, suggestedNumber } = input.number ? await getNextAvailableNumber(projectId, "rfi", proposedNumber) : { isDuplicate: false, suggestedNumber: generated };
   if (isDuplicate && !input.forceNumber) {
     return {
       ok: false,
@@ -3820,7 +3821,11 @@ ${chunk}`
         }
       }
 
-      const existingRfisForDrf = await db.select({ number: rfisTable.number })
+      let imported = 0;
+      const renamedItems: { original: string; renamed: string }[] = [];
+      await db.transaction(async tx => {
+        await lockRegister(tx, projectId, "RFI");
+      const existingRfisForDrf = await tx.select({ number: rfisTable.number })
         .from(rfisTable).where(eq(rfisTable.projectId, projectId));
       const usedNumbers = new Set(existingRfisForDrf.map(r => r.number));
 
@@ -3831,9 +3836,7 @@ ${chunk}`
         return `${num}-DRF-${String(i).padStart(3,"0")}`;
       };
 
-      let imported = 0;
-      const renamedItems: { original: string; renamed: string }[] = [];
-      await db.transaction(async tx => {
+
         for (const r of records) {
           if (!r.subject && !r.number) continue;
           const proposed = r.number || `RFI-${String(imported + 1).padStart(3, "0")}`;

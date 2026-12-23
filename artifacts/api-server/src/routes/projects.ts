@@ -179,15 +179,6 @@ router.post("/projects", authMiddleware, async (req, res) => {
     const body = CreateProjectBody.parse(req.body);
     const userId = req.user!.userId;
 
-    const existing = await db.select({ id: projectsTable.id, name: projectsTable.name })
-      .from(projectsTable)
-      .where(and(eq(projectsTable.code, body.code), ne(projectsTable.status, "archived")))
-      .limit(1);
-    if (existing.length > 0) {
-      res.status(409).json({ error: `An active project with code "${body.code}" already exists (ID ${existing[0].id}: "${existing[0].name}"). Archive it first or use a different code.` });
-      return;
-    }
-
     const defaultStatus = await getDefaultValue("project_status");
     const adminRoles = await getRolesByPermission("admin");
     if (adminRoles.length === 0) {
@@ -197,6 +188,12 @@ router.post("/projects", authMiddleware, async (req, res) => {
     const project = await db.transaction(async (tx) => {
       const [freshActor] = await tx.select({ companyId: usersTable.companyId }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
       if (!freshActor) throw new Error("Current database company could not be verified.");
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(${freshActor.companyId}::integer, hashtext(${body.code}))`);
+      const [conflict] = await tx.select({ id: projectsTable.id }).from(projectsTable)
+        .where(and(eq(projectsTable.code, body.code), ne(projectsTable.status, "archived"),
+          sql`COALESCE((SELECT company_id FROM project_company_binding_versions WHERE project_id=${projectsTable.id} ORDER BY version DESC LIMIT 1),
+            (SELECT company_id FROM users WHERE id=${projectsTable.createdById})) = ${freshActor.companyId}`)).limit(1);
+      if (conflict) return null;
       const [created] = await tx.insert(projectsTable).values({
           name: body.name, description: body.description || null, code: body.code, status: defaultStatus, createdById: userId,
         }).returning();
@@ -211,6 +208,10 @@ router.post("/projects", authMiddleware, async (req, res) => {
       return created;
     });
 
+    if (!project) {
+      res.status(409).json({ code: "PROJECT_CODE_IN_USE", error: "This project code is in use in your company." });
+      return;
+    }
     res.status(201).json({
       ...project,
       createdAt: project.createdAt.toISOString(),

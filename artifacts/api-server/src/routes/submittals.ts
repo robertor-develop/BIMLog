@@ -1,3 +1,5 @@
+import { getRolesByPermission } from "../middlewares/config-validator";
+import { lockRegister, nextOfficialNumber } from "../lib/official-number";
 import { calendarDate, formatCalendarDate } from "@workspace/api-zod";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { db } from "@workspace/db";
@@ -8,7 +10,7 @@ import {
   linkedItemsTable, agentInsightsTable, filesTable,
 } from "@workspace/db/schema";
 import { sendEmail, makeSubmittalAssignedEmail, makeProcurementAlertEmail, makeRapidApprovalEmail, getUserLang, notifEnabled } from "../lib/email";
-import { eq, and, count, isNull, or } from "drizzle-orm";
+import { eq, and, count, isNull, or, inArray } from "drizzle-orm";
 import { ListSubmittalsParams, UpdateSubmittalParams, canonicalSpreadsheetInput, canonicalSpreadsheetJsonOptions, canonicalSpreadsheetWriteOptions, spreadsheetDateOnlyToUtcDate } from "@workspace/api-zod";
 import { authMiddleware, requireProjectMember, requirePermission } from "../middlewares/auth";
 import { getDefaultValue } from "../middlewares/config-validator";
@@ -422,70 +424,70 @@ router.post("/projects/:projectId/submittals", authMiddleware, requirePermission
       return;
     }
 
-    const [submittalCount] = await db.select({ count: count() }).from(submittalsTable)
-      .where(eq(submittalsTable.projectId, projectId));
-    const number = `SUB-${String((submittalCount.count as number) + 1).padStart(4, "0")}`;
-
     const user = await db.select().from(usersTable).where(eq(usersTable.id, req.user!.userId)).limit(1);
     const company = user[0]?.companyId
       ? await db.select().from(companiesTable).where(eq(companiesTable.id, user[0].companyId)).limit(1)
       : [];
 
-    const [submittal] = await db.insert(submittalsTable).values({
-      projectId,
-      number,
-      title: body.title as string,
-      description: (body.description as string) || null,
-      status: "pending",
-      submittalType: (body.submittalType as string) || "shop_drawing",
-      submittalCategory: (body.submittalCategory as string) || null,
-      specSection: (body.specSection as string) || null,
-      drawingNumber: (body.drawingNumber as string) || null,
-      drawingTitle: (body.drawingTitle as string) || null,
-      trade: (body.trade as string) || null,
-      floor: (body.floor as string) || null,
-      responsibleCompany: (body.responsibleCompany as string) || null,
-      submittedById: req.user!.userId,
+    const submittal = await db.transaction(async writer => {
+      const number = await nextOfficialNumber(writer, projectId, "SUB");
+      const [submittal] = await writer.insert(submittalsTable).values({
+        projectId,
+        number,
+        title: body.title as string,
+        description: (body.description as string) || null,
+        status: "pending",
+        submittalType: (body.submittalType as string) || "shop_drawing",
+        submittalCategory: (body.submittalCategory as string) || null,
+        specSection: (body.specSection as string) || null,
+        drawingNumber: (body.drawingNumber as string) || null,
+        drawingTitle: (body.drawingTitle as string) || null,
+        trade: (body.trade as string) || null,
+        floor: (body.floor as string) || null,
+        responsibleCompany: (body.responsibleCompany as string) || null,
+        submittedById: req.user!.userId,
 
-      submittedByCompany: (body.submittedByCompany as string) || company[0]?.name || req.user!.companyName || null,
-      submittedByPerson: (body.submittedByPerson as string) || req.user!.fullName || null,
-      submittedByEmail: (body.submittedByEmail as string) || user[0]?.email || null,
-      submittedByPhone: (body.submittedByPhone as string) || null,
-      submittedByAddress: (body.submittedByAddress as string) || null,
+        submittedByCompany: (body.submittedByCompany as string) || company[0]?.name || req.user!.companyName || null,
+        submittedByPerson: (body.submittedByPerson as string) || req.user!.fullName || null,
+        submittedByEmail: (body.submittedByEmail as string) || user[0]?.email || null,
+        submittedByPhone: (body.submittedByPhone as string) || null,
+        submittedByAddress: (body.submittedByAddress as string) || null,
 
-      submittedToCompany: (body.submittedToCompany as string) || null,
-      submittedToPerson: (body.submittedToPerson as string) || null,
-      submittedToEmail: (body.submittedToEmail as string) || null,
-      submittedToExternal: (body.submittedToExternal as boolean) || false,
+        submittedToCompany: (body.submittedToCompany as string) || null,
+        submittedToPerson: (body.submittedToPerson as string) || null,
+        submittedToEmail: (body.submittedToEmail as string) || null,
+        submittedToExternal: (body.submittedToExternal as boolean) || false,
 
-      manufacturer: (body.manufacturer as string) || null,
-      modelNumber: (body.modelNumber as string) || null,
-      dateSubmitted: body.dateSubmitted ? new Date(body.dateSubmitted as string) : new Date(),
-      dateRequired: body.dateRequired ? new Date(body.dateRequired as string) : null,
-      dueDate: body.dueDate ? new Date(body.dueDate as string) : null,
+        manufacturer: (body.manufacturer as string) || null,
+        modelNumber: (body.modelNumber as string) || null,
+        dateSubmitted: body.dateSubmitted ? new Date(body.dateSubmitted as string) : new Date(),
+        dateRequired: body.dateRequired ? new Date(body.dateRequired as string) : null,
+        dueDate: body.dueDate ? new Date(body.dueDate as string) : null,
 
-      procurementStatus: (body.procurementStatus as string) || "not_ordered",
-      ballInCourt: (body.ballInCourt as string) || (body.submittedToCompany as string) || null,
+        procurementStatus: (body.procurementStatus as string) || "not_ordered",
+        ballInCourt: (body.ballInCourt as string) || (body.submittedToCompany as string) || null,
 
-      linkedRfiId: (body.linkedRfiId as number) || null,
-      parentSubmittalId: (body.parentSubmittalId as number) || null,
-      revisionNumber: (body.revisionNumber as number) || 0,
+        linkedRfiId: (body.linkedRfiId as number) || null,
+        parentSubmittalId: (body.parentSubmittalId as number) || null,
+        revisionNumber: (body.revisionNumber as number) || 0,
 
-      distributionList: (body.distributionList as string[]) || [],
-      attachmentsJson: (body.attachmentsJson as string[]) || [],
-    }).returning();
+        distributionList: (body.distributionList as string[]) || [],
+        attachmentsJson: (body.attachmentsJson as string[]) || [],
+      }).returning();
 
-    await db.insert(activityLogTable).values({
-      projectId,
-      userId: req.user!.userId,
-      userFullName: req.user!.fullName,
-      userCompanyName: req.user!.companyName,
-      actionType: "create",
-      entityType: "submittal",
-      entityId: submittal.id,
-      details: `Created submittal ${number}: ${body.title}`,
+      await writer.insert(activityLogTable).values({
+        projectId,
+        userId: req.user!.userId,
+        userFullName: req.user!.fullName,
+        userCompanyName: req.user!.companyName,
+        actionType: "create",
+        entityType: "submittal",
+        entityId: submittal.id,
+        details: `Created submittal ${number}: ${body.title}`,
+      });
+
+      return submittal;
     });
-
     res.status(201).json({ ...subToJson(submittal), submittedByName: req.user!.fullName });
 
     // ── T4: Submittal Assigned email ────────────────────────────────────────
@@ -1006,6 +1008,19 @@ router.patch("/projects/:projectId/submittals/:submittalId", authMiddleware, req
     if (rejectStaleSubmittalMutation(res, body.expectedUpdatedAt, existing.updatedAt)) return;
 
     const updates: Record<string, unknown> = { updatedAt: new Date() };
+    if (body.status !== undefined && body.status !== existing.status) {
+      if (!["draft", "pending", "submitted", "under_review", "closed"].includes(String(body.status)) || typeof body.status !== "string") {
+        res.status(422).json({ code: "INVALID_SUBMITTAL_STATUS", error: "Use the review action for a decision." }); return;
+      }
+      if (existing.reviewDecision && body.status !== "closed") {
+        res.status(409).json({ error: "Create a revision to reopen a reviewed submittal." }); return;
+      }
+    }
+    for (const key of ["reviewDecision", "reviewedAt", "reviewerName", "rejectionReason", "complianceNotes"] as const) {
+      if (body[key] !== undefined && String(body[key] ?? "") !== String(existing[key] ?? "")) {
+        res.status(422).json({ error: "Use the review action to record a decision." }); return;
+      }
+    }
     const textFields = [
       "title", "description", "status", "specSection", "drawingNumber", "drawingTitle",
       "submittalCategory", "submittalType", "trade", "floor", "responsibleCompany",
@@ -1051,7 +1066,7 @@ router.patch("/projects/:projectId/submittals/:submittalId", authMiddleware, req
           const project = await db.select().from(projectsTable).where(eq(projectsTable.id, projectId)).limit(1);
           const projectName = project[0]?.name || "Unknown Project";
           const admins = await db.select().from(projectMembersTable)
-            .where(and(eq(projectMembersTable.projectId, projectId), eq(projectMembersTable.role, "admin")));
+            .where(and(eq(projectMembersTable.projectId, projectId), eq(projectMembersTable.status, "active"), inArray(projectMembersTable.role, await getRolesByPermission("admin"))));
           for (const admin of admins) {
             const adminUser = await db.select().from(usersTable).where(eq(usersTable.id, admin.userId)).limit(1);
             if (!adminUser[0]?.email) continue;
@@ -1142,7 +1157,13 @@ router.post("/projects/:projectId/submittals/:submittalId/respond", authMiddlewa
       rejected: "rejected",
       not_required: "rejected",
     };
-    const newStatus = statusMap[body.reviewDecision] || existing.status;
+    if (typeof body.reviewDecision !== "string" || !Object.prototype.hasOwnProperty.call(statusMap, body.reviewDecision)) {
+      res.status(422).json({ error: "Unknown review decision." }); return;
+    }
+    if (existing.submittedById === req.user!.userId) {
+      res.status(403).json({ code: "INDEPENDENT_REVIEW_REQUIRED", error: "A different reviewer is required." }); return;
+    }
+    const newStatus = statusMap[body.reviewDecision];
 
     // ── Rapid approval detection ──────────────────────────────────────────────
     let rapidApprovalFlag = existing.rapidApprovalFlag ?? false;
@@ -1201,7 +1222,7 @@ router.post("/projects/:projectId/submittals/:submittalId/respond", authMiddlewa
           const project = await db.select().from(projectsTable).where(eq(projectsTable.id, projectId)).limit(1);
           const projectName = project[0]?.name || "Unknown Project";
           const admins = await db.select().from(projectMembersTable)
-            .where(and(eq(projectMembersTable.projectId, projectId), eq(projectMembersTable.role, "admin")));
+            .where(and(eq(projectMembersTable.projectId, projectId), eq(projectMembersTable.status, "active"), inArray(projectMembersTable.role, await getRolesByPermission("admin"))));
           for (const admin of admins) {
             const adminUser = await db.select().from(usersTable).where(eq(usersTable.id, admin.userId)).limit(1);
             if (!adminUser[0]?.email) continue;
@@ -2161,48 +2182,53 @@ ${chunk}`
         }
       }
 
-      const existingSub = await db.select({ number: submittalsTable.number })
-        .from(submittalsTable).where(eq(submittalsTable.projectId, projectId));
-      const usedSubNums = new Set(existingSub.map(r => r.number));
-      const getDrfSub = (num: string): string => {
-        if (!usedSubNums.has(num)) return num;
-        let i = 1;
-        while (usedSubNums.has(`${num}-DRF-${String(i).padStart(3,"0")}`)) i++;
-        return `${num}-DRF-${String(i).padStart(3,"0")}`;
-      };
-      let imported = 0;
-      const renamedSub: { original: string; renamed: string }[] = [];
-      for (const r of records) {
-        if (!r.title && !r.number) continue;
-        const proposed = r.number || `SUB-${String(imported + 1).padStart(3, "0")}`;
-        const finalNum = getDrfSub(proposed);
-        if (finalNum !== proposed) renamedSub.push({ original: proposed, renamed: finalNum });
-        usedSubNums.add(finalNum);
-        await db.insert(submittalsTable).values({
-          projectId,
-          number: finalNum,
-          title: r.title || "Imported Submittal",
-          description: r.description || null,
-          status: r.status || "pending",
-          specSection: r.specSection || null,
-          submittalType: r.submittalType || "Shop Drawing",
-          trade: r.trade || null,
-          floor: r.floor || null,
-          responsibleCompany: r.responsibleCompany || null,
-          dateRequired: r.dateRequired || null,
-          submittedByCompany: r.submittedByCompany || r.responsibleCompany || null,
-          submittedByPerson: r.submittedByPerson || null,
-          reviewDecision: r.reviewDecision && r.reviewDecision !== "pending" ? r.reviewDecision : null,
-          submittedById: req.user!.userId,
-          assignedToId: null,
+      const importFilename = req.file.originalname;
+      const { imported, renamedSub } = await db.transaction(async writer => {
+        await lockRegister(writer, projectId, "SUB");
+        const existingSub = await writer.select({ number: submittalsTable.number })
+          .from(submittalsTable).where(eq(submittalsTable.projectId, projectId));
+        const usedSubNums = new Set(existingSub.map(r => r.number));
+        const getDrfSub = (num: string): string => {
+          if (!usedSubNums.has(num)) return num;
+          let i = 1;
+          while (usedSubNums.has(`${num}-DRF-${String(i).padStart(3,"0")}`)) i++;
+          return `${num}-DRF-${String(i).padStart(3,"0")}`;
+        };
+        let imported = 0;
+        const renamedSub: { original: string; renamed: string }[] = [];
+        for (const r of records) {
+          if (!r.title && !r.number) continue;
+          const proposed = r.number || `SUB-${String(imported + 1).padStart(3, "0")}`;
+          const finalNum = getDrfSub(proposed);
+          if (finalNum !== proposed) renamedSub.push({ original: proposed, renamed: finalNum });
+          usedSubNums.add(finalNum);
+          await writer.insert(submittalsTable).values({
+            projectId,
+            number: finalNum,
+            title: r.title || "Imported Submittal",
+            description: r.description || null,
+            status: r.status || "pending",
+            specSection: r.specSection || null,
+            submittalType: r.submittalType || "Shop Drawing",
+            trade: r.trade || null,
+            floor: r.floor || null,
+            responsibleCompany: r.responsibleCompany || null,
+            dateRequired: r.dateRequired || null,
+            submittedByCompany: r.submittedByCompany || r.responsibleCompany || null,
+            submittedByPerson: r.submittedByPerson || null,
+            reviewDecision: r.reviewDecision && r.reviewDecision !== "pending" ? r.reviewDecision : null,
+            submittedById: req.user!.userId,
+            assignedToId: null,
+          });
+          imported++;
+        }
+        await writer.insert(activityLogTable).values({
+          projectId, userId: req.user!.userId,
+          userFullName: req.user!.fullName ?? "", userCompanyName: req.user!.companyName ?? "",
+          actionType: "import", entityType: "submittal", entityId: projectId,
+          details: `Imported ${imported} submittals from ${importFilename}`,
         });
-        imported++;
-      }
-      await db.insert(activityLogTable).values({
-        projectId, userId: req.user!.userId,
-        userFullName: req.user!.fullName ?? "", userCompanyName: req.user!.companyName ?? "",
-        actionType: "import", entityType: "submittal", entityId: projectId,
-        details: `Imported ${imported} submittals from ${req.file.originalname}`,
+        return { imported, renamedSub };
       });
       res.json({ imported, message: `${imported} submittals imported successfully`, renamed: renamedSub, renameCount: renamedSub.length });
     } catch (err) {

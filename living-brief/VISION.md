@@ -319,8 +319,8 @@ only and must be reconciled to that doctrine when identity changes.
 - IBQ: $450M lithium plant, Bolivia, 18 ECEC disciplines. Sample/reference project for
   complex convention and AI testing. Not a live client; used to stress-test the platform in
   a complex environment.
-- ELARA EAST: 1185 River Ave, Bronx NY. Ruben's live project. Project 26 / ELA01 has driven
-  the first real workflow. Ruben is a Founding Partner.
+- ELARA EAST: 1185 River Ave, Bronx NY. Project 26 / ELA01 is a test reference.
+  Verify the current project identity and company binding before any customer work. Ruben is a Founding Partner.
 - ELARA EAST / Ruben's active production work will continue validating submittals, RFIs,
   schedule, reports, Navisworks plugin workflows, and owner-facing deliverables.
 

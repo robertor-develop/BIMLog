@@ -39,7 +39,7 @@ type Review = {
     mappings: {sourceUserId: string; roles: string[]; targetUserId: number | null}[];
     destinationConflict: boolean;
     missingRequiredModules: string[];
-    draft: {revision: number | null; locked: boolean; added: string[]; preserved: string[]; pricedItems: number; newItems: number};
+    draft: {hourChanges?: {id:string;name:string;before:string;after:string}[]; revision: number | null; locked: boolean; added: string[]; preserved: string[]; pricedItems: number; newItems: number};
   };
   modules: Record<string, unknown>;
   filename: string;
@@ -84,6 +84,75 @@ function readField(input: unknown, path: string): unknown {
     value && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined, input);
 }
 
+const spanishColumns: Record<string,string> = {
+  "code": "Código",
+  "name": "Nombre",
+  "lifecycle_status": "Estado del ciclo",
+  "revision": "Revisión",
+  "scope_summary": "Resumen del alcance",
+  "legal_name": "Razón social",
+  "display_name": "Nombre visible",
+  "contract_code": "Código del contrato",
+  "title": "Título",
+  "currency_code": "Moneda",
+  "effective_date": "Fecha de vigencia",
+  "planned_completion_date": "Fin previsto",
+  "retention_terms": "Condiciones de retención",
+  "label": "Etiqueta",
+  "location_kind": "Tipo de ubicación",
+  "version_number": "Versión",
+  "source_estimate_identity": "Estimación de origen",
+  "known_source_hours": "Horas de origen",
+  "approval_date": "Fecha de aprobación",
+  "approval_verification": "Verificación",
+  "plan_number": "Plan",
+  "work_item_count": "Partidas",
+  "stage_count": "Etapas",
+  "task_count": "Tareas",
+  "productive_hours": "Horas productivas",
+  "administrative_hours": "Horas administrativas",
+  "unmapped_hours": "Horas sin asignar",
+  "node_kind": "Tipo de elemento",
+  "budget_hours": "Horas presupuestadas",
+  "mapped_hours": "Horas asignadas",
+  "mapping_status": "Estado de asignación",
+  "baseline_number": "Línea base",
+  "contract_revenue": "Ingreso contractual",
+  "productive_value": "Valor productivo",
+  "administrative_value": "Valor administrativo",
+  "approved_at": "Aprobado el",
+  "source_work_package_name": "Paquete de trabajo",
+  "rate_mode": "Tipo de tarifa",
+  "effective_rate": "Tarifa vigente",
+  "original_value": "Valor original",
+  "effective_value": "Valor vigente",
+  "decision_code": "Decisión",
+  "authority_level": "Nivel de autoridad",
+  "threshold_operator": "Operador",
+  "threshold_value": "Umbral",
+  "prevent_self_approval": "Impedir autoaprobación",
+  "category": "Categoría",
+  "description": "Descripción",
+  "sequence": "Secuencia",
+  "completion_outcome": "Resultado",
+  "role_name": "Rol",
+  "state": "Estado",
+  "starts_on": "Inicio",
+  "ends_on": "Fin",
+  "template_name": "Plantilla",
+  "version_status": "Estado de versión",
+  "unresolved_count": "Pendientes",
+  "trade_code": "Disciplina",
+  "deliverable_type_code": "Entregable",
+  "path": "Ruta",
+  "outcome": "Resultado"
+};
+const spanishValues: Record<string,string> = {
+  ACTIVE:"Activo", APPROVED:"Aprobado", READY:"Listo", INCLUDED:"Incluido", PENDING:"Pendiente",
+  PROJECT:"Proyecto", LOCATION:"Ubicación", TRADE:"Disciplina", DELIVERABLE_TYPE:"Entregable",
+  WORK_ITEM:"Partida", DELIVERY_STAGE:"Etapa de entrega", DELIVERY_TASK:"Tarea de entrega",
+  CONFIRMED:"Confirmado", COMPLETED:"Completado", VERIFIED:"Verificado", DRAFT:"Borrador",
+};
 function DetailTable({source, section}: {source: unknown; section: Section}) {
   const {tt} = useI18n();
   const [path,en,es,columns] = section;
@@ -94,11 +163,11 @@ function DetailTable({source, section}: {source: unknown; section: Section}) {
   const keys = columns.split(" ");
   return <div className="setup-package__table">
     <table><caption>{tt(en,es)} · {rows.length}</caption>
-      <thead><tr>{keys.map(key => <th key={key} scope="col">{key.split(".").pop()?.replaceAll("_"," ")}</th>)}</tr></thead>
+      <thead><tr>{keys.map(key => <th key={key} scope="col">{tt(key.split(".").pop()!.replaceAll("_"," "), spanishColumns[key.split(".").pop()!] ?? "Dato")}</th>)}</tr></thead>
       <tbody>{rows.slice(0,limit).map((row,index) => <tr key={index}>{keys.map(key => {
         const value = readField(row,key);
         return <td key={key}>{typeof value === "boolean" ? (value ? tt("Yes","Sí") : "No") :
-          typeof value === "number" || typeof value === "string" ? String(value) : "—"}</td>;
+          typeof value === "number" || typeof value === "string" ? tt(String(value), spanishValues[String(value)] ?? String(value)) : "—"}</td>;
       })}</tr>)}</tbody>
     </table>
     {rows.length > limit && <button type="button" onClick={() => setLimit(limit + 50)}>{tt("Show more","Mostrar más")} · {rows.length-limit}</button>}
@@ -115,7 +184,7 @@ function SetupPackageReview({result}: {result: Review}) {
         if (!entry) return null;
         return <li key={key}>
           <span>{tt(moduleLabels[key][0],moduleLabels[key][1])}</span>
-          <span>{entry.status} · {entry.recordCount} {entry.recordCount === 1 ? tt("record","registro") : tt("records","registros")} {entry.reason}
+          <span>{tt(entry.status,entry.status === "INCLUDED" ? "INCLUIDO" : entry.status === "UNAVAILABLE" ? "NO DISPONIBLE" : "EXCLUIDO")} · {entry.recordCount} {entry.recordCount === 1 ? tt("record","registro") : tt("records","registros")} {entry.reason}
             {entry.redacted && tt(" · Redacted"," · Redactado")}</span>
           {!entry.redacted && entry.status !== "UNAVAILABLE" && fields[key].map(section =>
             <DetailTable key={section[0]} source={result.modules[key]} section={section} />)}
@@ -139,6 +208,7 @@ export function BimtechSetupPackageImport({destinationProjectId, destinationName
   const [selection,setSelection] = useState(() => new URLSearchParams(location.search).get("projectId") ?? "");
   const [result,setResult] = useState<Review|null>(null);
   const [error,setError] = useState("");
+  const [acceptHours,setAcceptHours] = useState(false);
   const [busy,setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController|null>(null);
@@ -152,7 +222,7 @@ export function BimtechSetupPackageImport({destinationProjectId, destinationName
     }).catch(() => { if (!controller.signal.aborted) setError(tt("Unable to load projects.","No se pudieron cargar los proyectos.")); });
     return () => { controller.abort(); request.current?.abort(); };
   },[token,destinationProjectId]);
-  const clear = () => { setResult(null); setError(""); onReview?.(false); };
+  const clear = () => { setAcceptHours(false); setResult(null); setError(""); onReview?.(false); };
   async function post(path: string,body: unknown, signal: AbortSignal) {
     const response = await fetch(path,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify(body),signal});
     const data = await response.json().catch(() => {
@@ -179,7 +249,7 @@ export function BimtechSetupPackageImport({destinationProjectId, destinationName
   }
   function reviewFile(file: File) {
     void run(async signal => {
-      setResult(null); onReview?.(true);
+      setAcceptHours(false); setResult(null); onReview?.(true);
       if (!/\.json$/i.test(file.name) || file.size > 5 * 1024 * 1024) throw new Error(tt("Choose a .json file up to 5 MB.","Elija un archivo .json de hasta 5 MB."));
       const pkg = JSON.parse(await file.text());
       const value = await post(base,pkg,signal);
@@ -198,7 +268,7 @@ export function BimtechSetupPackageImport({destinationProjectId, destinationName
     if (!result || !review || blocked || applied) return;
     void run(async signal => {
       const receipt = await post(`${base}/${result.importId}/apply`,{
-        confirmed:true, reviewedRevision:review.draft.revision, reviewedUsers:review.mappings, keepExternalReferences:external.length > 0,
+        confirmed:true, acceptHourChanges:acceptHours && !!review.draft.hourChanges?.length, reviewedRevision:review.draft.revision, reviewedUsers:review.mappings, keepExternalReferences:external.length > 0,
       },signal);
       if (signal.aborted) return;
       if (receipt.status !== "applied" || receipt.importId !== result.importId) throw new Error(tt("Import not confirmed.","Importación sin confirmar."));
@@ -208,12 +278,12 @@ export function BimtechSetupPackageImport({destinationProjectId, destinationName
   }
   return <section className={`setup-package${destinationProjectId ? " setup-package--embedded" : ""}`} aria-label={tt("Import from BIMTECH","Importar desde BIMTECH")}>
     {!destinationProjectId && <header className="setup-package__hero">
-      <Link href="/tools">{tt("All Tools","Herramientas")}</Link>
+      <Link href="/all-tools">{tt("All Tools","Herramientas")}</Link>
       <h1>{tt("BIMTECH Setup Package","Paquete de configuración BIMTECH")}</h1>
       <label>{tt("Destination project","Proyecto de destino")}
         <select value={selection} disabled={busy} onChange={event => {clear();setSelection(event.target.value);}}>
           <option value="">{tt("Select a project","Seleccione un proyecto")}</option>
-          {profile?.facts.activeProjects.map(project => <option key={project.id} value={project.id}>{tt("Project","Proyecto")} #{project.id} · {project.role}</option>)}
+          {profile?.facts.activeProjects.map(project => <option key={project.id} value={project.id}>{[project.code, project.name].filter(Boolean).join(" - ") || tt("Project","Proyecto")+" #"+project.id} · {project.role}</option>)}
         </select>
       </label>
     </header>}
@@ -245,14 +315,19 @@ export function BimtechSetupPackageImport({destinationProjectId, destinationName
       {applied ? <div className="setup-package__message setup-package__message--success" role="status">{tt("Package imported into Job Intake. No project activation.","Paquete importado en Ingreso. El proyecto no se activó.")}</div> :
       <div role="status">
         <b>{result.preview.modules.filter(row=>row.status==="INCLUDED").length}/10 {tt("modules included","módulos incluidos")} · {review.draft.newItems} {tt("new contract items","partidas nuevas")} · {review.draft.pricedItems} {tt("approved rates applied to items","tarifas aprobadas para las partidas")} · {tt("Integrity verified","Integridad verificada")}</b>
-        <p>{tt("Only empty fields will be filled. Existing values are retained. This does not activate the project.","Solo se llenarán campos vacíos. Se conservan los valores existentes. El proyecto no se activará.")}</p>
+        {!!review.draft.hourChanges?.length && <section>
+          <h3>{tt("Revised hours","Horas revisadas")}</h3>
+          <ul>{review.draft.hourChanges.map(change => <li key={change.id}>{change.name} · {change.before} → {change.after} h</li>)}</ul>
+          <label><input type="checkbox" checked={acceptHours} onChange={event=>setAcceptHours(event.target.checked)} /> {tt("Apply the listed hour changes on approval","Aplicar los cambios de horas indicados al aprobar")}</label>
+        </section>}
+        <p>{tt("Existing values stay unchanged unless you accept revised hours. This does not activate the project.","Se conservan los valores existentes salvo que aceptes las horas revisadas. El proyecto no se activará.")}</p>
         {!!review.draft.preserved.length && <p>{tt("Existing values kept","Valores que se conservan")} · {review.draft.preserved.map(field => field.replace(/([a-z])([A-Z])/g,"$1 $2").toLowerCase()).join(", ")}</p>}
         {review.destinationConflict && <p role="alert">{tt("Different source project or newer revision already imported.","Ya se importó otro proyecto de origen o una revisión posterior.")}</p>}
         {review.draft.locked && <p role="alert">{tt("Activated Intake is locked.","El ingreso activado está bloqueado.")}</p>}
         {!!review.missingRequiredModules.length && <p role="alert">{tt("Missing required modules","Faltan módulos obligatorios")} · {review.missingRequiredModules.join(", ")}</p>}
       </div>}
       {!!external.length && <p className="setup-package__warning">{external.length} {tt("unlinked BIMTECH users retained as source references only. No access granted.","usuarios BIMTECH sin vínculo se conservan solo como referencias. No se otorgan permisos.")} {external.map(row=>row.roles.join(", ")).join(" · ")}</p>}
-      {result.preview.warnings.map((warning,index)=><p className="setup-package__warning" key={index}>{warning.code} · {warning.message}</p>)}
+      {result.preview.warnings.map((warning,index)=><p className="setup-package__warning" key={index}>{warning.code} · {tt(warning.message,"Revisa la información del módulo indicado antes de aprobar.")}</p>)}
       <button type="button" disabled={busy} onClick={clear}>{applied && !destinationProjectId ? tt("Close","Cerrar") : applied ? tt("Return to Job Intake","Volver a Ingreso") : tt("Cancel review","Cancelar revisión")}</button>
       {applied && !destinationProjectId && <Link href={`/projects/${projectId}/intake`}>{tt("Open Job Intake","Abrir Ingreso")}</Link>}
       <SetupPackageReview key={result.importId} result={result}/>

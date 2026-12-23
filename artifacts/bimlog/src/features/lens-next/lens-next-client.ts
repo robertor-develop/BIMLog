@@ -1,3 +1,4 @@
+import { readInventory } from "./inventory-pages";
 import {
   LENS_NEXT_STATUSES,
   type LensNextStatus,
@@ -223,6 +224,8 @@ export function createLensNextApiClient(
     });
     return jsonBody(response, "BIMLog read");
   };
+  const inventory = (projectId: number, signal?: AbortSignal) =>
+    readInventory(projectId, suffix => get(`/projects/${projectId}/clash-reports/lens-pull${suffix}`, signal));
   const post = async (path: string, body: unknown, signal?: AbortSignal): Promise<unknown> => {
     const response = await fetchImpl(`${base}${path}`, {
       method: "POST", credentials: "same-origin",
@@ -293,11 +296,21 @@ export function createLensNextApiClient(
     },
     async loadIssues(projectId: number, signal?: AbortSignal) {
       const exactProjectId = assertLensNextProjectId(projectId);
-      const body = await get(
-        `/projects/${exactProjectId}/clash-reports/lens-pull`,
-        signal,
-      );
-      return adaptLensNextPullResponse(body, exactProjectId);
+      const body = await inventory(exactProjectId, signal);
+      const captures = new Set(body.viewpoints.filter(row => row.hasCapture).map(row => row.id));
+      return adaptLensNextPullResponse(body, exactProjectId).map(issue => {
+        const id = issue.identity.serverId;
+        if (!captures.has(id)) return issue;
+        const version = issue.mutationVersion;
+        const path = `/projects/${exactProjectId}/clash-reports/lens-capture/${id}?version=${version}`;
+        return Object.freeze({ ...issue, screenshotUrl: path, async loadCapture(abort: AbortSignal) {
+          const image = await get(path, abort) as Record<string, unknown>;
+          if (image.id !== id || image.projectId !== exactProjectId || image.version !== version ||
+              typeof image.screenshotUrl !== "string" || !/^(data:image\/(png|jpeg|webp|gif);base64,|https?:\/\/|\/(?!\/))/i.test(image.screenshotUrl))
+            throw Error("Invalid Lens capture");
+          return image.screenshotUrl;
+        } });
+      });
     },
     async loadReferenceData(projectId: number, signal?: AbortSignal) {
       const exactProjectId = assertLensNextProjectId(projectId);
@@ -527,7 +540,7 @@ export function createLensNextApiClient(
         if(signal?.aborted)throw failure;
         try{
           const projectId=assertLensNextProjectId(localViewpoint.projectId);
-          const saved=adaptLensNextPullResponse(await get(`/projects/${projectId}/clash-reports/lens-pull`,signal),projectId).find(row=>row.identity.viewpointId===localViewpoint.viewpointId&&row.navisworksGuid?.toLowerCase()===localViewpoint.navisworksGuid.toLowerCase());
+          const saved=adaptLensNextPullResponse(await inventory(projectId,signal),projectId).find(row=>row.identity.viewpointId===localViewpoint.viewpointId&&row.navisworksGuid?.toLowerCase()===localViewpoint.navisworksGuid.toLowerCase());
           if(saved?.visualStateAvailable&&/^[a-f0-9]{64}$/i.test(saved.visualStateDigest??"")&&saved.identity.lifecycleStatus==="active"){
             const packageRaw=await get(`/projects/${projectId}/clash-reports/lens-viewpoints/${saved.identity.serverId}/visual-state?modelFingerprint=${encodeURIComponent(modelFingerprint)}`,signal) as Record<string,unknown>;
             const captured=JSON.parse(String(packageRaw.visualStateJson??"")) as Record<string,unknown>;
@@ -549,7 +562,7 @@ export function createLensNextApiClient(
       }, signal);}catch(failure){
         if(signal?.aborted)throw failure;
         try{
-          const saved=adaptLensNextPullResponse(await get(`/projects/${assertLensNextProjectId(projectId)}/clash-reports/lens-pull`,signal),projectId).find(row=>row.identity.viewpointId===viewpointId);
+          const saved=adaptLensNextPullResponse(await inventory(assertLensNextProjectId(projectId),signal),projectId).find(row=>row.identity.viewpointId===viewpointId);
           if(saved&&saved.identity.lifecycleStatus==="active"&&saved.identity.revisionNumber===1&&saved.visualStateAvailable&&/^[a-f0-9]{64}$/i.test(saved.visualStateDigest??"")&&saved.displayId&&saved.note===issue.note.trim()&&saved.trade===issue.trade.trim()&&saved.floor===issue.floor.trim()&&saved.reportType===issue.reportType.trim()&&saved.priority===issue.priority&&saved.status===issue.status&&(saved.responsibleCompany??"")===(issue.responsibleCompany??"").trim()&&(saved.openItems??"")===(issue.openItems??"").trim()){
             const packageRaw=await get(`/projects/${projectId}/clash-reports/lens-viewpoints/${saved.identity.serverId}/visual-state?modelFingerprint=${encodeURIComponent(modelFingerprint)}`,signal) as Record<string,unknown>;
             const captured=JSON.parse(String(packageRaw.visualStateJson??"")) as Record<string,unknown>;

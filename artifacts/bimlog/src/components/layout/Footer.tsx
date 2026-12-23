@@ -42,7 +42,7 @@ export function Footer() {
           {/* Column 2 — Product */}
           <div>
             {colHead(t("footer.product"))}
-            {hoverLink("/setup-guide", t("footer.howItWorks"))}
+            <a href="/#how-it-works" style={linkStyle}>{t("footer.howItWorks")}</a>
             {hoverLink("/pricing", t("footer.pricing"))}
             {hoverLink("/features", t("footer.features"))}
           </div>

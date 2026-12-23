@@ -1,0 +1,39 @@
+# BIMLog audit remediation
+
+Base 22578d78. Local evidence covers disposable projects only. A local result does not certify production, installed plugins or customer acceptance. Keep existing access and sessions intact. Use the [build acceptance standard](../standards/BUILD_ACCEPTANCE.md) before release.
+
+| Ticket | Current evidence or decision | Remaining acceptance |
+|---|---|---|
+| BL-01 | Public by owner decision. Temporary credentials replaced per owner. | Prevent new accidental disclosures without changing visibility or sessions. |
+| BL-02 | Limited directory read for active project members | Verify external roles and denial for nonmembers. |
+| BL-03 | Draft and decision guards, transactional audit | Verify decision roles and revision workflow. |
+| BL-04 | Lens deletion redirected to void, test reset restricted | Verify append-only history and maintenance compatibility. |
+| BL-05 | Lens edit permission checked | Exercise all write paths across roles. |
+| BL-06 | Response validation and self-review guard | Verify delegated reviewers and transitions. |
+| BL-07 | 200 concurrent allocations each for CO, T, SUB and RFI | Bulk writers share the allocation lock. Verify mixed writes and database uniqueness. |
+| BL-08 | Shared sign-in counter concurrency passed | Verify multiple instances and administrator second factor rollout. |
+| BL-09 | Project-code check scoped by company | Test cross-company reuse and same-company conflict. |
+| BL-10 | USD and BOB draft rates passed, mismatches rejected | Verify displayed amounts through reopen. |
+| BL-11 | 5,001 synthetic issues, cursor, interruption and mismatched capture tests | Measure load, verify capture access and installed client compatibility. |
+| BL-12 | Parser respects storage capacity. Multipart and storage suites passed | Verify dedicated file storage and large file round trip. |
+| BL-13 | Active administrator recipients | Verify notification deduplication. |
+| BL-14 | Single-run lock and retry on failed delivery | Verify concurrent workers and escalation. |
+| BL-15 | Route-specific parsing limits and earlier authorization | Test boundary payloads and plugin requests. |
+| BL-16 | Open | Time a clean restore and verify seed roles. |
+| BL-17 | Impact validation | Verify linked financial changes and reversals. |
+| BL-18 | Open | Establish new-account policy without restricting existing users. |
+| BL-19 | Browser verified named project selection, destination and restricted-tool filter | Verify tools and project selection by role. |
+| BL-20 | Intake footer spacing adjusted | Measure at desktop and mobile widths. |
+| BL-21 | Navigation links corrected | Exercise each destination in browser. |
+| BL-22 | Explicit hours confirmation, draft audit and reopen tested locally | Verify repeated revisions and reference labels. |
+| BL-23 | Import translations updated | Review Spanish errors and warnings end to end. |
+| BL-24 | Open | Check headings, control names, contrast and keyboard access across routes. |
+| BL-25 | Unsupported download claims removed from sidebar and features | Check remaining public copy. |
+| BL-26 | Open | Verify trade and company boundaries with synthetic roles. |
+| BL-27 | Open | Validate host headers and embedded client compatibility. |
+| BL-28 | Open | Run applicable CI and integration gates. |
+| BL-29 | RFI allocation passed concurrent helper test | Exercise concurrent HTTP creation. |
+| BL-30 | Activity wording, reset digest and vision corrected | Verify one-time consumption without changing real accounts. |
+| BL-31 | Deferred behind critical fixes | Verify event-driven overdue workflow and cost visibility. |
+
+Request independent re-audit against the exact resulting revision. Record unresolved findings separately from verified fixes.

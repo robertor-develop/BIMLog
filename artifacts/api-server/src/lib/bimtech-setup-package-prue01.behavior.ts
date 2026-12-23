@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import {Pool} from "pg";
 
 const target = new URL(process.env.PROD_DATABASE_URL ?? "postgres://invalid/invalid");
-if (target.hostname !== "127.0.0.1" || target.port !== "55450" || target.pathname !== "/bimlog_bsp01_prue01")
+if (target.hostname !== "127.0.0.1" || target.port !== "55450" ||  !/^\/bimlog_bsp01_prue01(?:_\d{6})?$/.test(target.pathname))
  throw new Error("PRUE-01 persistence evidence requires the dedicated loopback-only BSP-01 database.");
 const fixturePath = process.env.BIMLOG_BSP01_FIXTURE;
 if (!fixturePath) throw new Error("BIMLOG_BSP01_FIXTURE is required.");
@@ -16,7 +16,8 @@ const pool = new Pool({connectionString:process.env.PROD_DATABASE_URL});
 const client = await pool.connect();
 try {
  await client.query(`
- CREATE TABLE companies(id integer PRIMARY KEY, retired_at timestamptz, retired_into_company_id integer);
+ CREATE TABLE activity_log(project_id integer,user_id integer,user_full_name text,user_company_name text,action_type text,entity_type text,entity_id integer,details text);
+ CREATE TABLE companies(id integer PRIMARY KEY,name text, retired_at timestamptz, retired_into_company_id integer);
  CREATE TABLE users(id integer PRIMARY KEY,company_id integer,full_name text,email text,is_super_admin boolean default false);
  CREATE TABLE projects(id integer PRIMARY KEY,created_by_id integer,name text,code text,status text,client_name text,client_company text,location text,start_date date,expected_end_date date);
  CREATE TABLE project_members(project_id integer,user_id integer,status text,role text);
@@ -54,6 +55,7 @@ try {
  assert.equal(results.filter(r=>r.idempotent).length,1);
  assert.equal((await stageBimtechSetupPackage({...scope,raw:packageJson})).status,"applied");
  assert.equal((await applyBimtechSetupPackage(request)).idempotent,true);
+ assert.equal((await client.query("SELECT * FROM activity_log WHERE project_id=91 AND action_type='import'")).rowCount,1);
  const saved=(await client.query("SELECT * FROM job_intakes WHERE project_id=91")).rows[0];
  assert.equal(saved.revision,current.revision+1);
  assert.equal(saved.data.identity.jobCode,"FIX");

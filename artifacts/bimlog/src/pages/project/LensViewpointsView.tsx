@@ -1,3 +1,4 @@
+import { readInventory } from "../../features/lens-next/inventory-pages";
 import { useState, useEffect, useRef, Fragment } from "react";
 import { useLocation } from "wouter";
 import { useAuthStore } from "@/store/auth";
@@ -326,14 +327,23 @@ export function LensViewpointsView({ projectId, canWrite, focusViewpointId }: { 
     }
   };
 
+  const readPages = () => readInventory(projectId, async suffix => {
+    const response = await fetch(`${API}/projects/${projectId}/clash-reports/lens-pull${suffix}`, { headers });
+    if (!response.ok) throw response;
+    return response.json();
+  });
+
   const loadViewpoints = async (expectedId?:number,expectEmpty=false) => {
     const context=contextEpoch.current;
     setLoading(true);
     setError("");
     try {
-      const r = await fetch(`${API}/projects/${projectId}/clash-reports/lens-pull`, { headers });
-      if (r.ok) {
-        const d = await r.json();
+      const result = await readPages().catch(error => {
+        if (error instanceof Response) return error;
+        throw error;
+      });
+      if (!(result instanceof Response)) {
+        const d = result as unknown as { success: boolean; viewpoints: LensViewpoint[] };
         if(context!==contextEpoch.current)return false;
         if(d.success!==true||!Array.isArray(d.viewpoints)||!d.viewpoints.every((row:LensViewpoint)=>Number.isSafeInteger(row.id)&&row.projectId===projectId))throw new Error("Invalid project viewpoint inventory");
         if(expectedId&&!d.viewpoints.some((row:LensViewpoint)=>row.id===expectedId))throw new Error("Saved revision was not present in refreshed project records");
@@ -344,6 +354,7 @@ export function LensViewpointsView({ projectId, canWrite, focusViewpointId }: { 
         setHistoryData({});
         return true;
       } else {
+        const r = result;
         const d = await r.json().catch(() => ({}));
         if(context!==contextEpoch.current)return false;
         setError(d.message || d.error || t(`Could not load saved viewpoints (HTTP ${r.status}).`, `No se pudieron cargar las vistas guardadas (HTTP ${r.status}).`));
@@ -377,10 +388,8 @@ export function LensViewpointsView({ projectId, canWrite, focusViewpointId }: { 
     let cancelled = false;
     const checkForUpdates = async () => {
       try {
-        const r = await fetch(`${API}/projects/${projectId}/clash-reports/lens-pull`, { headers });
-        if (!r.ok) return;
-        const d = await r.json();
-        const serverIds: number[] = (d.viewpoints ?? []).map((v: LensViewpoint) => v.id);
+        const d = await readPages();
+        const serverIds = d.viewpoints.map(v => v.id);
         const local = viewpointIdsRef.current;
         const changed = serverIds.length !== local.size || serverIds.some(id => !local.has(id));
         if (!cancelled && changed) setUpdatesAvailable(true);

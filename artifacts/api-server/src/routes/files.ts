@@ -1,3 +1,4 @@
+import { getRolesByPermission } from "../middlewares/config-validator";
 import { registerProcoreDocumentImportRoutes } from "./procore_document_import";
 import { Router, type IRouter } from "express";
 import { createHash } from "crypto";
@@ -38,7 +39,7 @@ async function pdfParse(buffer: Buffer) {
 const router: IRouter = Router();
 
 const uploadMiddleware = singleFileUpload({
-  fileSize: 500 * 1024 * 1024,
+  fileSize: Math.min(storage.maxReadBytes ?? Infinity, 500 * 1024 * 1024),
   files: 1,
   fields: 2,
   parts: 3,
@@ -405,7 +406,7 @@ CRITICAL RULES:
       const adminMembers = await db
         .select({ userId: projectMembersTable.userId })
         .from(projectMembersTable)
-        .where(and(eq(projectMembersTable.projectId, projectId), eq(projectMembersTable.role, "admin")));
+        .where(and(eq(projectMembersTable.projectId, projectId), eq(projectMembersTable.status, "active"), inArray(projectMembersTable.role, await getRolesByPermission("admin"))));
 
       for (const adminMember of adminMembers) {
         if (adminMember.userId === uploadedById) continue; // skip if uploader is admin
@@ -1246,6 +1247,13 @@ router.post(
         filePath = await storage.upload(req.file.buffer, projectId, req.file.originalname);
         pendingStoragePath = filePath;
       } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === "STORAGE_OBJECT_TOO_LARGE") {
+          res.status(413).json({
+            code: "PROJECT_FILE_SIZE_REJECTED",
+            error: { en: "This file exceeds the project storage limit.", es: "El archivo supera el limite de almacenamiento del proyecto." },
+          });
+          return;
+        }
         res.status(500).json({
           code: "FILE_UPLOAD_STORAGE_FAILED",
           error: {
@@ -1337,7 +1345,7 @@ router.post(
               });
             }
             const admins = await db.select().from(projectMembersTable)
-              .where(and(eq(projectMembersTable.projectId, projectId), eq(projectMembersTable.role, "admin")));
+              .where(and(eq(projectMembersTable.projectId, projectId), eq(projectMembersTable.status, "active"), inArray(projectMembersTable.role, await getRolesByPermission("admin"))));
             for (const admin of admins) {
               if (admin.userId === req.user!.userId) continue;
               const adminUser = await db.select().from(usersTable).where(eq(usersTable.id, admin.userId)).limit(1);

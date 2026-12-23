@@ -65,6 +65,7 @@ export interface LensNextIssue {
   supersedesId: number | null;
   supersedesCode: string | null;
   screenshotUrl: string | null;
+  loadCapture?: (signal: AbortSignal) => Promise<string>;
   visualStateAvailable: boolean;
   visualStateDigest: string | null;
 }

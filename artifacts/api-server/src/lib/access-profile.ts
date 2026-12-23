@@ -19,9 +19,9 @@ export async function resolveAccessProfile(userId: number) {
                AND NOT EXISTS (SELECT 1 FROM financial_authority_revocations r WHERE r.grant_id=g.id)
            ) AS is_financial_administrator,
            COALESCE((
-             SELECT jsonb_agg(jsonb_build_object('id', memberships.project_id, 'role', memberships.role) ORDER BY memberships.project_id)
+             SELECT jsonb_agg(jsonb_build_object('id', memberships.project_id, 'role', memberships.role, 'name', memberships.name, 'code', memberships.code) ORDER BY memberships.project_id)
              FROM (
-               SELECT DISTINCT pm.project_id, pm.role
+               SELECT DISTINCT pm.project_id, pm.role, p.name, p.code
                FROM project_members pm
                JOIN projects p ON p.id=pm.project_id
                WHERE pm.user_id=u.id AND pm.status='active' AND p.status<>'archived'
@@ -31,7 +31,7 @@ export async function resolveAccessProfile(userId: number) {
   const row = result.rows[0];
   if (!row) return null;
   const activeProjects: Array<{ id: number; role: ProjectRole }> = Array.isArray(row.active_projects)
-    ? row.active_projects.map((project: { id: unknown; role: unknown }) => ({ id: Number(project.id), role: String(project.role) as ProjectRole }))
+    ? row.active_projects.map((project: { id: unknown; role: unknown; name?: string; code?: string }) => ({ id: Number(project.id), name: project.name, code: project.code, role: String(project.role) as ProjectRole }))
       .filter((project: { id: number; role: ProjectRole }) => Number.isSafeInteger(project.id) && project.id > 0)
     : [];
   const facts: AccessFacts = {

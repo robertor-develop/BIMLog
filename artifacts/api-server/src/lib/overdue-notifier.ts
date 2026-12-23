@@ -1,4 +1,4 @@
-import { db } from "@workspace/db";
+import { db, pool } from "@workspace/db";
 import { rfisTable, submittalsTable, projectsTable, usersTable, filesTable, activityLogTable } from "@workspace/db/schema";
 import { and, eq, lt, isNull, or, isNotNull } from "drizzle-orm";
 import { sendEmail, makeRfiOverdueEmail, makeSubmittalOverdueEmail, getUserLang, notifEnabled } from "./email";
@@ -13,6 +13,7 @@ async function checkOverdueRfis(): Promise<void> {
 
     const rfis = await db.select().from(rfisTable)
       .where(and(
+        isNull(rfisTable.deletedAt),
         lt(rfisTable.dateRequired, now),
         isNull(rfisTable.lastOverdueNotificationSent),
       ));
@@ -31,7 +32,7 @@ async function checkOverdueRfis(): Promise<void> {
       if (!notifEnabled(prefs, "rfi_overdue")) continue;
       const lang = getUserLang(prefs);
 
-      await sendEmail({
+      const delivery = await sendEmail({
         to: rfi.submittedToEmail!,
         subject: lang === "es"
           ? `VENCIDO: Respuesta requerida — RFI ${rfi.number}`
@@ -46,6 +47,7 @@ async function checkOverdueRfis(): Promise<void> {
         }),
       });
 
+      if (delivery !== "sent") continue;
       await db.update(rfisTable)
         .set({ lastOverdueNotificationSent: now })
         .where(eq(rfisTable.id, rfi.id));
@@ -61,6 +63,7 @@ async function checkOverdueSubmittals(): Promise<void> {
 
     const submittals = await db.select().from(submittalsTable)
       .where(and(
+        isNull(submittalsTable.deletedAt),
         lt(submittalsTable.dateRequired, now),
         isNull(submittalsTable.lastOverdueNotificationSent),
       ));
@@ -79,7 +82,7 @@ async function checkOverdueSubmittals(): Promise<void> {
       if (!notifEnabled(prefs, "submittal_overdue")) continue;
       const lang = getUserLang(prefs);
 
-      await sendEmail({
+      const delivery = await sendEmail({
         to: sub.submittedToEmail!,
         subject: lang === "es"
           ? `VENCIDO: Revisión de Entregable ${sub.number} requerida`
@@ -94,6 +97,7 @@ async function checkOverdueSubmittals(): Promise<void> {
         }),
       });
 
+      if (delivery !== "sent") continue;
       await db.update(submittalsTable)
         .set({ lastOverdueNotificationSent: now })
         .where(eq(submittalsTable.id, sub.id));
@@ -147,13 +151,27 @@ const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 export function startOverdueNotifier(): void {
   console.log("[overdue-notifier] Starting hourly overdue check...");
   const run = async () => {
-    await checkOverdueRfis();
-    await checkOverdueSubmittals();
+    const client = await pool.connect();
+    let locked = false;
+    try {
+      locked = (await client.query("SELECT pg_try_advisory_lock(155612, 14) AS acquired")).rows[0].acquired;
+      if (!locked) return;
+      await checkOverdueRfis();
+      await checkOverdueSubmittals();
+    } finally {
+      try {
+        if (locked) await client.query("SELECT pg_advisory_unlock(155612, 14)");
+        client.release();
+      } catch (error) {
+        client.release(true);
+        throw error;
+      }
+    }
   };
   run().catch((error) => {
     console.error("[overdue-notifier] Initial overdue check failed:", error instanceof Error ? error.message : error);
   });
-  setInterval(run, ONE_HOUR_MS);
+  setInterval(() => void run().catch(() => console.error("[overdue-notifier] Delivery lock failed")), ONE_HOUR_MS);
 
   const runCvr = async () => { await checkCvrReminders(); };
   runCvr().catch((error) => {

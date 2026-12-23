@@ -15,6 +15,8 @@ export function AllTools() {
   const [profile, setProfile] = useState<AccessProfile | null>(null);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [selected, setSelected] = useState<number>();
+  const [showRestricted, setShowRestricted] = useState(false);
   const [query, setQuery] = useState("");
   const tt = (en: string, es: string) => lang === "es" ? es : en;
 
@@ -22,6 +24,8 @@ export function AllTools() {
     if (!token) return;
     const controller = new AbortController();
     setProfile(null);
+    setSelected(undefined);
+    setShowRestricted(false);
     setError(false);
     loadAccessProfile(token, controller.signal).then(setProfile).catch(() => {
       if (!controller.signal.aborted) setError(true);
@@ -29,9 +33,14 @@ export function AllTools() {
     return () => controller.abort();
   }, [token, retry]);
 
-  const entries = useMemo(() => profile ? searchCapabilities(resolveCapabilityDirectoryViews(profile), query, lang) : [], [profile, query, lang]);
+  const projects = profile?.facts.activeProjects ?? [];
+  const current = projects.find(project => project.id === selected) ?? projects[0];
+  const directory = useMemo(() => profile ? resolveCapabilityDirectoryViews({
+    ...profile, facts: { ...profile.facts, activeProjects: current ? [current] : [] },
+  }) : [], [profile, current]);
+  const entries = searchCapabilities(directory.filter(entry => showRestricted || entry.availability !== "administrator-only"), query, lang);
   const groups = capabilityGroups.filter(group => entries.some(entry => entry.group === group.id));
-  const recommendedJourney = profile ? resolveCapabilityDirectoryViews(profile).filter(entry => ["intake", "operations", "files", "reports"].includes(entry.id) && entry.href) : [];
+  const recommendedJourney = profile ? directory.filter(entry => ["intake", "operations", "files", "reports"].includes(entry.id) && entry.href) : [];
 
   return (
     <div className="app-shell">
@@ -40,6 +49,16 @@ export function AllTools() {
         <header style={{ maxWidth: 1120, margin: "0 auto 28px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}><Grid3X3 aria-hidden style={{ width: 24, height: 24, color: "#2563EB" }} /><h1 style={{ margin: 0, fontSize: 28 }}>{tt("All Tools", "Todas las herramientas")}</h1></div>
           <p style={{ color: "hsl(var(--muted-foreground))", maxWidth: 760 }}>{tt("Use daily navigation for routine work, or open any authorized BIMLog capability directly here.", "Use la navegación diaria para el trabajo habitual o abra directamente aquí cualquier capacidad autorizada de BIMLog.")}</p>
+          <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
+            {current && <label>{tt("Project", "Proyecto")} <select value={current.id} style={{ maxWidth: "100%", padding: 8 }} onChange={event => setSelected(Number(event.target.value))}>
+              {projects.map(project => <option key={project.id} value={project.id}>
+                {[project.code, project.name].filter(Boolean).join(" - ") || tt("Project", "Proyecto")+" #"+project.id}
+              </option>)}
+            </select></label>}
+            {directory.some(entry => entry.availability === "administrator-only") && <label>
+              <input type="checkbox" checked={showRestricted} onChange={event => setShowRestricted(event.target.checked)} /> {tt("Show restricted tools", "Mostrar herramientas restringidas")}
+            </label>}
+          </div>
           <div role="search" style={{ display: "flex", alignItems: "center", gap: 8, maxWidth: 640, border: "1px solid hsl(var(--border))", borderRadius: 9, padding: "9px 12px", background: "hsl(var(--card))" }}>
             <Search aria-hidden style={{ width: 17, height: 17 }} />
             <label htmlFor="all-tools-search" className="sr-only">{tt("Search tools, tasks, and purposes", "Buscar herramientas, tareas y propósitos")}</label>

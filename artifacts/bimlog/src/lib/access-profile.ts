@@ -17,7 +17,7 @@ export interface AccessProfile {
     isCompanyPmo: boolean;
     isFinancialAdministrator: boolean;
     activeProjectRoles: string[];
-    activeProjects: Array<{ id: number; role: string }>;
+    activeProjects: Array<{ id: number; role: string; name?: string; code?: string }>;
   };
   decisions: Record<AccessSurface, { allow: boolean; code: string }>;
 }

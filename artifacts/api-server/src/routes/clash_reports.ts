@@ -4,7 +4,7 @@ import { db, pool } from "@workspace/db";
 import { loadProjectCompanyChoices } from "../lib/project-company-choices";
 import type { Request } from "express";
 import { clashReportsTable, clashesTable, lensViewpointsTable, lensViewpointReportsTable, lensViewpointEventsTable, lensViewpointSequenceCountersTable, lensIssueViewpointsTable, lensIssueViewpointRevisionsTable, lensIssueResponsesTable, lensNextPublishReceiptsTable, filesTable } from "@workspace/db/schema";
-import { eq, desc, asc, and, isNull, isNotNull, ne, or, sql, inArray } from "drizzle-orm";
+import { getTableColumns, lt, eq, desc, asc, and, isNull, isNotNull, ne, or, sql, inArray } from "drizzle-orm";
 import { getCompanyLogo } from "../lib/pdf-logo";
 import {
   PALETTE, statusText, priorityText, computeContentHash, createPdfDocument,
@@ -1487,11 +1487,23 @@ router.get("/projects/:projectId/clash-reports/lens-pull",
   async (req, res) => {
     const projectId = Number(req.params.projectId);
     try {
-      const rows = await db.select().from(lensViewpointsTable)
-        .where(eq(lensViewpointsTable.projectId, projectId))
-        .orderBy(desc(lensViewpointsTable.capturedAt));
-      const mutationVersions = await pool.query(`SELECT id,mutation_version FROM lens_viewpoints WHERE project_id=$1`, [projectId]);
-      const mutationVersionById = new Map(mutationVersions.rows.map(row => [Number(row.id), Number(row.mutation_version)]));
+      const v = lensViewpointsTable;
+      const paged = req.query.inventory === "metadata";
+      const before = Number(req.query.before ?? 2147483648);
+      if (paged && (!Number.isSafeInteger(before) || before < 1 || before > 2147483648))
+        { res.status(400).json({ error: "invalid_inventory_cursor" }); return; }
+      // Project only presence flags for large TOAST columns. Legacy clients still
+      // receive the complete streamed contract on the unqualified URL.
+      const rows = paged ? await db.select({
+        ...getTableColumns(v),
+        screenshotUrl: sql<string | null>`case when octet_length(${v.screenshotUrl}) > 0 then 'present' end`,
+        visualStateJson: sql<string | null>`case when octet_length(${v.visualStateJson}) > 0 then 'present' end`,
+      }).from(v).where(and(eq(v.projectId, projectId), before <= 2147483647 ? lt(v.id, before) : undefined))
+        .orderBy(desc(v.id)).limit(101)
+        : await db.select().from(v).where(eq(v.projectId, projectId)).orderBy(desc(v.capturedAt));
+      const more = paged && rows.length > 100;
+      if (more) rows.pop();
+      const predecessors = paged ? rows.flatMap(row => row.supersedesId == null ? [] : [row.supersedesId]) : [];
       // Resolve each row's predecessor (supersedesId) to its short code so the table can
       // show "supersedes FI-001" without a second round-trip.
       const codeOf = (row: { trade: string | null; tradeFloorSeq: number | null }): string | null => {
@@ -1500,7 +1512,12 @@ router.get("/projects/:projectId/clash-reports/lens-pull",
         const abbr = (tr.length > 2 ? tr.slice(0, 2) : tr).toUpperCase() || "??";
         return `${abbr}-${String(row.tradeFloorSeq).padStart(3, "0")}`;
       };
-      const byId = new Map(rows.map(r => [r.id, r]));
+      const byId = new Map<number, Pick<typeof rows[number], "trade" | "tradeFloorSeq">>(rows.map(r => [r.id, r]));
+      if (predecessors.length) {
+        const refs = await db.select({ id: v.id, trade: v.trade, tradeFloorSeq: v.tradeFloorSeq })
+          .from(v).where(and(eq(v.projectId, projectId), inArray(v.id, predecessors)));
+        for (const ref of refs) byId.set(ref.id, ref);
+      }
       const viewpoints = rows.map(r => {
         const visualPackage = classifyVisualPackageTruth(r);
         return ({
@@ -1526,14 +1543,15 @@ router.get("/projects/:projectId/clash-reports/lens-pull",
         supersedesId: r.supersedesId,
         supersedesCode: r.supersedesId != null && byId.has(r.supersedesId) ? codeOf(byId.get(r.supersedesId)!) : null,
         revisionNumber: r.revisionNumber,
-        mutationVersion: mutationVersionById.get(r.id) ?? 1,
+        mutationVersion: r.mutationVersion,
         bimlogPhysicalId: r.bimlogPhysicalId,
         importBatchId: r.importBatchId,
         sourceProjectId: r.sourceProjectId,
         sourceServerId: r.sourceServerId,
         sourcePhysicalId: r.sourcePhysicalId,
         importedLineageStatus: r.importedLineageStatus,
-        screenshotUrl: r.screenshotUrl,
+        screenshotUrl: paged ? null : r.screenshotUrl,
+        ...(paged ? { hasCapture: Boolean(r.screenshotUrl) } : {}),
         visualStateAvailable: visualPackage.available,
         visualStateDigest: visualPackage.digest,
         visualPackageState: visualPackage.state,
@@ -1544,6 +1562,7 @@ router.get("/projects/:projectId/clash-reports/lens-pull",
       const activeRole = currentUser?.isSuperAdmin ? "project_admin" : activeMembership?.rows[0]?.role ?? null;
       const roleMeta = activeRole ? await getConfigOptionMeta("member_role", activeRole) : null;
       await sendLensInventory(req, res, {
+        ...(paged ? { nextBefore: more ? rows[rows.length - 1].id : null } : {}),
         success: true,
         publishing: {
           contractVersion: "lens-next-publish.v1",
@@ -1559,6 +1578,22 @@ router.get("/projects/:projectId/clash-reports/lens-pull",
       }
       res.status(500).json({ error: "lens_pull_failed", message: err instanceof Error ? err.message : String(err) });
     }
+  }
+);
+
+router.get("/projects/:projectId/clash-reports/lens-capture/:id",
+  authMiddleware, requireProjectMember(), async (req, res) => {
+    const projectId = Number(req.params.projectId);
+    const id = Number(req.params.id);
+    const version = Number(req.query.version);
+    res.set("Cache-Control", "private, no-store");
+    if (![id, version].every(n => Number.isSafeInteger(n) && n > 0 && n <= 2147483647))
+      return res.status(400).json({ error: "invalid_capture_reference" });
+    const v = lensViewpointsTable;
+    const [row] = await db.select({ screenshotUrl: v.screenshotUrl }).from(v)
+      .where(and(eq(v.projectId, projectId), eq(v.id, id), eq(v.mutationVersion, version))).limit(1);
+    if (!row?.screenshotUrl) return res.status(404).json({ error: "capture_unavailable" });
+    return res.json({ projectId, id, version, screenshotUrl: row.screenshotUrl });
   }
 );
 
@@ -2795,7 +2830,7 @@ router.post("/projects/:projectId/clash-reports/lens-next/issues/:id/responses/r
 
 router.patch("/projects/:projectId/clash-reports/lens-viewpoints/:id",
   authMiddleware,
-  requireProjectMember(),
+  requirePermission("admin", "write"),
   async (req, res) => {
     const projectId = Number(req.params.projectId);
     const id = Number(req.params.id);
@@ -3304,55 +3339,8 @@ router.get("/projects/:projectId/clash-reports/lens-viewpoints/:id/active",
 // Registered BEFORE the "/:reportId" routes so the literal "lens-viewpoints"
 // segment is not captured by the :reportId path parameter.
 router.delete("/projects/:projectId/clash-reports/lens-viewpoints/:id",
-  authMiddleware,
-  requirePermission("admin", "write"),
-  async (req, res) => {
-    const projectId = Number(req.params.projectId);
-    const id = Number(req.params.id);
-    try {
-      const [existing] = await db.select({ id: lensViewpointsTable.id })
-        .from(lensViewpointsTable)
-        .where(and(eq(lensViewpointsTable.id, id), eq(lensViewpointsTable.projectId, projectId)))
-        .limit(1);
-      if (!existing) { res.status(404).json({ error: "not_found", message: "Lens viewpoint not found" }); return; }
-
-      await db.transaction(async (tx) => {
-        // If the selected row is an older revision, detach direct children before
-        // deleting it so the self-referencing supersedes FK does not block cleanup.
-        await tx.update(lensViewpointsTable)
-          .set({ supersedesId: null, updatedAt: new Date() })
-          .where(and(eq(lensViewpointsTable.projectId, projectId), eq(lensViewpointsTable.supersedesId, id)));
-
-        await tx.delete(linkedItemsTable).where(and(
-          eq(linkedItemsTable.projectId, projectId),
-          or(
-            and(eq(linkedItemsTable.fromType, "lens_viewpoint"), eq(linkedItemsTable.fromId, id)),
-            and(eq(linkedItemsTable.toType, "lens_viewpoint"), eq(linkedItemsTable.toId, id)),
-          ),
-        ));
-        await tx.delete(lensViewpointEventsTable).where(and(
-          eq(lensViewpointEventsTable.projectId, projectId),
-          eq(lensViewpointEventsTable.viewpointId, id),
-        ));
-        await tx.delete(activityLogTable).where(and(
-          eq(activityLogTable.projectId, projectId),
-          eq(activityLogTable.entityType, "lens_viewpoint"),
-          eq(activityLogTable.entityId, id),
-        ));
-
-        await tx.delete(lensViewpointsTable)
-          .where(and(eq(lensViewpointsTable.id, id), eq(lensViewpointsTable.projectId, projectId)))
-          .returning({ id: lensViewpointsTable.id });
-      });
-      console.log(`[lens-delete] project=${projectId} removed viewpoint id=${id}`);
-      res.json({ success: true, id });
-    } catch (err) {
-      console.error("[lens-delete] failed", { projectId, id, err });
-      res.status(500).json({
-        error: "lens_delete_failed",
-        message: "Could not delete this Lens viewpoint. Please refresh and try again.",
-      });
-    }
+  authMiddleware, requirePermission("admin", "write"), (_req, res) => {
+    res.status(409).json({ code: "LENS_VOID_REQUIRED", error: "Use Void to retain the issue and its history." });
   }
 );
 
@@ -3453,6 +3441,10 @@ router.post("/projects/:projectId/clash-reports/lens-viewpoints/reset-test-data"
   requirePermission("admin", "write"),
   async (req, res) => {
     const projectId = Number(req.params.projectId);
+    if (process.env.NODE_ENV !== "test") {
+      res.status(404).json({ error: "not_found" });
+      return;
+    }
     if (req.body?.confirm !== "RESET") {
       res.status(400).json({ error: "confirmation_required", message: "Type RESET to confirm Lens test data reset." });
       return;

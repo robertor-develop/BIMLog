@@ -140,7 +140,6 @@ export function ProjectSidebar({ projectId, projectCode, projectName, projectDes
   const canUseTeamPerformance = superAdmin || packageEnabled || entitledUser?.commercialFeatures?.team_performance === true;
   const canUseCommercial = entitledUser?.commercialAccess === true || canUseBudget || canUseContracts || canUsePlanner || canUseTeamPerformance;
   const [, navigate] = useLocation();
-  const [showSyncAgent, setShowSyncAgent] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(() => {
     if (typeof window === "undefined") return 248;
     const storedWidth = window.localStorage.getItem("bimlog-project-sidebar-width");
@@ -300,11 +299,10 @@ export function ProjectSidebar({ projectId, projectCode, projectName, projectDes
       id: "integrations",
       labelEn: "Integrations",
       labelEs: "Integraciones",
-      descriptionEn: "Approved integrations and BIMLog Sync Agent.",
-      descriptionEs: "Integraciones aprobadas y BIMLog Sync Agent.",
+      descriptionEn: "Approved integrations.",
+      descriptionEs: "Integraciones aprobadas.",
       items: byId(["integrations"]),
       actions: [
-        { id: "sync-agent", kind: "button", labelEn: "BIMLog Sync Agent", labelEs: "BIMLog Sync Agent", onClick: () => setShowSyncAgent(true) },
       ],
     },
   ];
@@ -425,32 +423,6 @@ export function ProjectSidebar({ projectId, projectCode, projectName, projectDes
 
   return (
     <>
-      {showSyncAgent && (
-        <SidebarModal
-          onClose={() => setShowSyncAgent(false)}
-          titleId={`sync-agent-dialog-title-${projectId}`}
-          descriptionId={`sync-agent-dialog-description-${projectId}`}
-          closeLabel={tr("Close Sync Agent dialog", "Cerrar diálogo de Sync Agent")}
-        >
-          <div style={{ marginBottom: 16 }}>
-            <div id={`sync-agent-dialog-title-${projectId}`} style={{ fontSize: 15, fontWeight: 700, color: "#1E293B", marginBottom: 6 }}>BIMLog Sync Agent</div>
-            <div id={`sync-agent-dialog-description-${projectId}`} style={{ fontSize: 12, color: "#6B7280", lineHeight: 1.6 }}>
-              {tr("BIMLog Sync Agent is available on", "BIMLog Sync Agent está disponible en")} <strong>{tr("Professional plans and up", "planes Profesionales y superiores")}</strong>. {tr("Download the installer or upgrade your plan.", "Descarga el instalador o mejora tu plan.")}
-            </div>
-          </div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <a href="/api/v1/downloads/sync-agent-windows" download="BIMLog Sync Agent Setup 1.0.0.exe" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 16px", borderRadius: 7, background: "#1D4ED8", color: "white", fontSize: 12, fontWeight: 600, textDecoration: "none" }}>
-              <Download style={{ width: 13, height: 13 }} />
-              {tr("Download for Windows", "Descargar para Windows")}
-            </a>
-            <a href="mailto:info@ignitesmart.ai" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 16px", borderRadius: 7, border: "1.5px solid #E2E8F0", color: "#374151", fontSize: 12, fontWeight: 600, textDecoration: "none" }}>
-              <Mail style={{ width: 13, height: 13 }} />
-              {tr("Contact Us", "Contáctanos")}
-            </a>
-          </div>
-        </SidebarModal>
-      )}
-
       <button
         ref={mobileTriggerRef}
         type="button"

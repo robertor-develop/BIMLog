@@ -79,6 +79,14 @@ router.use("/projects/:projectId/members", authMiddleware, async (req, res, next
       WHERE project.id = ${projectId} AND project.status <> 'archived'
     `);
     if (result.rows[0]?.allowed !== true) {
+      // Only the exact directory GET has a limited projection for invited members.
+      // Every management route and export retains the owning-company check.
+      if (result.rows.length && req.method === "GET" && req.path === "/") {
+        res.locals.limitedMemberDirectory = true;
+        res.set({ "Cache-Control": "private, no-store", "X-BIMLog-Project-Id": String(projectId) });
+        next();
+        return;
+      }
       res.status(403).json({ error: "current_project_company_access_required" });
       return;
     }
@@ -188,6 +196,17 @@ router.get(
         projectId: req.params.projectId,
       });
 
+      if (res.locals.limitedMemberDirectory) {
+        const directory = await db.select({
+          id: projectMembersTable.id, projectId: projectMembersTable.projectId,
+          userId: projectMembersTable.userId, role: projectMembersTable.role,
+          status: projectMembersTable.status, userFullName: usersTable.fullName,
+          joinedAt: projectMembersTable.joinedAt,
+        }).from(projectMembersTable).innerJoin(usersTable, eq(usersTable.id, projectMembersTable.userId))
+          .where(and(eq(projectMembersTable.projectId, projectId), eq(projectMembersTable.status, "active")));
+        res.json(directory.map(row => ({ ...row, userEmail: "", userCompanyName: "", userCompanyId: null })));
+        return;
+      }
       const members = await db
         .select()
         .from(projectMembersTable)

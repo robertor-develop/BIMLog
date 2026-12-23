@@ -38,7 +38,7 @@ export function Register() {
   });
   const [error, setError] = useState("");
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
-  const passwordValid = form.password.length >= 8;
+  const passwordValid = form.password.length >= 12;
   const BASE=import.meta.env.BASE_URL?.replace(/\/$/,"")||"";
   useEffect(()=>{
     const changed=()=>{
@@ -181,7 +181,7 @@ export function Register() {
             autoComplete="new-password"
             aria-invalid={Boolean(form.password) && !passwordValid}
           />
-          <p className="mt-1 text-xs text-muted-foreground">{tt("Use at least 8 characters.", "Use al menos 8 caracteres.")}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{tt("Use at least 12 characters.", "Use al menos 12 caracteres.")}</p>
         </div>
       </div>
 

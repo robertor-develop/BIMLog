@@ -37,6 +37,6 @@ export function FeatureAccessInspector(){
     {loading&&<p role="status">{tt('Loading available feature keys…','Cargando claves de funciones…')}</p>}
     {error&&<p role="alert">{error} <button onClick={()=>loading?undefined:features.length?void inspect():setRetry(value=>value+1)}>{tt('Retry','Reintentar')}</button></p>}
     {!loading&&!error&&features.length===0&&<p>{tt('No catalog features available.','No hay funciones de catálogo disponibles.')}</p>}
-    {result&&<div role="status"><p>{tt('Read-only inspection complete. Project','Consulta completada. Proyecto')}: {result.project||tt('no project context','sin contexto de proyecto')}</p>{renderDecision(result.entitlement,tt('Effective entitlement','Habilitación efectiva'))}{renderDecision(result.policy,tt('Policy resolution','Resolución de política'))}<Link href="/settings">{tt('Open Settings to review governed policies','Abrir Configuración para revisar políticas gobernadas')}</Link></div>}
+    {result&&<div role="status"><p>{tt('Read-only inspection complete. Project','Consulta completada. Proyecto')}: {result.project||tt('no project context','sin contexto de proyecto')}</p>{renderDecision(result.entitlement,tt('Effective entitlement','Habilitación efectiva'))}{renderDecision(result.policy,tt('Policy resolution','Resolución de política'))}<Link href="/settings/company-profile">{tt('Open Settings to review governed policies','Abrir Configuración para revisar políticas gobernadas')}</Link></div>}
   </main>;
 }

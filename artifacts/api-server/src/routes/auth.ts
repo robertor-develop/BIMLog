@@ -1,6 +1,8 @@
 import { Router, type IRouter } from "express";
 import bcrypt from "bcryptjs";
-import { randomBytes } from "crypto";
+import { reserveSignIn, releaseSuccessfulSignIn } from "../lib/sign-in-limit";
+import { createHash, randomBytes } from "crypto";
+const resetDigest = (token: string) => createHash("sha256").update(token).digest("hex");
 import { db } from "@workspace/db";
 import {
   usersTable,
@@ -46,6 +48,9 @@ class RegistrationConflictError extends Error {}
 router.post("/auth/register", async (req, res) => {
   try {
     const body = RegisterBody.parse(req.body);
+    if (body.password.length < 12) {
+      res.status(400).json({ error: "Password must be at least 12 characters" }); return;
+    }
     const invitationToken = req.body?.invitationToken;
     const email = normalizeInvitationEmail(body.email);
     await waitForProjectInvitationMigration();
@@ -194,6 +199,11 @@ router.post("/auth/login", async (req, res) => {
   try {
     const body = LoginBody.parse(req.body);
     const email = body.email.trim().toLowerCase();
+    const address = req.ip || req.socket.remoteAddress || "unknown";
+    if (!await reserveSignIn(email, address)) {
+      res.set("Retry-After", "60").status(429).json({ error: "Too many sign-in attempts. Try again in one minute." });
+      return;
+    }
     const users = await db
       .select()
       .from(usersTable)
@@ -210,6 +220,7 @@ router.post("/auth/login", async (req, res) => {
 
     const user = users[0];
     const valid = await bcrypt.compare(body.password, user.passwordHash);
+    if (valid) await releaseSuccessfulSignIn(email, address);
     if (!valid) {
       res.status(401).json({ error: "Invalid credentials" });
       return;
@@ -612,7 +623,7 @@ router.post("/auth/forgot-password", async (req, res) => {
     await db
       .update(usersTable)
       .set({
-        passwordResetToken: token,
+        passwordResetToken: resetDigest(token),
         passwordResetExpires: expires,
       })
       .where(eq(usersTable.id, user.id));
@@ -642,19 +653,19 @@ router.post("/auth/reset-password", async (req, res) => {
       token?: string;
       password?: string;
     };
-    if (!token || !password) {
+    if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token) || typeof password !== "string" || !password) {
       res.status(400).json({ error: "Token and password are required" });
       return;
     }
-    if (password.length < 8) {
-      res.status(400).json({ error: "Password must be at least 8 characters" });
+    if (password.length < 12) {
+      res.status(400).json({ error: "Password must be at least 12 characters" });
       return;
     }
     const now = new Date();
     const [user] = await db
       .select()
       .from(usersTable)
-      .where(eq(usersTable.passwordResetToken, token))
+      .where(eq(usersTable.passwordResetToken, resetDigest(token)))
       .limit(1);
     if (
       !user ||
@@ -665,14 +676,16 @@ router.post("/auth/reset-password", async (req, res) => {
       return;
     }
     const hashed = await bcrypt.hash(password, 10);
-    await db
+    const [changed] = await db
       .update(usersTable)
       .set({
         passwordHash: hashed,
         passwordResetToken: null,
         passwordResetExpires: null,
       })
-      .where(eq(usersTable.id, user.id));
+      .where(sql`${usersTable.id} = ${user.id} and ${usersTable.passwordResetToken} = ${resetDigest(token)} and ${usersTable.passwordResetExpires} > now()`)
+      .returning({ id: usersTable.id });
+    if (!changed) { res.status(400).json({ error: "Invalid or expired reset token" }); return; }
     res.json({ message: "Password updated successfully" });
   } catch (error) {
     res.status(500).json({ error: "Failed to reset password" });

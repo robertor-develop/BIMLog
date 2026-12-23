@@ -76,10 +76,27 @@ function ConnectionBadge({
   );
 }
 
+function useCapture(issue: LensNextIssue, key: string, setLoad: (load: LensNextImageLoad) => void) {
+  const [image, setImage] = React.useState<{ key: string; src: string }>();
+  const loader = issue.loadCapture;
+  React.useEffect(() => {
+    if (!loader) return;
+    const controller = new AbortController();
+    loader(controller.signal).then(src => {
+      if (!controller.signal.aborted) setImage({ key, src });
+    }, () => {
+      if (!controller.signal.aborted) setLoad({ key, status: "error" });
+    });
+    return () => controller.abort();
+  }, [loader, key, setLoad]);
+  return loader ? (image?.key === key ? image.src : undefined) : issue.screenshotUrl ?? undefined;
+}
+
 function Thumbnail({ issue }: { issue: LensNextIssue }) {
   const { tt } = useI18n();
   const [load, setLoad] = React.useState<LensNextImageLoad | null>(null);
   const imageKey = lensNextCaptureKey(issue);
+  const src = useCapture(issue, imageKey, setLoad);
   const status = lensNextImageStatus(load, imageKey, issue.screenshotUrl);
   if (status === "missing") {
     return (
@@ -109,7 +126,7 @@ function Thumbnail({ issue }: { issue: LensNextIssue }) {
     <span className="lens-next__thumbnail-frame" aria-busy={status === "loading"}>
       <img
         className="lens-next__thumbnail"
-        src={issue.screenshotUrl ?? undefined}
+        src={src}
         alt={status === "loaded" ? `${tt("Captured image for issue", "Imagen capturada para la incidencia")} ${displayCode(issue)}` : ""}
         data-load-state={status}
         loading="lazy"
@@ -128,6 +145,7 @@ function CapturedView({ issue }: { issue: LensNextIssue }) {
   const [load, setLoad] = React.useState<LensNextImageLoad | null>(null);
   const [attempt, setAttempt] = React.useState(0);
   const imageKey = lensNextCaptureKey(issue, attempt);
+  const src = useCapture(issue, imageKey, setLoad);
   const status = lensNextImageStatus(load, imageKey, issue.screenshotUrl);
   return (
     <figure className="lens-next__captured-view">
@@ -138,7 +156,7 @@ function CapturedView({ issue }: { issue: LensNextIssue }) {
         </div>
       ) : (
         <div className="lens-next__captured-image-frame" aria-busy={status === "loading"}>
-          <img key={imageKey} src={issue.screenshotUrl ?? undefined} data-load-state={status} alt={status === "loaded" ? `${tt("Captured BIMLog view for issue", "Vista BIMLog capturada para la incidencia")} ${displayCode(issue)}` : ""} decoding="async" onLoad={() => setLoad({ key: imageKey, status: "loaded" })} onError={() => setLoad({ key: imageKey, status: "error" })} />
+          <img key={imageKey} src={src} data-load-state={status} alt={status === "loaded" ? `${tt("Captured BIMLog view for issue", "Vista BIMLog capturada para la incidencia")} ${displayCode(issue)}` : ""} decoding="async" onLoad={() => setLoad({ key: imageKey, status: "loaded" })} onError={() => setLoad({ key: imageKey, status: "error" })} />
           {status === "loading" && <span className="lens-next__captured-image-loading" role="status">{tt("Loading stored capture…", "Cargando captura guardada…")}</span>}
         </div>
       )}

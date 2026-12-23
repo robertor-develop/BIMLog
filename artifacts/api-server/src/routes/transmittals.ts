@@ -1,3 +1,4 @@
+import { lockRegister, nextOfficialNumber } from "../lib/official-number";
 import { Router } from "express";
 import { db } from "@workspace/db";
 import {
@@ -211,12 +212,7 @@ export function renderTransmittalsCurrentViewPdf(args: {
   return { title, filename, contentHash, buffer };
 }
 
-async function nextTransmittalNumber(projectId: number, projectCode: string): Promise<string> {
-  const existing = await db.select({ id: transmittalsTable.id })
-    .from(transmittalsTable).where(eq(transmittalsTable.projectId, projectId));
-  const seq = String(existing.length + 1).padStart(4, "0");
-  return `T-${projectCode}-${seq}`;
-}
+
 
 // ── GET /projects/:projectId/transmittals ─────────────────────────────────────
 router.get("/projects/:projectId/transmittals", authMiddleware, requireProjectMember(), async (req, res) => {
@@ -238,28 +234,30 @@ router.post("/projects/:projectId/transmittals", authMiddleware, requirePermissi
   if (!body.title) { res.status(400).json({ error: "title required" }); return; }
   try {
     const project = await db.select({ code: projectsTable.code }).from(projectsTable).where(eq(projectsTable.id, projectId)).limit(1);
-    const number = await nextTransmittalNumber(projectId, project[0]?.code ?? "PRJ");
+    const tx = await db.transaction(async writer => {
+      const number = await nextOfficialNumber(writer, projectId, "T", project[0]?.code ?? "PRJ");
+      const [tx] = await writer.insert(transmittalsTable).values({
+        projectId, number, title: body.title!,
+        purpose: body.purpose ?? null,
+        sentById: req.user!.userId,
+        sentTo: body.sent_to ?? null,
+        status: "draft",
+      }).returning();
 
-    const [tx] = await db.insert(transmittalsTable).values({
-      projectId, number, title: body.title,
-      purpose: body.purpose ?? null,
-      sentById: req.user!.userId,
-      sentTo: body.sent_to ?? null,
-      status: "draft",
-    }).returning();
+      if (body.items?.length) {
+        await writer.insert(transmittalItemsTable).values(
+          body.items.map(i => ({ transmittalId: tx.id, fileId: i.file_id ?? null, description: i.description ?? null, revision: i.revision ?? null }))
+        );
+      }
 
-    if (body.items?.length) {
-      await db.insert(transmittalItemsTable).values(
-        body.items.map(i => ({ transmittalId: tx.id, fileId: i.file_id ?? null, description: i.description ?? null, revision: i.revision ?? null }))
-      );
-    }
-
-    await db.insert(activityLogTable).values({
-      projectId, userId: req.user!.userId,
-      userFullName: req.user!.fullName, userCompanyName: req.user!.companyName,
-      actionType: "create", entityType: "transmittal", entityId: tx.id,
-      fileNameBefore: null, fileNameAfter: null,
-      details: `Created transmittal ${number}: ${body.title}`,
+      await writer.insert(activityLogTable).values({
+        projectId, userId: req.user!.userId,
+        userFullName: req.user!.fullName, userCompanyName: req.user!.companyName,
+        actionType: "create", entityType: "transmittal", entityId: tx.id,
+        fileNameBefore: null, fileNameAfter: null,
+        details: `Created transmittal ${number}: ${body.title}`,
+      });
+      return tx;
     });
     res.status(201).json(tx);
   } catch (err) {
@@ -609,40 +607,45 @@ ${chunk}`
         }
       }
 
-      const existingTx = await db.select({ number: transmittalsTable.number })
-        .from(transmittalsTable).where(eq(transmittalsTable.projectId, projectId));
-      const usedTxNums = new Set(existingTx.map(r => r.number));
-      const getDrfTx = (num: string): string => {
-        if (!usedTxNums.has(num)) return num;
-        let i = 1;
-        while (usedTxNums.has(`${num}-DRF-${String(i).padStart(3,"0")}`)) i++;
-        return `${num}-DRF-${String(i).padStart(3,"0")}`;
-      };
-      let imported = 0;
-      const renamedTx: { original: string; renamed: string }[] = [];
-      for (const r of records) {
-        if (!r.title && !r.number) continue;
-        const proposed = r.number || `T-${String(imported + 1).padStart(3, "0")}`;
-        const finalNum = getDrfTx(proposed);
-        if (finalNum !== proposed) renamedTx.push({ original: proposed, renamed: finalNum });
-        usedTxNums.add(finalNum);
-        await db.insert(transmittalsTable).values({
-          projectId,
-          number: finalNum,
-          title: r.title || "Imported Transmittal",
-          purpose: r.purpose || null,
-          sentById: req.user!.userId,
-          sentTo: r.recipient ? [r.recipient] : [],
-          status: r.status || "draft",
-          sentAt: r.sentDate ? new Date(r.sentDate) : null,
+      const importFilename = req.file.originalname;
+      const { imported, renamedTx } = await db.transaction(async writer => {
+        await lockRegister(writer, projectId, "T");
+        const existingTx = await writer.select({ number: transmittalsTable.number })
+          .from(transmittalsTable).where(eq(transmittalsTable.projectId, projectId));
+        const usedTxNums = new Set(existingTx.map(r => r.number));
+        const getDrfTx = (num: string): string => {
+          if (!usedTxNums.has(num)) return num;
+          let i = 1;
+          while (usedTxNums.has(`${num}-DRF-${String(i).padStart(3,"0")}`)) i++;
+          return `${num}-DRF-${String(i).padStart(3,"0")}`;
+        };
+        let imported = 0;
+        const renamedTx: { original: string; renamed: string }[] = [];
+        for (const r of records) {
+          if (!r.title && !r.number) continue;
+          const proposed = r.number || `T-${String(imported + 1).padStart(3, "0")}`;
+          const finalNum = getDrfTx(proposed);
+          if (finalNum !== proposed) renamedTx.push({ original: proposed, renamed: finalNum });
+          usedTxNums.add(finalNum);
+          await writer.insert(transmittalsTable).values({
+            projectId,
+            number: finalNum,
+            title: r.title || "Imported Transmittal",
+            purpose: r.purpose || null,
+            sentById: req.user!.userId,
+            sentTo: r.recipient ? [r.recipient] : [],
+            status: r.status || "draft",
+            sentAt: r.sentDate ? new Date(r.sentDate) : null,
+          });
+          imported++;
+        }
+        await writer.insert(activityLogTable).values({
+          projectId, userId: req.user!.userId,
+          userFullName: req.user!.fullName ?? "", userCompanyName: req.user!.companyName ?? "",
+          actionType: "import", entityType: "transmittal", entityId: projectId,
+          details: `Imported ${imported} transmittals from ${importFilename}`,
         });
-        imported++;
-      }
-      await db.insert(activityLogTable).values({
-        projectId, userId: req.user!.userId,
-        userFullName: req.user!.fullName ?? "", userCompanyName: req.user!.companyName ?? "",
-        actionType: "import", entityType: "transmittal", entityId: projectId,
-        details: `Imported ${imported} transmittals from ${req.file.originalname}`,
+        return { imported, renamedTx };
       });
       res.json({ imported, message: `${imported} transmittals imported`, renamed: renamedTx, renameCount: renamedTx.length });
     } catch (err) {

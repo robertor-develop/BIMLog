@@ -8,7 +8,7 @@ import { Client as ReplitObjectStorageClient } from "@replit/object-storage";
 const PROVEN = ["exact-bytes", "atomic-create", "shared-root", "restart-persistence", "sha256-verification", "bounded-read"] as const;
 type Capability = typeof PROVEN[number];
 export type StorageHealth = { backendId: string; backendType: "durable-filesystem" | "replit-app-storage" | "local-test"; healthy: true; capabilities: readonly Capability[]; maxReadBytes: number; backupContract: { required: true; format: "opaque-key-v1"; integrity: "sha256"; restoreVerification: "exact-bytes-and-sha256" } };
-export interface StorageAdapter { upload(bytes: Buffer, projectId: number | string, filename: string): Promise<string>; download(key: string): Promise<Buffer>; downloadBounded(key: string, maxBytes: number): Promise<Buffer>; delete(key: string, options?: { retentionHold?: boolean }): Promise<void>; health(): Promise<StorageHealth>; }
+export interface StorageAdapter { readonly maxReadBytes?: number; upload(bytes: Buffer, projectId: number | string, filename: string): Promise<string>; download(key: string): Promise<Buffer>; downloadBounded(key: string, maxBytes: number): Promise<Buffer>; delete(key: string, options?: { retentionHold?: boolean }): Promise<void>; health(): Promise<StorageHealth>; }
 const KEY = /^[a-f0-9]{2}\/[a-f0-9]{2}\/[a-f0-9]{64}$/;
 const MAX_BOUNDED_DOWNLOAD_BYTES = Math.min(bufferConstants.MAX_LENGTH, 0x7fffffff);
 type Options = { backendId?: string; backendType?: StorageHealth["backendType"]; capabilities?: readonly Capability[]; maxReadBytes?: number; faultAt?: "write" | "fsync" };
@@ -27,7 +27,7 @@ function storageError(code: string) { return Object.assign(new Error(code), { co
 function sameObject(left: fs.BigIntStats, right: fs.BigIntStats) { return left.dev === right.dev && left.ino === right.ino; }
 
 export class LocalDiskStorageAdapter implements StorageAdapter {
-  private readonly root: string; private readonly backendId: string; private readonly backendType: StorageHealth["backendType"]; private readonly capabilities: readonly Capability[]; private readonly maxReadBytes: number; private readonly faultAt?: Options["faultAt"];
+  private readonly root: string; private readonly backendId: string; private readonly backendType: StorageHealth["backendType"]; private readonly capabilities: readonly Capability[]; readonly maxReadBytes: number; private readonly faultAt?: Options["faultAt"];
   constructor(root: string, options: Options = {}) {
     if (!path.isAbsolute(root)) throw new Error("STORAGE_ROOT_MUST_BE_ABSOLUTE");
     this.root = path.resolve(root); this.backendId = options.backendId ?? "local-test"; this.backendType = options.backendType ?? "local-test"; this.capabilities = Object.freeze([...(options.capabilities ?? PROVEN)]); this.maxReadBytes = options.maxReadBytes ?? MAX_BOUNDED_DOWNLOAD_BYTES; this.faultAt = options.faultAt;
@@ -97,7 +97,7 @@ export class LocalDiskStorageAdapter implements StorageAdapter {
 
 export class ReplitAppStorageAdapter implements StorageAdapter {
   private readonly prefix = "bimlog-feedback/v1";
-  constructor(private readonly client: ReplitStorageClient, private readonly backendId: string, private readonly maxReadBytes: number) {
+  constructor(private readonly client: ReplitStorageClient, private readonly backendId: string, readonly maxReadBytes: number) {
     if (!/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(backendId) || !Number.isSafeInteger(maxReadBytes) || maxReadBytes <= 0 || maxReadBytes > MAX_BOUNDED_DOWNLOAD_BYTES) throw new Error("STORAGE_BINDING_INVALID");
   }
   private objectName(key: string) { if (!KEY.test(key)) throw storageError("STORAGE_KEY_INVALID"); return `${this.prefix}/${key}`; }

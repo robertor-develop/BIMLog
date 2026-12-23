@@ -1,3 +1,4 @@
+import { lockRegister, nextOfficialNumber } from "../lib/official-number";
 import { Router } from "express";
 import { db } from "@workspace/db";
 import {
@@ -25,12 +26,7 @@ import { getAnthropicClientForUser, sendAiUsageError } from "../lib/ai-usage";
 
 const router: Router = Router();
 
-async function nextCONumber(projectId: number, projectCode: string): Promise<string> {
-  const existing = await db.select({ id: changeOrdersTable.id })
-    .from(changeOrdersTable).where(eq(changeOrdersTable.projectId, projectId));
-  const seq = String(existing.length + 1).padStart(4, "0");
-  return `CO-${projectCode}-${seq}`;
-}
+
 
 // ── GET /projects/:projectId/change-orders ────────────────────────────────────
 router.get("/projects/:projectId/change-orders", authMiddleware, requireProjectMember(), async (req, res) => {
@@ -45,6 +41,10 @@ router.get("/projects/:projectId/change-orders", authMiddleware, requireProjectM
   }
 });
 
+function validImpact(value: unknown) {
+  return value == null || value === "" || (typeof value === "string" && /^-?\d{1,18}(?:\.\d{1,6})?$/.test(value.trim()));
+}
+
 // ── POST /projects/:projectId/change-orders ───────────────────────────────────
 router.post("/projects/:projectId/change-orders", authMiddleware, requirePermission("admin", "write"), async (req, res) => {
   const projectId = Number(req.params.projectId);
@@ -54,28 +54,31 @@ router.post("/projects/:projectId/change-orders", authMiddleware, requirePermiss
     initiated_by_company?: string;
   };
   if (!body.title) { res.status(400).json({ error: "title required" }); return; }
+  if (!validImpact(body.contract_value_impact)) { res.status(422).json({ error: "Enter a decimal contract impact." }); return; }
   try {
     const project = await db.select({ code: projectsTable.code }).from(projectsTable).where(eq(projectsTable.id, projectId)).limit(1);
-    const number = await nextCONumber(projectId, project[0]?.code ?? "PRJ");
+    const co = await db.transaction(async writer => {
+      const number = await nextOfficialNumber(writer, projectId, "CO", project[0]?.code ?? "PRJ");
+      const [co] = await writer.insert(changeOrdersTable).values({
+        projectId, number, title: body.title!,
+        description: body.description ?? null,
+        status: "draft",
+        initiatedById: req.user!.userId,
+        initiatedByCompany: body.initiated_by_company ?? null,
+        contractValueImpact: body.contract_value_impact ?? null,
+        scheduleImpactDays: body.schedule_impact_days ?? null,
+        linkedRfiIds: body.linked_rfi_ids ?? null,
+        linkedSubmittalIds: body.linked_submittal_ids ?? null,
+      }).returning();
 
-    const [co] = await db.insert(changeOrdersTable).values({
-      projectId, number, title: body.title,
-      description: body.description ?? null,
-      status: "draft",
-      initiatedById: req.user!.userId,
-      initiatedByCompany: body.initiated_by_company ?? null,
-      contractValueImpact: body.contract_value_impact ?? null,
-      scheduleImpactDays: body.schedule_impact_days ?? null,
-      linkedRfiIds: body.linked_rfi_ids ?? null,
-      linkedSubmittalIds: body.linked_submittal_ids ?? null,
-    }).returning();
-
-    await db.insert(activityLogTable).values({
-      projectId, userId: req.user!.userId,
-      userFullName: req.user!.fullName, userCompanyName: req.user!.companyName,
-      actionType: "create", entityType: "change_order", entityId: co.id,
-      fileNameBefore: null, fileNameAfter: null,
-      details: `Created change order ${number}: ${body.title}`,
+      await writer.insert(activityLogTable).values({
+        projectId, userId: req.user!.userId,
+        userFullName: req.user!.fullName, userCompanyName: req.user!.companyName,
+        actionType: "create", entityType: "change_order", entityId: co.id,
+        fileNameBefore: null, fileNameAfter: null,
+        details: `Created change order ${number}: ${body.title}`,
+      });
+      return co;
     });
     res.status(201).json(co);
   } catch (err) {
@@ -319,13 +322,28 @@ router.patch("/projects/:projectId/change-orders/:changeOrderId", authMiddleware
     const updates: Record<string, unknown> = { updatedAt: new Date() };
     if (body.title !== undefined)               updates.title              = body.title;
     if (body.description !== undefined)         updates.description        = body.description;
+    if (!validImpact(body.contract_value_impact)) { res.status(422).json({ error: "Enter a decimal contract impact." }); return; }
     if (body.contract_value_impact !== undefined) updates.contractValueImpact = body.contract_value_impact;
     if (body.schedule_impact_days !== undefined)  updates.scheduleImpactDays = body.schedule_impact_days;
     if (body.linked_rfi_ids !== undefined)        updates.linkedRfiIds       = body.linked_rfi_ids;
     if (body.linked_submittal_ids !== undefined)  updates.linkedSubmittalIds = body.linked_submittal_ids;
-    const [updated] = await db.update(changeOrdersTable).set(updates as any)
-      .where(and(eq(changeOrdersTable.id, coId), eq(changeOrdersTable.projectId, projectId))).returning();
+    const updated = await db.transaction(async tx => {
+      const [before] = await tx.select().from(changeOrdersTable)
+        .where(and(eq(changeOrdersTable.id, coId), eq(changeOrdersTable.projectId, projectId), isNull(changeOrdersTable.deletedAt))).for("update");
+      if (!before) return null;
+      if (before.status !== "draft") return "locked";
+      const [after] = await tx.update(changeOrdersTable).set(updates)
+        .where(and(eq(changeOrdersTable.id, coId), eq(changeOrdersTable.projectId, projectId), eq(changeOrdersTable.status, "draft"))).returning();
+      if (!after) throw new Error("Draft changed during update");
+      await tx.insert(activityLogTable).values({
+        projectId, userId: req.user!.userId, userFullName: req.user!.fullName,
+        userCompanyName: req.user!.companyName, actionType: "update", entityType: "change_order", entityId: coId,
+        details: JSON.stringify({ before, after }),
+      });
+      return after;
+    });
     if (!updated) { res.status(404).json({ error: "Not found" }); return; }
+    if (updated === "locked") { res.status(409).json({ code: "CHANGE_ORDER_REVISION_REQUIRED", error: "Create a revision for a submitted change order." }); return; }
     res.json(updated);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Internal server error" });
@@ -335,7 +353,7 @@ router.patch("/projects/:projectId/change-orders/:changeOrderId", authMiddleware
 // ── POST submit / approve / reject ────────────────────────────────────────────
 for (const action of ["submit", "approve", "reject"] as const) {
   const statusMap = { submit: "pending_approval", approve: "approved", reject: "rejected" } as const;
-  router.post(`/projects/:projectId/change-orders/:changeOrderId/${action}`, authMiddleware, requirePermission("admin", "write"), async (req, res) => {
+  router.post(`/projects/:projectId/change-orders/:changeOrderId/${action}`, authMiddleware, action === "submit" ? requirePermission("admin", "write") : requirePermission("admin"), async (req, res) => {
     const projectId = Number(req.params.projectId);
     const coId = Number(req.params.changeOrderId);
     try {
@@ -343,8 +361,9 @@ for (const action of ["submit", "approve", "reject"] as const) {
       if (action === "approve") { updates.approvedById = req.user!.userId; updates.approvedAt = new Date(); }
       const requiredStatus=action==="submit"?"draft":"pending_approval";
       const updatedCo=await db.transaction(async transaction=>{
-      const [existing]=await transaction.select({id:changeOrdersTable.id,status:changeOrdersTable.status}).from(changeOrdersTable).where(and(eq(changeOrdersTable.id,coId),eq(changeOrdersTable.projectId,projectId))).limit(1);
+      const [existing]=await transaction.select().from(changeOrdersTable).where(and(eq(changeOrdersTable.id,coId),eq(changeOrdersTable.projectId,projectId),isNull(changeOrdersTable.deletedAt))).limit(1).for("update");
       if(!existing)throw new Error("CHANGE_ORDER_NOT_FOUND");
+      if (action !== "submit" && existing.initiatedById === req.user!.userId) throw new Error("INDEPENDENT_APPROVER_REQUIRED");
       if(existing.status!==requiredStatus)throw new Error("CHANGE_ORDER_TRANSITION_INVALID");
       const [updatedCo] = await transaction.update(changeOrdersTable).set(updates as any)
         .where(and(eq(changeOrdersTable.id, coId), eq(changeOrdersTable.projectId, projectId),eq(changeOrdersTable.status,requiredStatus)))
@@ -355,7 +374,7 @@ for (const action of ["submit", "approve", "reject"] as const) {
         userFullName: req.user!.fullName, userCompanyName: req.user!.companyName,
         actionType: action, entityType: "change_order", entityId: coId,
         fileNameBefore: null, fileNameAfter: null,
-        details: `Change order ${action}ed`,
+        details: JSON.stringify({ action, before: existing, after: updatedCo }),
       });
       return updatedCo;
       });
@@ -375,6 +394,7 @@ for (const action of ["submit", "approve", "reject"] as const) {
       }
       res.json({ ok: true, status: statusMap[action] });
     } catch (err) {
+      if (err instanceof Error && err.message === "INDEPENDENT_APPROVER_REQUIRED") { res.status(403).json({code:err.message,error:"A different authorized reviewer is required."});return; }
       if(err instanceof Error&&err.message==="CHANGE_ORDER_NOT_FOUND"){res.status(404).json({error:"Not found"});return;}
       if(err instanceof Error&&err.message==="CHANGE_ORDER_TRANSITION_INVALID"){res.status(409).json({error:"Change order state changed or transition is not allowed. Reload saved status before retrying.",code:"CHANGE_ORDER_TRANSITION_INVALID"});return;}
       res.status(500).json({ error: err instanceof Error ? err.message : "Internal server error" });
@@ -413,7 +433,7 @@ Return JSON only: { "description": "...", "suggested_cost_impact": "...", "sugge
     });
     const text = msg.content[0]?.type === "text" ? msg.content[0].text : "{}";
     const parsed = JSON.parse(text.replace(/```json\n?|```/g, "").trim());
-    await db.update(changeOrdersTable).set({ aiDraftUsed: true, updatedAt: new Date() }).where(eq(changeOrdersTable.id, coId));
+    await db.update(changeOrdersTable).set({ aiDraftUsed: true, updatedAt: new Date() }).where(and(eq(changeOrdersTable.id, coId), eq(changeOrdersTable.projectId, projectId), eq(changeOrdersTable.status, "draft"), isNull(changeOrdersTable.deletedAt)));
     res.json(parsed);
   } catch (err) {
     if (sendAiUsageError(res, err)) return;
@@ -529,7 +549,7 @@ ${chunk}`
       } // end else (non-PDF)
 
       const forceImport = req.body?.forceImport === "true";
-      if(!Array.isArray(records)||!records.every(record=>record&&typeof record==="object"&&(typeof record.title==="string"||typeof record.number==="string")&&(record.status===undefined||["draft","pending_approval","approved","rejected"].includes(record.status)))){res.status(400).json({error:"IMPORT_RECORDS_INVALID"});return;}
+      if(!Array.isArray(records)||!records.every(record=>record&&typeof record==="object"&&validImpact(record.contractValueImpact)&&(typeof record.title==="string"||typeof record.number==="string")&&(record.status===undefined||["draft","pending_approval","approved","rejected"].includes(record.status)))){res.status(400).json({error:"IMPORT_RECORDS_INVALID"});return;}
       if (!forceImport && records.length > 0) {
         const { checkImportIntelligence } = await import("../lib/import-intelligence");
         const intelligence = await checkImportIntelligence(req.user!.userId, projectId, records, "change_order",true);
@@ -540,7 +560,7 @@ ${chunk}`
       }
 
       const {imported,renamedCo}=await db.transaction(async transaction=>{
-        await transaction.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`change-order-import:${projectId}`}))`);
+        await lockRegister(transaction, projectId, "CO");
       const existingCo = await transaction.select({ number: changeOrdersTable.number })
         .from(changeOrdersTable).where(eq(changeOrdersTable.projectId, projectId));
       const usedCoNums = new Set(existingCo.map(r => r.number));
@@ -592,40 +612,23 @@ router.delete("/projects/:projectId/change-orders/:changeOrderId",
     const changeOrderId = Number(req.params.changeOrderId);
     const reason = (req.body?.reason as string | undefined) ?? null;
     try {
-      const [existing] = await db.select().from(changeOrdersTable)
-        .where(and(eq(changeOrdersTable.id, changeOrderId), eq(changeOrdersTable.projectId, projectId)));
-      if (!existing) { res.status(404).json({ error: "not_found" }); return; }
-
-      await db.update(changeOrdersTable)
-        .set({ deletedAt: new Date(), deleteReason: reason })
-        .where(and(eq(changeOrdersTable.id, changeOrderId), eq(changeOrdersTable.projectId, projectId)));
-
-      await db.delete(changeOrderDocumentsTable).where(eq(changeOrderDocumentsTable.changeOrderId, changeOrderId));
-
-      await db.delete(linkedItemsTable).where(and(
-        eq(linkedItemsTable.projectId, projectId),
-        or(
-          and(eq(linkedItemsTable.fromType, "change_order"), eq(linkedItemsTable.fromId, changeOrderId)),
-          and(eq(linkedItemsTable.toType, "change_order"), eq(linkedItemsTable.toId, changeOrderId)),
-        ),
-      ));
-
-      await db.insert(activityLogTable).values({
-        projectId, userId: req.user!.userId,
-        userFullName: req.user!.fullName ?? "",
-        userCompanyName: req.user!.companyName ?? "",
-        actionType: "delete", entityType: "change_order", entityId: changeOrderId,
-        details: JSON.stringify({ reason, number: existing.number, title: existing.title }),
+      const retired = await db.transaction(async tx => {
+        const [before] = await tx.select().from(changeOrdersTable)
+          .where(and(eq(changeOrdersTable.id, changeOrderId), eq(changeOrdersTable.projectId, projectId), isNull(changeOrdersTable.deletedAt))).for("update");
+        if (!before) return "missing";
+        if (before.status !== "draft") return "locked";
+        const [after] = await tx.update(changeOrdersTable).set({ deletedAt: new Date(), deleteReason: reason })
+          .where(and(eq(changeOrdersTable.id, changeOrderId), eq(changeOrdersTable.projectId, projectId), eq(changeOrdersTable.status,"draft"))).returning();
+        if (!after) throw new Error("Draft changed during retirement");
+        await tx.insert(activityLogTable).values({
+          projectId, userId: req.user!.userId, userFullName: req.user!.fullName ?? "",
+          userCompanyName: req.user!.companyName ?? "", actionType: "delete", entityType: "change_order", entityId: changeOrderId,
+          details: JSON.stringify({ before, after, reason }),
+        });
+        return "retired";
       });
-
-      await db.insert(agentInsightsTable).values({
-        projectId, agentType: "change_order", entityType: "change_order", entityId: changeOrderId,
-        insightType: "delete_pattern",
-        message: `Change order ${existing.number} deleted: ${reason ?? "no reason"}`,
-        recommendation: "Track change-order deletes to detect scope-creep churn.",
-        severity: "info",
-      });
-
+      if (retired === "missing") { res.status(404).json({ error: "not_found" }); return; }
+      if (retired === "locked") { res.status(409).json({ error: "Submitted records must be retained.", code: "CHANGE_ORDER_REVISION_REQUIRED" }); return; }
       res.json({ success: true });
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
