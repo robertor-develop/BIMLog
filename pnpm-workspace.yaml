@@ -56,8 +56,8 @@ overrides:
   'cross-spawn@7': 7.1.2
   'fast-xml-parser@5': 5.12.1
   'semver@7': 7.8.6
-  'minimatch@9': 11.0.22
-  'unzipper@0.10.14': 0.12.5
+  'glob@10>minimatch': 11.0.22
+  'exceljs>unzipper': 0.12.5
   body-parser: 2.4.0
   deepmerge: file:vendor/deepmerge-safe
   follow-redirects: 1.16.2

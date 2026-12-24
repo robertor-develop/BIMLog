@@ -452,6 +452,7 @@ async function assembleRuntimeFromInstalledGraph(
     return undefined;
   };
   const approvedSecurityOverrideContracts = new Set([
+    "unzipper|^0.10.11|0.12.5",
     "uuid|^8.3.0|11.1.1",
     "uuid|^9.0.0|11.1.1",
     "uuid|^9.0.1|11.1.1",
@@ -463,6 +464,11 @@ async function assembleRuntimeFromInstalledGraph(
     return separator > 0 ? lockKey.slice(0, separator) : lockKey;
   };
   const hasApprovedSecurityOverride = (packageName: string, declaredSpec: string, version: string, issuer: IssuerBinding) => {
+    if (issuer.type === "package" && issuer.lockKey === "glob@10.5.0" &&
+        packageName === "minimatch" && declaredSpec === "^9.0.4" && version === "11.0.22") {
+      const overrides = findYamlBlock(lockLines, 0, "overrides");
+      return overrides !== null && readYamlScalar(overrides, 2, "glob@10>minimatch") === version;
+    }
     if (!approvedSecurityOverrideContracts.has(`${packageName}|${declaredSpec}|${version}`)) return false;
     if (issuer.type !== "package") return false;
     const issuerName = packageNameFromLockKey(issuer.lockKey);
