@@ -370,7 +370,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/submittals.ts",
-      "line": 1322,
+      "line": 1309,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",
@@ -380,7 +380,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/submittals.ts",
-      "line": 1384,
+      "line": 1371,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",
@@ -390,7 +390,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/submittals.ts",
-      "line": 1461,
+      "line": 1448,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",
@@ -400,7 +400,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/submittals.ts",
-      "line": 2015,
+      "line": 2002,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",
@@ -410,7 +410,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/submittals.ts",
-      "line": 2068,
+      "line": 2055,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",
@@ -420,7 +420,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/submittals.ts",
-      "line": 2147,
+      "line": 2134,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",
@@ -430,7 +430,7 @@
     },
     {
       "file": "artifacts/api-server/src/routes/submittals.ts",
-      "line": 2168,
+      "line": 2155,
       "provider": "anthropic",
       "acquisition": "getAnthropicClientForUser",
       "sourceContext": "authenticated route or project-scoped import context",

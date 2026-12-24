@@ -1353,7 +1353,7 @@ export function RfisTab({ projectId, canWrite = true }: { projectId: number; can
               {w("RFI Report Settings", "Ajustes Reporte RFI", lang)}
             </Button>
           )}
-          <>
+          {canWrite && <>
               <input
                 ref={importFileInputRef}
                 type="file"
@@ -1367,8 +1367,8 @@ export function RfisTab({ projectId, canWrite = true }: { projectId: number; can
                   ? w("Importing...", "Importando...", lang)
                   : w("Import CSV or PDF", "Importar CSV o PDF", lang)}
               </Button>
-          </>
-          {importMsg && (
+          </>}
+          {canWrite && importMsg && (
             <div role="status" aria-live="polite" style={{ background: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: 8, padding: "10px 14px", color: "#1D4ED8", fontSize: 13, marginTop: 10 }}>
               {importMsg}
             </div>

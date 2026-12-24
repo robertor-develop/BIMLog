@@ -3691,7 +3691,7 @@ router.post("/projects/:projectId/rfis/import/procore/commit",
 
 router.post("/projects/:projectId/rfis/import",
   authMiddleware,
-  requireProjectMember(),
+  requirePermission("admin", "write"),
   singleFileUpload({
     fileSize: 50 * 1024 * 1024,
     files: 1,

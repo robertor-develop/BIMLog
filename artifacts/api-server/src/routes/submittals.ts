@@ -294,19 +294,6 @@ function parseDateCell(value: unknown): Date | null {
   return spreadsheetDateOnlyToUtcDate(value, serial => XLSX.SSF.parse_date_code(serial));
 }
 
-function normalizeImportedStatus(value: unknown): string {
-  const raw = cleanCell(value)?.toLowerCase().replace(/[_-]+/g, " ") ?? "";
-  if (!raw) return "pending";
-  if (raw.includes("approved as noted") || raw.includes("approved with")) return "approved_as_noted";
-  if (raw.includes("revise") || raw.includes("resubmit")) return "revise_resubmit";
-  if (raw.includes("reject")) return "rejected";
-  if (raw.includes("approved")) return "approved";
-  if (raw.includes("review")) return "under_review";
-  if (raw.includes("submit")) return "submitted";
-  if (raw.includes("pending")) return "pending";
-  return raw.replace(/\s+/g, "_");
-}
-
 function normalizeHeader(value: unknown): string {
   return String(value ?? "")
     .toLowerCase()
@@ -377,14 +364,14 @@ function extractSpreadsheetSubmittals(buffer: Buffer, filename: string) {
       number,
       title,
       description: cleanCell(getMappedCell(row, ["notes", "rfi description", "open items"])),
-      status: normalizeImportedStatus(getMappedCell(row, ["status", "submittal status"])),
+      status: cleanCell(getMappedCell(row, ["status", "submittal status"])),
       specSection: cleanCell(getMappedCell(row, ["spec section", "specification section", "section"])),
       submittalType: drawingType || "Shop Drawing",
       trade: cleanCell(getMappedCell(row, ["trade", "discipline"])),
       floor: cleanCell(getMappedCell(row, ["building level", "floor", "level"])),
       responsibleCompany: cleanCell(getMappedCell(row, ["responsible company", "contractor", "company"])),
       dateRequired: parseDateCell(getMappedCell(row, ["date", "due date", "date required", "required date"])),
-      reviewDecision: normalizeImportedStatus(getMappedCell(row, ["submittal", "review", "review status", "structural engineer", "mep engineer", "architect", "owner"])),
+      reviewDecision: cleanCell(getMappedCell(row, ["review decision", "submittal", "review", "review status", "structural engineer", "mep engineer", "architect", "owner"])),
     };
   }).filter(r => r.title || r.number);
 }
@@ -2220,8 +2207,13 @@ ${chunk}`
             projectId,
             number: finalNum,
             title: r.title || "Imported Submittal",
-            description: r.description || null,
-            status: r.status || "pending",
+            // Source decisions are historical context. Only the review route can approve.
+            description: [
+              r.description,
+              typeof r.status === "string" && r.status.trim() ? "Imported status: " + r.status.trim() : null,
+              typeof r.reviewDecision === "string" && r.reviewDecision.trim() ? "Imported review decision: " + r.reviewDecision.trim() : null,
+            ].filter(Boolean).join("\n") || null,
+            status: "pending",
             specSection: r.specSection || null,
             submittalType: r.submittalType || "Shop Drawing",
             trade: r.trade || null,
@@ -2230,7 +2222,7 @@ ${chunk}`
             dateRequired: r.dateRequired || null,
             submittedByCompany: r.submittedByCompany || r.responsibleCompany || null,
             submittedByPerson: r.submittedByPerson || null,
-            reviewDecision: r.reviewDecision && r.reviewDecision !== "pending" ? r.reviewDecision : null,
+            reviewDecision: null,
             submittedById: req.user!.userId,
             assignedToId: null,
           });
