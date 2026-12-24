@@ -85038,6 +85038,76 @@
         "living-brief/impact-declarations.json"
       ],
       "reviewedChangeSha256": "bce228510878d48ac22edfaf1a784b823192d5c75a545b826a881718c6379f88"
+    },
+    {
+      "taskId": "bimlog-import-permissions-b1-b2",
+      "reviewedAt": "2026-12-24T00:27:05.678Z",
+      "reviewedThroughCommit": "272d36c05285a80db3bf5a341d24ea68cf26f0ed",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The import permission correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "claude",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The import permission correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The import permission correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The import permission correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "platform",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The import permission correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "Record synthetic import outcomes and remaining acceptance."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "Record synthetic import outcomes and remaining acceptance."
+        },
+        {
+          "key": "plugin",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The import permission correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The import permission correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The import permission correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The import permission correction preserves existing governance and deployment authorities."
+        }
+      ],
+      "reason": "Align RFI imports with creation permissions and preserve source review labels without granting approval.",
+      "reviewedChangedPaths": [
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json"
+      ],
+      "reviewedChangeSha256": "d742ff01547451e86dd1b3c69faeb7f6bae390aadba105ccfe39480382c58bb9"
     }
   ]
 }
