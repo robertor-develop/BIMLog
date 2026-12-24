@@ -1330,6 +1330,14 @@ export function JobOperationsWorkspace() {
     <FinancialProjectShell projectId={projectId} activeTab="operations">
       <style>{jobOperationsStyles}</style>
       <main className="jo">
+        {data.approvalPending && <section className="jo-card" role="status">
+          <h2>{tt("Planning open · Director approval pending", "Planificación disponible · Aprobación del director pendiente")}</h2>
+          <p>{tt("Assign people and schedule work now. Execution, time entry and QC unlock after director approval.",
+            "Asigne responsables y fechas. La ejecución, el registro de horas y el control de calidad se habilitan tras la aprobación del director.")}</p>
+          <a href={`/edt-activation?projectId=${projectId}&intakeId=${encodeURIComponent(data.intakeId)}&review=1`}>
+            {tt("Review EDT and approval status", "Revisar EDT y estado de aprobación")}
+          </a>
+        </section>}
         <header className="jo-head">
           <div>
             <span className="jo-chip">{tt("COMMAND", "COMANDO")}</span>

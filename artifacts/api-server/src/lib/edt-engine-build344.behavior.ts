@@ -101,8 +101,8 @@ assert.equal(requests.length, 1);
 assert.equal((await requestResolvedEdtActivation(requestInput, host)).idempotent, true);
 const approval = { actor: approveActor, companyId: 7, projectId: 11, requestId: first.id,
   expectedFingerprint: first.fingerprint, reason: "Independent approval" };
-await assert.rejects(() => approveResolvedEdtActivation({ ...approval, actor: { ...approveActor, actorUserId: 3 } }, host),
-  (error: unknown) => error instanceof Error && "code" in error && error.code === "SELF_APPROVAL_PROHIBITED");
+await assert.rejects(() => approveResolvedEdtActivation({ ...approval, actor: { ...approveActor, actorUserId: 3, eligibleRole: "PROJECT_LEADER" } }, host),
+  (error: unknown) => error instanceof Error && "code" in error && error.code === "PERMISSION_REQUIRED");
 contractFingerprint = "f".repeat(64);
 await assert.rejects(() => approveResolvedEdtActivation(approval, host),
   (error: unknown) => error instanceof Error && "code" in error && error.code === "EDT_CANDIDATE_STALE");

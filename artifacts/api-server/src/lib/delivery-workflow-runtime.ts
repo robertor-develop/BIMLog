@@ -11,6 +11,7 @@ import {
   validateDeliveryWorkflowDefinition,
   type DeliveryWorkflowDefinition,
 } from "./delivery-workflow-template-contract";
+import { requireExecutionApproval } from "./edt-execution-policy";
 import { jobOperationScope } from "./job-operations-service";
 import { resolveWorkflowGovernanceSnapshot } from "./workflow-governance-binding";
 import { validateWorkflowGovernancePolicy, workflowGovernancePolicyFingerprint } from "./workflow-governance-policy-contract";
@@ -664,6 +665,7 @@ export function setWorkItemDeliveryStep(input: {
   reason?: unknown;
 }) {
   return mutate(input, async (client, context) => {
+    requireExecutionApproval(context.access.approvalPending);
     const phaseId = identifier(input.phaseId, "phaseId"),
       taskId = identifier(input.taskId, "taskId"),
       status = String(input.status);
@@ -745,6 +747,7 @@ export function linkWorkItemDeliveryEvidence(input: {
   fileId: unknown;
 }) {
   return mutate(input, async (client, context) => {
+    requireExecutionApproval(context.access.approvalPending);
     const phaseId = identifier(input.phaseId, "phaseId"),
       taskId = identifier(input.taskId, "taskId"),
       documentCode = identifier(input.documentCode, "documentCode"),
@@ -845,6 +848,7 @@ export function approveWorkItemDeliveryPhase(input: {
   kind: "qc" | "approval";
 }) {
   return mutate(input, async (client, context) => {
+    requireExecutionApproval(context.access.approvalPending);
     if (context.binding.status !== "active")
       throw new FinancialControlError(
         409,
@@ -931,6 +935,7 @@ export function advanceWorkItemDeliveryPhase(input: {
   expectedRevision: unknown;
 }) {
   return mutate(input, async (client, context) => {
+    requireExecutionApproval(context.access.approvalPending);
     if (context.binding.status !== "active")
       throw new FinancialControlError(
         409,
@@ -1014,6 +1019,7 @@ export function reopenWorkItemDeliveryPhase(input: {
   reason: unknown;
 }) {
   return mutate(input, async (client, context) => {
+    requireExecutionApproval(context.access.approvalPending);
     await requireRole(
       client,
       context.workItemId,

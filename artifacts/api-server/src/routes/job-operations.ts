@@ -34,6 +34,7 @@ const router = Router();
 router.use("/projects/:projectId/operations", authMiddleware);
 
 const errorEs: Record<string, string> = {
+  EDT_DIRECTOR_APPROVAL_PENDING: "Puede planificar. El director de operaciones debe aprobar la EDT antes de ejecutar el trabajo.",
   JOB_OPERATIONS_COMPANY_MISMATCH: "El proyecto pertenece a otra empresa.",
   JOB_OPERATIONS_DOCUMENT_TARGET_TYPE_INVALID: "El tipo de destino de la conexión no es válido.",
   JOB_OPERATIONS_DOCUMENT_ENTITY_TYPE_INVALID: "El tipo de documento de la conexión no es válido.",

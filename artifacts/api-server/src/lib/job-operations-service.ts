@@ -76,6 +76,8 @@ function workHours(value: unknown) {
   return parsed;
 }
 
+import { awaitingDirector, requireExecutionApproval } from "./edt-execution-policy";
+
 async function scope(actorUserId: number, projectId: number, client: Queryable = pool) {
   const row = (await client.query(`SELECT p.id,p.name,p.code,u.is_super_admin,u.company_id actor_company,pm.role,ji.id intake_id,ji.data,ji.activation_summary,
     COALESCE((SELECT company_id FROM project_company_binding_versions WHERE project_id=p.id ORDER BY version DESC LIMIT 1),creator.company_id) project_company
@@ -87,7 +89,9 @@ async function scope(actorUserId: number, projectId: number, client: Queryable =
   if (!row.is_super_admin && !row.role) throw new FinancialControlError(403, "JOB_OPERATIONS_MEMBERSHIP_REQUIRED", "Active project membership is required.");
   if (!row.is_super_admin && Number(row.actor_company) !== Number(row.project_company)) throw new FinancialControlError(403, "JOB_OPERATIONS_COMPANY_MISMATCH", "The project belongs to another company.");
   const leaderId = Number(row.data?.team?.projectLeaderUserId ?? 0) || null;
-  return { projectId, projectName: row.name, projectCode: row.code, companyId: Number(row.project_company), intakeId: row.intake_id ?? null, leaderId, configurationSnapshot: row.activation_summary?.configurationSnapshot ?? null, canManage: row.is_super_admin === true || leaderId === actorUserId || MANAGER_ROLES.has(String(row.role ?? "").toLowerCase()) };
+  const approvalPending = row.activation_summary?.directorApprovalRequired === true &&
+    await awaitingDirector(client, projectId, Number(row.project_company));
+  return { approvalPending, projectId, projectName: row.name, projectCode: row.code, companyId: Number(row.project_company), intakeId: row.intake_id ?? null, leaderId, configurationSnapshot: row.activation_summary?.configurationSnapshot ?? null, canManage: row.is_super_admin === true || leaderId === actorUserId || MANAGER_ROLES.has(String(row.role ?? "").toLowerCase()) };
 }
 export { scope as jobOperationScope };
 
@@ -546,7 +550,7 @@ export async function getJobOperations(input: { actorUserId: number; projectId: 
   };
   const [budgetGovernance, projectControls] = await Promise.all([budgetGovernanceView(pool, access, capabilities), projectControlsView(pool, access, capabilities)]);
   const safeMembers = members.rows.map((row) => ({ ...row, profileInternalHourlyRate: null }));
-  return { available: safeWorkItems.length > 0, project: { id: projectId, name: access.projectName, code: access.projectCode }, identity, financialAuthority, internalCostGovernance, floorHourCostGovernance, operationalProjection, activity: operationEvents.rows, canManage: access.canManage, leaderId: access.leaderId, configurationSnapshot: access.configurationSnapshot, capabilities, budgetGovernance, projectControls, reportingContracts, resourceDemands, resourceReconciliation, apuSnapshots: apuSnapshots.rows, workItems: safeWorkItems, tasks: safeTasks, assignments: safeAssignments, timeEntries: timeEntries.rows, deliverables: safeDeliverables, packages: safePackages, packageTasks: packageTasks.rows, packageSummary, members: safeMembers, files: files.rows, documentConnections, documentConnectionMeta: connectionView.meta, documentConnectionOptions: connectionOptionView.options, documentConnectionOptionMeta: connectionOptionView.meta, totals: safeTotals };
+  return { approvalPending: access.approvalPending, intakeId: access.intakeId, available: safeWorkItems.length > 0, project: { id: projectId, name: access.projectName, code: access.projectCode }, identity, financialAuthority, internalCostGovernance, floorHourCostGovernance, operationalProjection, activity: operationEvents.rows, canManage: access.canManage, leaderId: access.leaderId, configurationSnapshot: access.configurationSnapshot, capabilities, budgetGovernance, projectControls, reportingContracts, resourceDemands, resourceReconciliation, apuSnapshots: apuSnapshots.rows, workItems: safeWorkItems, tasks: safeTasks, assignments: safeAssignments, timeEntries: timeEntries.rows, deliverables: safeDeliverables, packages: safePackages, packageTasks: packageTasks.rows, packageSummary, members: safeMembers, files: files.rows, documentConnections, documentConnectionMeta: connectionView.meta, documentConnectionOptions: connectionOptionView.options, documentConnectionOptionMeta: connectionOptionView.meta, totals: safeTotals };
 }
 
 export async function createJobBudgetBaseline(input: { actorUserId: number; projectId: unknown; baselineId: unknown; revisionReason?: unknown }) {
@@ -646,6 +650,7 @@ export async function updateJobOperationPackage(input: { actorUserId: number; pr
   try {
     await client.query("BEGIN");
     const control = await packageAccess(client, input.actorUserId, projectId, packageId);
+    if (status !== control.workPackage.status && status !== "cancelled") requireExecutionApproval(control.access.approvalPending);
     if (!control.canControl) throw new FinancialControlError(403, "JOB_OPERATIONS_PACKAGE_CONTROL_DENIED", "Only the project leader or responsible person may update this work package.");
     if (!PACKAGE_TRANSITIONS[String(control.workPackage.status)]?.has(status)) throw new FinancialControlError(409, "JOB_OPERATIONS_PACKAGE_TRANSITION_INVALID", "The requested work package status transition is not allowed.");
     const metadataChange = input.title !== undefined || input.description !== undefined || input.packageType !== undefined || input.responsibleUserId !== undefined || input.dueDate !== undefined || input.taskIds !== undefined;
@@ -690,6 +695,8 @@ export async function updateJobOperationTask(input: { actorUserId: number; proje
   try {
     await client.query("BEGIN");
     const control = await taskAccess(client, input.actorUserId, projectId, taskId);
+    if (status !== control.task.status || progress !== Number(control.task.progress_percent))
+      requireExecutionApproval(control.access.approvalPending);
     if (Number(control.task.version) !== expectedVersion) throw new FinancialControlError(409, "JOB_OPERATIONS_STALE", "This task changed in another session. Reload before saving.");
     if (!control.canControl) throw new FinancialControlError(403, "JOB_OPERATIONS_TASK_CONTROL_DENIED", "Only the project leader or assigned team members may update this task.");
     const schedulingChanged = startDate !== (control.task.start_date ? String(control.task.start_date).slice(0, 10) : null) || dueDate !== (control.task.due_date ? String(control.task.due_date).slice(0, 10) : null) || JSON.stringify(predecessorTaskIds.sort()) !== JSON.stringify([...(control.task.predecessor_task_ids ?? [])].sort());
@@ -822,6 +829,7 @@ export async function addJobOperationTime(input: { actorUserId: number; projectI
   try {
     await client.query("BEGIN");
     const control = await taskAccess(client, input.actorUserId, projectId, taskId);
+    requireExecutionApproval(control.access.approvalPending);
     let assignment: any = null;
     if (assignmentId) assignment = (await client.query(`SELECT * FROM job_activation_resource_assignments WHERE id=$1 AND task_id=$2`, [assignmentId, taskId])).rows[0];
     if (assignmentId && !assignment) throw new FinancialControlError(400, "JOB_OPERATIONS_ASSIGNMENT_INVALID", "The selected assignment does not belong to this task.");
@@ -875,6 +883,7 @@ export async function linkJobOperationDeliverable(input: { actorUserId: number; 
   try {
     await client.query("BEGIN");
     const control = await taskAccess(client, input.actorUserId, projectId, taskId);
+    requireExecutionApproval(control.access.approvalPending);
     if (!control.canControl) throw new FinancialControlError(403, "JOB_OPERATIONS_DELIVERABLE_DENIED", "Only the project leader or assigned team members may link deliverables.");
     if (!(await client.query(`SELECT 1 FROM files WHERE id=$1 AND project_id=$2 AND COALESCE(status,'')<>'deleted'`, [fileId, projectId])).rows[0]) throw new FinancialControlError(400, "JOB_OPERATIONS_FILE_INVALID", "Choose an active file from this project.");
     const linked = (await client.query(`INSERT INTO job_activation_task_deliverables(id,project_id,work_item_id,task_id,file_id,deliverable_type,note,linked_by_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(task_id,file_id,deliverable_type) DO UPDATE SET note=EXCLUDED.note RETURNING id`, [linkId, projectId, control.task.work_item_id, taskId, fileId, deliverableType, note, input.actorUserId])).rows[0];

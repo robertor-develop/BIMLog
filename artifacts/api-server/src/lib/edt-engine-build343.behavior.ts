@@ -7,8 +7,9 @@ const actor = { grants: ["JOB_ACTIVATION_APPROVE"] as const, actorUserId: 8,
 const valid = { actor, companyId: 7, projectId: 11, requesterId: 3,
   expectedFingerprint: "a".repeat(64), reason: "Approved the saved Intake EDT" };
 assert.doesNotThrow(() => validateResolvedEdtApprovalIntent(valid));
+assert.doesNotThrow(() => validateResolvedEdtApprovalIntent({ ...valid, requesterId: 8 }));
 for (const [change, code] of [
-  [{ requesterId: 8 }, "SELF_APPROVAL_PROHIBITED"],
+  [{ actor: { ...actor, eligibleRole: "PROJECT_MANAGER" }, requesterId: 8 }, "PERMISSION_REQUIRED"],
   [{ companyId: 9 }, "COMPANY_SCOPE_REQUIRED"],
   [{ projectId: 12 }, "PROJECT_SCOPE_REQUIRED"],
   [{ actor: { ...actor, grants: [] } }, "PERMISSION_REQUIRED"],

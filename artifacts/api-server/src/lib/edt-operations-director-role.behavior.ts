@@ -13,7 +13,9 @@ assert.equal(edtRoleFromCurrentAuthority({ ...ordinary, isCompanyPmo: true }), "
 assert.equal(edtRoleFromCurrentAuthority({ ...ordinary, isSuperAdmin: true }), "CEO");
 assert.equal(edtRoleFromCurrentAuthority({ ...ordinary, isOperationsDirector: true }), "OPERATIONS_DIRECTOR");
 assert.equal(edtRoleFromCurrentAuthority({ ...ordinary, isOperationsDirector: true, projectRole: null }), undefined);
-for (const role of ["PROJECT_LEADER", "PMO", "CEO"] as const)
+for (const role of ["OPERATIONS_DIRECTOR","PROJECT_LEADER","PROJECT_MANAGER"] as const)
+  assert.ok(permissionsForDefaultRole(role).includes("JOB_ACTIVATION_REQUEST"));
+for (const role of ["PROJECT_LEADER", "PROJECT_MANAGER", "PMO", "CEO"] as const)
   assert.equal(permissionsForDefaultRole(role).includes("JOB_ACTIVATION_APPROVE"), false);
 assert.equal(permissionsForDefaultRole("OPERATIONS_DIRECTOR").includes("JOB_ACTIVATION_APPROVE"), true);
 assert.match(edtRouteActorSql, /edt_operations_director_revocations/);

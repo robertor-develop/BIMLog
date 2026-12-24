@@ -1622,6 +1622,9 @@ export async function activateJobIntake(input: {
     }) : null;
     if (commercialBaseline) await persistActivatedCommercialBaselineWithClient(client, commercialBaseline, input.actorUserId);
     const activationSummary = {
+      // Preserve the execution policy of already active jobs during a commercial overlay.
+      ...(intake.status !== "activated" || intake.activation_summary?.directorApprovalRequired === true
+        ? {directorApprovalRequired: true} : {}),
       ...(Object.keys(core.packageLocations).length ? {packageLocations: core.packageLocations} : {}),
       activationMode,
       configurationSnapshot: {

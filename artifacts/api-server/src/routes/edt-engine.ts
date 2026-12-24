@@ -12,6 +12,7 @@ import { previewEdtActivationCandidate } from "../lib/edt-engine-activation-cand
 import { requestResolvedEdtActivation, approveResolvedEdtActivation } from "../lib/edt-engine-resolved-activation";
 import { changeEdtOperationsDirectorGrant, listEdtOperationsDirectorAssignments } from "../lib/edt-engine-operations-director";
 
+import { awaitingDirector, requireExecutionApproval } from "../lib/edt-execution-policy";
 const router: IRouter = Router();
 
 function bodyRecord(value: unknown, field = "body"): Record<string, unknown> {
@@ -243,7 +244,9 @@ router.get("/projects/:projectId/edt-engine/time-review",authMiddleware,async(re
 
 router.post("/projects/:projectId/edt-engine/time-entries/:entryId/transition",authMiddleware,async(req,res):Promise<void>=>{
   try{
-    const projectId=edtProjectId(req);const actor=await resolveEdtRouteActor(req,projectId);const body=bodyRecord(req.body);
+    const projectId=edtProjectId(req);const actor=await resolveEdtRouteActor(req,projectId);
+    requireExecutionApproval(await awaitingDirector(pool, projectId, actor.actorCompanyId));
+    const body=bodyRecord(req.body);
     if(Object.keys(body).some(key=>!["decision","expectedVersion","reason"].includes(key)))
       throw new EdtEngineConflict("TIME_AMOUNT_NOT_SERVER_RESOLVED","Time-entry budget impact must be derived from the stored entry, assignment and rate, not request amounts.");
     const decision=requiredText(body,"decision");
@@ -255,7 +258,9 @@ router.post("/projects/:projectId/edt-engine/time-entries/:entryId/transition",a
 
 router.post("/projects/:projectId/edt-engine/work-items/:workItemId/issuances",authMiddleware,async(req,res):Promise<void>=>{
   try{
-    const projectId=edtProjectId(req);const actor=await resolveEdtRouteActor(req,projectId);const body=bodyRecord(req.body);const kind=requiredText(body,"kind");
+    const projectId=edtProjectId(req);const actor=await resolveEdtRouteActor(req,projectId);
+    requireExecutionApproval(await awaitingDirector(pool, projectId, actor.actorCompanyId));
+    const body=bodyRecord(req.body);const kind=requiredText(body,"kind");
     if(!["initial","internal_issuance","external_revision","corrected_resubmittal","reopen"].includes(kind))throw new EdtEngineConflict("REQUEST_BODY_INVALID","kind is not supported.");
     const evidenceFileId=body.evidenceFileId===undefined?undefined:requiredInteger(body,"evidenceFileId");
     if(body.idempotencyKey!==undefined&&typeof body.idempotencyKey!=="string")throw new EdtEngineConflict("REQUEST_BODY_INVALID","A submission key must be text.");
@@ -267,7 +272,9 @@ router.post("/projects/:projectId/edt-engine/work-items/:workItemId/issuances",a
 
 router.post("/projects/:projectId/edt-engine/issuances/:issuanceId/qc-decisions",authMiddleware,async(req,res):Promise<void>=>{
   try{
-    const projectId=edtProjectId(req);const actor=await resolveEdtRouteActor(req,projectId);const body=bodyRecord(req.body);
+    const projectId=edtProjectId(req);const actor=await resolveEdtRouteActor(req,projectId);
+    requireExecutionApproval(await awaitingDirector(pool, projectId, actor.actorCompanyId));
+    const body=bodyRecord(req.body);
     const decisionKind=requiredText(body,"decisionKind"),outcome=requiredText(body,"outcome");
     if(!["review","final_approval","reopen_approval"].includes(decisionKind)||!["approved","rejected"].includes(outcome))throw new EdtEngineConflict("REQUEST_BODY_INVALID","QC decision is not supported.");
     if ("conflictUserIds" in body) throw new EdtEngineConflict("REQUEST_BODY_INVALID", "QC conflicts are resolved from stored assignments, not request input.");

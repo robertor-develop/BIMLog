@@ -84,7 +84,11 @@ export function validateResolvedEdtApprovalIntent(input: {
   actor: Actor; companyId: number; projectId: number; expectedFingerprint: string;
   reason: string; requesterId: number;
 }): void {
-  requireEdtPermission(input.actor, "JOB_ACTIVATION_APPROVE", input.companyId, input.projectId, input.requesterId);
+  // Only this activation decision permits a director to sign their own request.
+  // Keep the shared conflict rules for QC, time and commercial approvals.
+  if (input.actor.eligibleRole !== "OPERATIONS_DIRECTOR")
+    throw new EdtEngineConflict("PERMISSION_REQUIRED", "An assigned Operations Director must approve activation.");
+  requireEdtPermission(input.actor, "JOB_ACTIVATION_APPROVE", input.companyId, input.projectId);
   if (!/^[a-f0-9]{64}$/.test(input.expectedFingerprint))
     throw new EdtEngineConflict("EDT_CANDIDATE_STALE", "The EDT request fingerprint is invalid.");
   if (!input.reason.trim() || input.reason.length > 2000)
@@ -181,7 +185,7 @@ export async function approveResolvedEdtActivation(input: {
     await client.query(EDT_RESOLVED_DECISION_INSERT_SQL,
       [decisionId, request.id, input.companyId, input.projectId, request.request_fingerprint,
         input.actor.actorUserId, input.actor.eligibleRole, input.reason.trim(),
-        JSON.stringify({ sourceFingerprint: candidate.sourceFingerprint })]);
+        JSON.stringify({ sourceFingerprint: candidate.sourceFingerprint, requestedById: request.requested_by_id, selfApproved: request.requested_by_id === input.actor.actorUserId })]);
     const updatedRequest = await client.query("UPDATE job_activation_requests SET state='approved',decided_at=now(),optimistic_version=optimistic_version+1 WHERE id=$1 AND state='pending'", [request.id]);
     if (updatedRequest.rowCount !== 1)
       throw new EdtEngineConflict("ACTIVATION_REQUEST_NOT_PENDING", "The EDT request changed during approval.");
