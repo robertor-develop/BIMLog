@@ -85248,6 +85248,76 @@
         "living-brief/impact-declarations.json"
       ],
       "reviewedChangeSha256": "f7e7e9faef43c2ee016d75e9b4e6d74cda19fac5eb82f9290c9eaecc6bf976c7"
+    },
+    {
+      "taskId": "bimlog-runtime-archive-bindings",
+      "reviewedAt": "2026-12-24T01:10:39.579Z",
+      "reviewedThroughCommit": "43e03166d62a5c79dfe59c82a6ae14054a444c22",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The dependency binding preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "claude",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The dependency binding preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The dependency binding preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The dependency binding preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "platform",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The dependency binding preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "Record archive bindings and remaining acceptance."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "Record archive bindings and remaining acceptance."
+        },
+        {
+          "key": "plugin",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The dependency binding preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The dependency binding preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The dependency binding preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The dependency binding preserves existing governance and deployment authorities."
+        }
+      ],
+      "reason": "Bind patched archive and matching libraries to their actual dependents.",
+      "reviewedChangedPaths": [
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json"
+      ],
+      "reviewedChangeSha256": "15e46b296c1f8ca5885ffcb926d21a88704d71086afd2b388c7fa90dd05c5521"
     }
   ]
 }
