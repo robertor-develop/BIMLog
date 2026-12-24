@@ -85318,6 +85318,77 @@
         "living-brief/impact-declarations.json"
       ],
       "reviewedChangeSha256": "15e46b296c1f8ca5885ffcb926d21a88704d71086afd2b388c7fa90dd05c5521"
+    },
+    {
+      "taskId": "bimlog-director-approval-d3",
+      "reviewedAt": "2026-12-24T14:06:17.960Z",
+      "reviewedThroughCommit": "526c5bb672abf385a41f4fa51ab3c849e82b92c1",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "D3 changes the web EDT workflow only. Existing release, plugin, report and quality rules remain unchanged."
+        },
+        {
+          "key": "claude",
+          "result": "reviewed_no_semantic_change",
+          "reason": "D3 changes the web EDT workflow only. Existing release, plugin, report and quality rules remain unchanged."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "D3 changes the web EDT workflow only. Existing release, plugin, report and quality rules remain unchanged."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "D3 changes the web EDT workflow only. Existing release, plugin, report and quality rules remain unchanged."
+        },
+        {
+          "key": "platform",
+          "result": "reviewed_no_semantic_change",
+          "reason": "D3 changes the web EDT workflow only. Existing release, plugin, report and quality rules remain unchanged."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "Document the scoped director decision and remaining acceptance."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "Document the scoped director decision and remaining acceptance."
+        },
+        {
+          "key": "plugin",
+          "result": "reviewed_no_semantic_change",
+          "reason": "D3 changes the web EDT workflow only. Existing release, plugin, report and quality rules remain unchanged."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "D3 changes the web EDT workflow only. Existing release, plugin, report and quality rules remain unchanged."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "D3 changes the web EDT workflow only. Existing release, plugin, report and quality rules remain unchanged."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "D3 changes the web EDT workflow only. Existing release, plugin, report and quality rules remain unchanged."
+        }
+      ],
+      "reason": "D3 permits planning on new Intake activation and requires an assigned Operations Director decision before execution. A director may sign their own EDT request.",
+      "reviewedChangedPaths": [
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/PLATFORM.md",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json"
+      ],
+      "reviewedChangeSha256": "2d9a47d877419e421b9ea19653636152ee97323684ac12cf34910acac7019aaf"
     }
   ]
 }
