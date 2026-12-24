@@ -51,7 +51,14 @@ onlyBuiltDependencies:
 
 overrides:
   '@esbuild-kit/esm-loader': npm:tsx@^4.21.0
-  axios: 1.20.0
+  # Runtime archive, storage, mail and version parsing fixes. Keep older unrelated majors scoped.
+  axios: 1.23.0
+  'cross-spawn@7': 7.1.2
+  'fast-xml-parser@5': 5.12.1
+  'semver@7': 7.8.6
+  'minimatch@9': 11.0.22
+  'unzipper@0.10.14': 0.12.5
+  'vite@7': 7.3.8
   body-parser: 2.4.0
   deepmerge: file:vendor/deepmerge-safe
   follow-redirects: 1.16.2
