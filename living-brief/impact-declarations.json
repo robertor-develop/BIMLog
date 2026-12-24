@@ -85178,6 +85178,76 @@
         "living-brief/impact-declarations.json"
       ],
       "reviewedChangeSha256": "1a18e47519d93af0502a475eb42f40f9fccb6745cc13fc342f64180478301435"
+    },
+    {
+      "taskId": "bimlog-vite-catalog-remediation",
+      "reviewedAt": "2026-12-24T00:39:30.481Z",
+      "reviewedThroughCommit": "217fcd519039ac9d556d5b3418c12afc8b73fe1c",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The catalog correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "claude",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The catalog correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The catalog correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The catalog correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "platform",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The catalog correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "Record catalog resolution and remaining acceptance."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "Record catalog resolution and remaining acceptance."
+        },
+        {
+          "key": "plugin",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The catalog correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The catalog correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The catalog correction preserves existing governance and deployment authorities."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "The catalog correction preserves existing governance and deployment authorities."
+        }
+      ],
+      "reason": "Pin the shared catalog used by both Vite workspaces.",
+      "reviewedChangedPaths": [
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json"
+      ],
+      "reviewedChangeSha256": "f7e7e9faef43c2ee016d75e9b4e6d74cda19fac5eb82f9290c9eaecc6bf976c7"
     }
   ]
 }
