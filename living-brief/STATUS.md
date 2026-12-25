@@ -2,6 +2,8 @@
 
 ## Local audit remediation
 
+023cd2a90 runs the password recovery concurrency and expiry fixture in a separate disposable CI database. The package command passed locally.
+
 BP-01 and BP-02 eb2bc456e put the file deadline scenario first and separate long-term proposals. Landing copy in both languages limits claims to project rules, due dates and reports.
 
 A11 7cf0047ce removes the Lens test reset control, bounds password recovery by recipient and source and corrects the public offer. Disposable PostgreSQL passed concurrency and expiry. Browser verification preserved the saved viewpoint with zero reset requests. A10 production served all six verified lesson recordings. Hosted CI lacked PostgreSQL on 55469. Follow-up d42bd4446 provides an isolated database initialized from Drizzle. Search and party journeys passed on fresh databases. Enterprise lists portfolio and branding separately and UX086 passes.

@@ -86234,6 +86234,76 @@
         "living-brief/impact-declarations.json"
       ],
       "reviewedChangeSha256": "d80ad3a589dc683c12fc8359e1357039258cc8419f4cbb4e7460a6520bee7eb5"
+    },
+    {
+      "taskId": "bimlog-reset-ci-023cd2a9",
+      "reviewedAt": "2026-12-25T17:13:30.621Z",
+      "reviewedThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "claude",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "platform",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "Continuous verification of the recovery limiter in a dedicated disposable database."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "Continuous verification of the recovery limiter in a dedicated disposable database."
+        },
+        {
+          "key": "plugin",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        }
+      ],
+      "reason": "Continuous verification of the recovery limiter in a dedicated disposable database.",
+      "reviewedChangedPaths": [
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json"
+      ],
+      "reviewedChangeSha256": "682f041e28a15998f2b50adfb0dfcf3fecdd7a3f247174616fbe52464feb9c23"
     }
   ]
 }
