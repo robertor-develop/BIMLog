@@ -1,3 +1,4 @@
+import { notificationsTable } from "@workspace/db/schema";
 import { ownsViewerHistory } from "../lib/viewer-history-scope";
 import { lockRegister, nextOfficialNumber } from "../lib/official-number";
 import { Router, type IRouter } from "express";
@@ -3446,6 +3447,15 @@ router.post("/projects/:projectId/rfis/:rfiId/responses", authMiddleware, requir
         });
       }
 
+      if (lockedRfi.createdById && lockedRfi.createdById !== userId) {
+        const [activeAuthor] = await tx.select({id:projectMembersTable.userId}).from(projectMembersTable)
+          .where(and(eq(projectMembersTable.projectId,projectId),eq(projectMembersTable.userId,lockedRfi.createdById),
+            eq(projectMembersTable.status,"active"))).limit(1);
+        if (activeAuthor) await tx.insert(notificationsTable).values({
+          userId:activeAuthor.id,projectId,type:"rfi_decision",title:`RFI answered · ${lockedRfi.number}`,
+          message:`A response is available.`,actionUrl:`/projects/${projectId}/rfis?rfi=${rfiId}`,
+        });
+      }
     // Log COI in activity trail if applicable
     if (isCoi) {
       await tx.insert(activityLogTable).values({

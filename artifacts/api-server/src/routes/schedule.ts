@@ -604,9 +604,6 @@ router.get("/projects/:projectId/schedule/export-pdf", authMiddleware, requirePr
     const fileName = reportFileName(reportTitle);
 
     const doc = createPdfDocument({ size: "LETTER", layout: "landscape", margin: 40, bufferPages: true, autoFirstPage: true });
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
-    doc.pipe(res);
 
     let y = drawBrandedHeader(doc, {
       margin: 40,
@@ -785,6 +782,9 @@ router.get("/projects/:projectId/schedule/export-pdf", authMiddleware, requirePr
       timestamp: reportDate.toLocaleString("en-US"),
     });
     doc.end();
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+    doc.pipe(res);
   } catch (err) {
     console.error("[schedule.current_view_pdf_failed]", { name: err instanceof Error ? err.name : "UnknownError" });
     if (!res.headersSent) res.status(500).json({ error: "Schedule current-view PDF export failed." });

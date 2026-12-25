@@ -1,3 +1,4 @@
+import { notificationsTable } from "@workspace/db/schema";
 import { ownsViewerHistory } from "../lib/viewer-history-scope";
 import { getRolesByPermission } from "../middlewares/config-validator";
 import { lockRegister, nextOfficialNumber } from "../lib/official-number";
@@ -1218,6 +1219,15 @@ router.post("/projects/:projectId/submittals/:submittalId/respond", authMiddlewa
         details: `Review decision on ${existing.number}: ${body.reviewDecision}${body.rejectionReason ? ` — ${body.rejectionReason}` : ""}`,
       });
 
+      if (existing.submittedById && existing.submittedById !== req.user!.userId) {
+        const [activeAuthor] = await tx.select({id:projectMembersTable.userId}).from(projectMembersTable)
+          .where(and(eq(projectMembersTable.projectId,projectId),eq(projectMembersTable.userId,existing.submittedById),
+            eq(projectMembersTable.status,"active"))).limit(1);
+        if (activeAuthor) await tx.insert(notificationsTable).values({
+          userId:activeAuthor.id,projectId,type:"submittal_decision",title:`Submittal reviewed · ${existing.number}`,
+          message:`Decision: ${body.reviewDecision}`,actionUrl:`/projects/${projectId}/submittals?submittal=${submittalId}`,
+        });
+      }
       return { existing, updated, rapidApprovalFlag };
     });
     if (!decision) return;

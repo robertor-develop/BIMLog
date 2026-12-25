@@ -260,10 +260,11 @@ export function BimtechSetupPackageImport({destinationProjectId, destinationName
       onReview?.(true);
     });
   }
-  const applied = result?.status === "applied";
   const review = result?.review;
+  const acceptDeferred = result?.status === "applied" && !review?.draft.locked && !review?.destinationConflict && !!review?.draft.hourChanges?.length;
+  const applied = result?.status === "applied" && !acceptDeferred;
   const external = review?.mappings.filter(row => row.targetUserId === null) ?? [];
-  const blocked = review?.destinationConflict || review?.draft.locked || !!review?.missingRequiredModules.length;
+  const blocked = (acceptDeferred && !acceptHours) || review?.destinationConflict || review?.draft.locked || !!review?.missingRequiredModules.length;
   function approve() {
     if (!result || !review || blocked || applied) return;
     void run(async signal => {
@@ -272,7 +273,7 @@ export function BimtechSetupPackageImport({destinationProjectId, destinationName
       },signal);
       if (signal.aborted) return;
       if (receipt.status !== "applied" || receipt.importId !== result.importId) throw new Error(tt("Import not confirmed.","Importación sin confirmar."));
-      setResult({...result,status:"applied"});
+      setResult({...result,status:"applied",review:{...review,draft:{...review.draft,hourChanges:[]}}});
       await onApplied?.();
     });
   }
@@ -315,7 +316,7 @@ export function BimtechSetupPackageImport({destinationProjectId, destinationName
       {applied ? <div className="setup-package__message setup-package__message--success" role="status">{tt("Package imported into Job Intake. No project activation.","Paquete importado en Ingreso. El proyecto no se activó.")}</div> :
       <div role="status">
         <b>{result.preview.modules.filter(row=>row.status==="INCLUDED").length}/10 {tt("modules included","módulos incluidos")} · {review.draft.newItems} {tt("new contract items","partidas nuevas")} · {review.draft.pricedItems} {tt("approved rates applied to items","tarifas aprobadas para las partidas")} · {tt("Integrity verified","Integridad verificada")}</b>
-        {!!review.draft.hourChanges?.length && <section>
+        {!applied && !!review.draft.hourChanges?.length && <section>
           <h3>{tt("Revised hours","Horas revisadas")}</h3>
           <ul>{review.draft.hourChanges.map(change => <li key={change.id}>{change.name} · {change.before} → {change.after} h</li>)}</ul>
           <label><input type="checkbox" checked={acceptHours} onChange={event=>setAcceptHours(event.target.checked)} /> {tt("Apply the listed hour changes on approval","Aplicar los cambios de horas indicados al aprobar")}</label>

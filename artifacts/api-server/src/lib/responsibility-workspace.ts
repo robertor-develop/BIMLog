@@ -8,8 +8,8 @@ export type ResponsibilityContextGap =
 export type ResponsibilityWorkspaceItem = {
   key: string;
   sourceIdentity: {
-    module: CoordinatorActionModule;
-    recordId: number;
+    module: CoordinatorActionModule | "operation";
+    recordId: number | string;
   };
   project: {
     id: number;

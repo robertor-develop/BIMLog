@@ -209,8 +209,6 @@ export function sendActivityPdf(res: import("express").Response, input: {
   const label = (en: string, es: string) => (filters.lang === "es" ? es : en);
   const doc = createPdfDocument({ size: "LETTER", layout: "landscape", margin: 36, bufferPages: true, autoFirstPage: true });
   const filename = `Activity-Log-${input.project.code || input.project.id}.pdf`.replace(/[^A-Za-z0-9._-]/g, "-");
-  applyPdfDownloadHeaders(res, { fileName: filename });
-  doc.pipe(res);
 
   const width = doc.page.width - doc.page.margins.left - doc.page.margins.right;
   const generatedAt = new Date();
@@ -291,6 +289,8 @@ export function sendActivityPdf(res: import("express").Response, input: {
     contentHash: computeContentHash({ projectId: input.project.id, filters, rows: input.rows }),
   });
   doc.end();
+  applyPdfDownloadHeaders(res, { fileName: filename });
+  doc.pipe(res);
 }
 
 router.get("/projects/:projectId/activity", authMiddleware, requireProjectMember(), async (req, res) => {

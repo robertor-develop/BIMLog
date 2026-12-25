@@ -35,6 +35,10 @@ export function Login() {
       subtitle={tt("Sign in to your BIMLog account","Inicie sesión en su cuenta BIMLog")}
       footer={<>{t('auth.noAccount')} <Link href={inviteToken?`/register#invite=${encodeURIComponent(inviteToken)}`:"/register"} className="text-primary font-medium hover:underline">{t('auth.register')}</Link></>}
     >
+      <form onSubmit={event => {
+        event.preventDefault();
+        if (email && password && !isPending) mutate({ data: { email, password } });
+      }}>
       {error && (
         <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/5 border border-destructive/20 text-destructive text-sm mb-4">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -97,10 +101,11 @@ export function Login() {
       <Button
         className="w-full mt-4"
         disabled={!email || !password || isPending}
-        onClick={() => mutate({ data: { email, password } })}
+        type="submit"
       >
         {isPending ? tt('Signing in...','Iniciando sesión...') : t('auth.login')}
       </Button>
+      </form>
     </AuthLayout>
   );
 }

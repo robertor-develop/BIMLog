@@ -1,6 +1,6 @@
 import { visibleActivity } from "../lib/activity-visibility";
 import { Router } from "express";
-import { db } from "@workspace/db";
+import { db, pool } from "@workspace/db";
 import {
   rfisTable, submittalsTable, filesTable, projectMembersTable, projectsTable, activityLogTable, usersTable, companiesTable,
   clashReportsTable, clashesTable, submittalReportsTable, submittalItemsTable,
@@ -9,7 +9,7 @@ import { eq, and, inArray, ne, or, count, desc, lt } from "drizzle-orm";
 import { authMiddleware } from "../middlewares/auth";
 import { deterministicBriefing, type BriefingDraft } from "../lib/ai-assistance-governance";
 import { ScopedBriefingCache } from "../lib/scoped-briefing-cache";
-import { loadCoordinatorActionRegister, parseRegisterQuery } from "../lib/coordinator-action-register";
+import { CoordinatorRegisterError, loadCoordinatorActionRegister, parseRegisterQuery } from "../lib/coordinator-action-register";
 import { projectResponsibilityItems } from "../lib/responsibility-workspace";
 import { parseResponsibilityScope, scopeResponsibilityItems } from "../lib/responsibility-workspace-scope";
 import { classifyResponsibility } from "../lib/responsibility-classification";
@@ -855,8 +855,10 @@ router.get("/dashboard/responsibilities", authMiddleware, async (req, res) => {
       .where(and(eq(projectMembersTable.userId, req.user!.userId), eq(projectMembersTable.status, "active"), ne(projectsTable.status, "archived")));
 
     const sourceFailures: Array<{ projectId: number; code: string }> = [];
-    const allItems = [];
+    const allItems: import("../lib/responsibility-workspace").ResponsibilityWorkspaceItem[] = [];
+    const allowedProjects: number[] = [];
     for (const membership of memberships) {
+      try {
       const first = await loadCoordinatorActionRegister({
         userId: req.user!.userId,
         projectId: membership.projectId,
@@ -873,6 +875,27 @@ router.get("/dashboard/responsibilities", authMiddleware, async (req, res) => {
       }
       if (first.partial || first.totalPages > 100) sourceFailures.push({ projectId: membership.projectId, code: first.totalPages > 100 ? "RESULT_LIMIT_EXCEEDED" : "SOURCE_PARTIAL" });
       allItems.push(...projectResponsibilityItems({ project: { id: membership.projectId, name: membership.projectName, code: membership.projectCode }, actions }));
+      allowedProjects.push(membership.projectId);
+      } catch (error) {
+        if (error instanceof CoordinatorRegisterError && error.status === 403 && error.code === "PROJECT_ACCESS_DENIED") continue;
+        throw error;
+      }
+    }
+    if (allowedProjects.length) {
+      const assigned = await pool.query(`SELECT t.id,t.status,t.name_en,w.name,t.due_date::text deadline,t.updated_at,p.id project_id,p.name project_name,p.code
+        FROM job_activation_tasks t JOIN job_activation_work_items w ON w.id=t.work_item_id
+        JOIN projects p ON p.id=w.project_id JOIN project_members pm ON pm.project_id=p.id AND pm.user_id=t.assignee_user_id AND pm.status='active'
+        WHERE p.id=ANY($1::integer[]) AND t.assignee_user_id=$2 AND w.status<>'cancelled'
+          AND t.status NOT IN ('complete','cancelled') ORDER BY t.due_date NULLS LAST,t.id`,[allowedProjects,req.user!.userId]);
+      for (const task of assigned.rows) allItems.push({
+        key:`operation:${task.project_id}:${task.id}`,sourceIdentity:{module:"operation",recordId:task.id},
+        project:{id:task.project_id,name:task.project_name,code:task.code},
+        title:`${task.name} · ${task.name_en}`,status:task.status,
+        owner:{userId:req.user!.userId,person:req.user!.fullName,company:req.user!.companyName},
+        deadline:task.deadline,sourceUpdatedAt:task.updated_at?.toISOString() ?? null,
+        authorizedLink:`/projects/${task.project_id}/operations?taskId=${encodeURIComponent(task.id)}`,
+        contextGaps:task.deadline?[]:["DEADLINE_MISSING"],lensEvidence:null,
+      });
     }
     const now = new Date();
     const scopedItems = scopeResponsibilityItems({ items: allItems, scope, userId: req.user!.userId, companyName: req.user!.companyName });
@@ -886,7 +909,7 @@ router.get("/dashboard/responsibilities", authMiddleware, async (req, res) => {
     }, { due: 0, overdue: 0, blocked: 0, noResponse: 0 });
     res.setHeader("Cache-Control", "no-store");
     const performanceSummary = responsibilityPerformanceSummary(items);
-    res.json({ scope, items, total: items.length, groupCounts, performanceSummary, authorizedProjectCount: memberships.length, partial: sourceFailures.length > 0, sourceFailures, generatedAt: now.toISOString(), readOnly: true });
+    res.json({ scope, items, total: items.length, groupCounts, performanceSummary, authorizedProjectCount: allowedProjects.length, partial: sourceFailures.length > 0, sourceFailures, generatedAt: now.toISOString(), readOnly: true });
   } catch (error) {
     if (error instanceof Error && error.message === "RESPONSIBILITY_SCOPE_INVALID") {
       res.status(400).json({ code: error.message, error: "Responsibility scope is invalid." });

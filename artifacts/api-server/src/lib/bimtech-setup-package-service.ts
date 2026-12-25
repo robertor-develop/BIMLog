@@ -167,7 +167,7 @@ export async function mapBimtechSetupPackage(input:{actorUserId:number;companyId
 export async function applyBimtechSetupPackage(input:{actorUserId:number;companyId:number;projectId:unknown;importId:unknown;confirmed:unknown;reviewedUsers?:unknown;reviewedRevision?:unknown;acceptHourChanges?:unknown;keepExternalReferences?:unknown}){
  await waitForJobIntakeMigration();
  await waitForBimtechSetupPackageMigration();const projectId=positive(input.projectId,"projectId"),importId=String(input.importId??"");if(input.confirmed!==true)throw new BimtechSetupPackageError(400,"BIMTECH_PACKAGE_CONFIRMATION","Explicit confirmation is required.");if(!UUID.test(importId))throw new BimtechSetupPackageError(400,"BIMTECH_PACKAGE_IMPORT_ID","Import identity is invalid.");
- const record=(await pool.query("SELECT * FROM bimtech_setup_package_imports WHERE id=$1 AND project_id=$2 AND company_id=$3",[importId,projectId,input.companyId])).rows[0];if(!record)throw new BimtechSetupPackageError(404,"BIMTECH_PACKAGE_IMPORT_NOT_FOUND","Staged package not found.");if(record.status==="applied")return{importId,status:"applied",targetIntakeId:record.target_intake_id,idempotent:true,importedModules:record.mappings_json?.locationsOnly ? [] : [...BIMTECH_SETUP_MODULES],intakeHref:`/projects/${projectId}/intake`,activationPerformed:false};
+ const record=(await pool.query("SELECT * FROM bimtech_setup_package_imports WHERE id=$1 AND project_id=$2 AND company_id=$3",[importId,projectId,input.companyId])).rows[0];if(!record)throw new BimtechSetupPackageError(404,"BIMTECH_PACKAGE_IMPORT_NOT_FOUND","Staged package not found.");if(record.status==="applied" && input.acceptHourChanges!==true)return{importId,status:"applied",targetIntakeId:record.target_intake_id,idempotent:true,importedModules:record.mappings_json?.locationsOnly ? [] : [...BIMTECH_SETUP_MODULES],intakeHref:`/projects/${projectId}/intake`,activationPerformed:false};
  const unavailable=new Map((record.preview_json?.modules??[]).map((row:any)=>[row.key,row.status]));const missing=requiredModules.filter(key=>unavailable.get(key)!=="INCLUDED");if(missing.length)throw new BimtechSetupPackageError(422,"BIMTECH_PACKAGE_READINESS","Required setup modules are incomplete: "+missing.join(", ")+".");
  const assignments: Array<{ user_id: string }> = record.package_json?.modules?.team?.assignments ?? [];
  const sourceUsers = [...new Set(assignments.map(row => row.user_id))];
@@ -181,6 +181,26 @@ export async function applyBimtechSetupPackage(input:{actorUserId:number;company
     [importId, projectId, input.companyId],
    )).rows[0];
    if (!locked) throw new BimtechSetupPackageError(404, "BIMTECH_PACKAGE_IMPORT_NOT_FOUND", "Staged package not found.");
+   if (locked.status === "applied" && input.acceptHourChanges === true && !locked.mappings_json?.locationsOnly) {
+     if (locked.target_intake_id !== intakeId) throw new BimtechSetupPackageError(409,"BIMTECH_PACKAGE_INTAKE_CHANGED","The target Intake changed.");
+     const row = (await client.query("SELECT * FROM job_intakes WHERE id=$1 AND company_id=$2 AND project_id=$3 FOR UPDATE",
+       [intakeId,input.companyId,projectId])).rows[0];
+     if (!row || row.status==="activated") throw new BimtechSetupPackageError(409,"BIMTECH_PACKAGE_INTAKE_CHANGED","Activated Intake is locked.");
+     const projection = projectBimtechDraft(row.data,record.package_json,false,true);
+     if (!projection.hourChanges.length) { idempotent=true; return; }
+     const newer=await client.query("SELECT 1 FROM bimtech_setup_package_imports WHERE company_id=$1 AND project_id=$2 AND status='applied' AND source_revision>$3 LIMIT 1",[input.companyId,projectId,record.source_revision]);
+     if (newer.rowCount || row.revision!==input.reviewedRevision)
+       throw new BimtechSetupPackageError(409,"BIMTECH_PACKAGE_INTAKE_CHANGED","Review the latest package and Intake before accepting hours.");
+     const data = normalizeJobIntakeData(row.data);
+     for (const change of projection.hourChanges) {
+       const item=data.scopeItems.find(item=>item.id===change.id);
+       if (!item || item.plannedHours!==change.before) throw new BimtechSetupPackageError(409,"BIMTECH_PACKAGE_INTAKE_CHANGED","The planned hours changed.");
+       item.quantity=change.after;
+       item.plannedHours=change.after;
+     }
+     await saveImportedIntakeDraft(client,row,normalizeJobIntakeData({...data,review:{}}),input.actorUserId,importId);
+     return;
+   }
    if (locked.status === "applied") {
     locationsOnly = locked.mappings_json?.locationsOnly === true;
     idempotent = true;

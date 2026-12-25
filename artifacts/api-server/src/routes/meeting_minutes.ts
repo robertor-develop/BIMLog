@@ -1774,12 +1774,6 @@ router.get(
         autoFirstPage: true,
       });
 
-      res.setHeader("Content-Type", "application/pdf");
-      res.setHeader(
-        "Content-Disposition",
-        `attachment; filename="${reportFileName(title)}"`,
-      );
-      doc.pipe(res);
 
       const M = 40;
       const pageWidth = 792;
@@ -1988,6 +1982,12 @@ router.get(
         }),
       });
       doc.end();
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${reportFileName(title)}"`,
+      );
+      doc.pipe(res);
     } catch (err) {
       if (!res.headersSent) {
         res.status(err instanceof Error && err.message === "meeting_view_date_range_invalid" ? 400 : 500).json({ error: err instanceof Error && err.message === "meeting_view_date_range_invalid" ? err.message : "meeting_current_view_export_failed" });

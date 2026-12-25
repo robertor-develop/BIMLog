@@ -8,6 +8,7 @@ const {pool}=await import("@workspace/db");
 // Financial records are upstream fixture snapshots, not financial lifecycle acceptance. EDT and workflow tables use real migrations.
 await pool.query(`CREATE TABLE IF NOT EXISTS financial_contracts(id text PRIMARY KEY,company_id integer NOT NULL REFERENCES companies(id),project_id integer NOT NULL REFERENCES projects(id));
  CREATE TABLE IF NOT EXISTS financial_contract_versions(id text PRIMARY KEY,contract_id text NOT NULL REFERENCES financial_contracts(id),currency text NOT NULL,content_fingerprint text NOT NULL);
+ CREATE TABLE IF NOT EXISTS notifications(id serial PRIMARY KEY,user_id integer,project_id integer,type text,title text,message text,action_url text);
  CREATE TABLE IF NOT EXISTS project_cost_nodes(id text PRIMARY KEY);
  CREATE TABLE IF NOT EXISTS enterprise_trades(id serial PRIMARY KEY,code text,name text,created_by_id integer);`);
 await (await import("./company-master-catalog-migration")).ensureCompanyMasterCatalogSchema();
@@ -47,6 +48,7 @@ try{
  const planTask={actorUserId:leader.id,projectId:project,taskId,expectedVersion:1,status:"not_started",progressPercent:0,assigneeUserId:drafter.id,dueDate:"2030-06-15",predecessorTaskIds:[]};
  const planned=await updateJobOperationTask(planTask);
  assert.equal(planned.version,2);
+ assert.equal((await pool.query("SELECT count(*)::int n FROM notifications WHERE project_id=$1 AND user_id=$2 AND action_url=$3",[project,drafter.id,`/projects/${project}/operations?taskId=${taskId}`])).rows[0].n,1);
  const startTask={...planTask,expectedVersion:2,status:"in_progress",progressPercent:10};
  await assert.rejects(()=>updateJobOperationTask(startTask),{code:"EDT_DIRECTOR_APPROVAL_PENDING"});
  const issuancePath=`work-items/${wi}/issuances`;

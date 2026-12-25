@@ -12,7 +12,7 @@ const {signToken}=await import("../middlewares/auth");
 await pool.query("CREATE SCHEMA "+isolatedSchema);
 const {getTableColumns,getTableName}=await import('drizzle-orm');
 const schema=await import('@workspace/db/schema');
-for(const table of [schema.submittalReportsTable,schema.submittalItemsTable,schema.transmittalsTable,schema.transmittalItemsTable,schema.activityLogTable,schema.configOptionsTable,schema.projectsTable,schema.companiesTable,schema.usersTable,schema.projectMembersTable,schema.filesTable,schema.rfisTable,schema.submittalsTable,schema.emailLogTable,schema.adminActionsLogTable,schema.rfiViewEventsTable,schema.submittalViewEventsTable,schema.projectCompanyBindingVersionsTable,schema.namingConventionsTable]){
+for(const table of [schema.submittalReportsTable,schema.submittalItemsTable,schema.transmittalsTable,schema.transmittalItemsTable,schema.activityLogTable,schema.configOptionsTable,schema.projectsTable,schema.companiesTable,schema.usersTable,schema.projectMembersTable,schema.filesTable,schema.notificationsTable,schema.rfiResponsesTable,schema.rfiBallInCourtHistoryTable,schema.rfisTable,schema.submittalsTable,schema.emailLogTable,schema.adminActionsLogTable,schema.rfiViewEventsTable,schema.submittalViewEventsTable,schema.projectCompanyBindingVersionsTable,schema.namingConventionsTable]){
  const columns=Object.values(getTableColumns(table)).map(col=>'"'+col.name+'" '+(col.name==='id'?'serial primary key':col.getSQLType()+(['created_at','updated_at','viewed_at','sent_at'].includes(col.name)?' default now()':'')));
  await pool.query('CREATE TABLE IF NOT EXISTS '+isolatedSchema+'."' + getTableName(table) + '" ('+columns.join(',')+')');
 }
@@ -36,6 +36,13 @@ app.use('/api/v1',(await import('../routes/transmittals')).default);
 app.use('/api/v1',(await import('../routes/admin')).default);
 app.use('/api/v1',(await import('../routes/rfis')).default);
 app.use('/api/v1',(await import('../routes/submittals')).default);
+const {sendActivityPdf}=await import('../routes/activity');
+app.get('/fixture-report',(req,res)=>{
+ try {
+  const rows = req.query.fail ? [new Proxy({}, {get(){throw new Error('synthetic drawing error')}})] : [];
+  sendActivityPdf(res,{project:{id:project,code:"QA",name:"Fixture"},companyName:"QA",rows:rows as never[],totalRows:rows.length,query:{}});
+ } catch {res.status(500).json({error:'Could not draw report'});}
+});
 const server=app.listen(0,'127.0.0.1');
 await new Promise<void>(resolve=>server.once('listening',resolve));
 const address=server.address();assert.ok(address&&typeof address!=='string');
@@ -64,6 +71,12 @@ const send=async(user:typeof leader,path:string)=>{
  console.log(user.id,path,response.status,result.error??'');return response.status;
 };
 try {
+ const reportUrl=`http://127.0.0.1:${address.port}/fixture-report`;
+ const failed=await fetch(reportUrl+'?fail=1');
+ assert.equal(failed.status,500);assert.deepEqual(await failed.json(),{error:'Could not draw report'});
+ const successful=await fetch(reportUrl);assert.equal(successful.status,200);
+ assert.equal(Buffer.from(await successful.arrayBuffer()).subarray(0,4).toString(),'%PDF');
+ console.log('PASS forced rendering failure before download, subsequent PDF served');
  await pool.query("INSERT INTO project_members(project_id,user_id,role,status) VALUES($1,$2,'project_admin','removed')",[project,director.id]);
  for (const path of [patch,ack,'rfis/1/responses']) {
   const signedOut=await fetch(`http://127.0.0.1:${address.port}/api/v1/projects/${project}/${path}`,{method:path===patch?'PATCH':'POST'});
@@ -105,6 +118,21 @@ try {
   if(path==='projects-list')assert.ok(all.includes('Foreign fixture'));
   console.log('PASS scoped',path);
  }
+ await pool.query(`CREATE TABLE telegram_rfi_notification_source_events(id text,canonical_event_id text UNIQUE,company_id int,project_id int,rfi_id int,event_key text,actor_user_id int,requesting_user_only boolean,safe_details jsonb);
+ CREATE TABLE telegram_rfi_notification_source_history(id text,source_event_id text,from_state text,to_state text,reason text,safe_details jsonb);
+ INSERT INTO config_options(category,value) VALUES('rfi_status','responded'),('rfi_status','closed')`);
+ const reviewDocument=async(path:string,body:object,expected:number)=>{
+  const token=signToken({userId:leader.id,email:leader.email,fullName:'Leader',companyId:company.id,companyName:marker});
+  const response=await fetch(`http://127.0.0.1:${address.port}/api/v1/projects/${project}/${path}`,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const result=await response.text();assert.equal(response.status,expected,'notice '+path+' '+result.slice(0,180));
+ };
+ const reviewed=(await pool.query("INSERT INTO submittals(project_id,number,status,submitted_by_id) VALUES($1,'SUB-7','submitted',$2) RETURNING id,updated_at",[project,writer.id])).rows[0];
+ const question=(await pool.query("INSERT INTO rfis(project_id,number,status,created_by_id) VALUES($1,'RFI-7','open',$2) RETURNING id",[project,writer.id])).rows[0];
+ await reviewDocument('submittals/'+reviewed.id+'/respond',{expectedUpdatedAt:new Date(reviewed.updated_at.getTime()-reviewed.updated_at.getTimezoneOffset()*60000).toISOString(),reviewDecision:'revise_resubmit'},200);
+ await reviewDocument('rfis/'+question.id+'/responses',{responseText:'Fixture answer'},201);
+ const notices=(await pool.query('SELECT action_url FROM notifications WHERE project_id=$1 AND user_id=$2 ORDER BY id',[project,writer.id])).rows;
+ assert.deepEqual(notices.map(n=>n.action_url),[`/projects/${project}/submittals?submittal=${reviewed.id}`,`/projects/${project}/rfis?rfi=${question.id}`]);
+ console.log('PASS two decisions, one notice per author with exact record links');
  const guest=(await pool.query("INSERT INTO companies(name) VALUES('Guest') RETURNING id")).rows[0];
  await pool.query('UPDATE users SET company_id=$1 WHERE id=$2',[guest.id,reader.id]);
  for(const table of ['rfis','submittals']){

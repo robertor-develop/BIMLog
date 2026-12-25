@@ -4290,9 +4290,6 @@ router.get(
       });
       const theme = REPORT_THEMES.clash.coordination;
       const doc = createPdfDocument({ size: "LETTER", layout: "landscape", margin: 40, bufferPages: true, autoFirstPage: true, margins: { top: 40, bottom: 50, left: 40, right: 40 } });
-      res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(`${reportNumber} - Clash Current View`)}"`);
-      doc.pipe(res);
 
       const M = 40;
       const W = doc.page.width;
@@ -4405,6 +4402,9 @@ router.get(
         timestamp: generatedAt.toLocaleString("en-US"),
       });
       doc.end();
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(`${reportNumber} - Clash Current View`)}"`);
+      doc.pipe(res);
     } catch (err) {
       console.error("[clash.current_view_pdf_failed]", { name: err instanceof Error ? err.name : "UnknownError" });
       if (!res.headersSent) res.status(500).json({ error: "Clash current-view PDF export failed." });
@@ -4667,9 +4667,6 @@ router.get("/projects/:projectId/clash-reports/:reportId/pdf",
       const doc = createPdfDocument({ size: "LETTER", layout: "landscape", margin: 40, bufferPages: true, autoFirstPage: true, margins: { top: 40, bottom: 50, left: 40, right: 40 } });
       const title = `${report.reportNumber || `Clash-${reportId}`} - Clash Coordination Report`;
       const reportTheme = REPORT_THEMES.clash.coordination;
-      res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(title)}"`);
-      doc.pipe(res);
 
       const W = doc.page.width;
       const M = 40;
@@ -4863,6 +4860,9 @@ router.get("/projects/:projectId/clash-reports/:reportId/pdf",
       }
 
       doc.end();
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(title)}"`);
+      doc.pipe(res);
     } catch (err) {
       console.error("[clash-pdf] FAILED:", err);
       res.status(500).json({ error: err instanceof Error ? err.message : "Internal server error" });

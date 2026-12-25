@@ -515,9 +515,6 @@ router.get(
         autoFirstPage: true,
       });
       res.set("Cache-Control","private, no-store");
-      applyPdfDownloadHeaders(res, { fileName });
-      res.setHeader("X-Report-Filename", fileName);
-      doc.pipe(res);
 
       const theme = REPORT_THEMES.platform.standard;
       doc.y =
@@ -720,6 +717,9 @@ router.get(
         contentHash,
       });
       doc.end();
+      applyPdfDownloadHeaders(res, { fileName });
+      res.setHeader("X-Report-Filename", fileName);
+      doc.pipe(res);
     } catch (err) {
       res.status(500).json({ error: "directory_export_failed" });
     }

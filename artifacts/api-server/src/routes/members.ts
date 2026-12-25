@@ -474,8 +474,6 @@ router.get(
         margin: 40,
         bufferPages: true,
       });
-      applyPdfDownloadHeaders(res, { title });
-      doc.pipe(res);
 
       const reportNumber = `TEAM-${projectId}-${generatedAt.toISOString().slice(0, 10).replace(/-/g, "")}`;
       const header = () =>
@@ -667,6 +665,8 @@ router.get(
         timestamp: generatedAt.toISOString(),
       });
       doc.end();
+      applyPdfDownloadHeaders(res, { title });
+      doc.pipe(res);
     } catch (error) {
       console.error("[members.current_view_pdf_failed]", {
         name: error instanceof Error ? error.name : "UnknownError",

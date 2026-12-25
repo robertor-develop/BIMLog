@@ -98,8 +98,6 @@ export function sendCoordinatorPdf(res: Response, input: {
   const label = (en: string, es: string) => (input.lang === "es" ? es : en);
   const doc = createPdfDocument({ size: "LETTER", layout: "landscape", margin: 36, bufferPages: true, autoFirstPage: true });
   const filename = `Coordinator-Command-Center-${input.project.code || input.project.id}.pdf`.replace(/[^A-Za-z0-9._-]/g, "-");
-  applyPdfDownloadHeaders(res, { fileName: filename });
-  doc.pipe(res);
 
   const width = doc.page.width - doc.page.margins.left - doc.page.margins.right;
   const title = label("Coordinator Command Center", "Centro de Control de Coordinación");
@@ -185,6 +183,8 @@ export function sendCoordinatorPdf(res: Response, input: {
     contentHash: computeContentHash({ projectId: input.project.id, filters: input.filters, rows: input.result.items }),
   });
   doc.end();
+  applyPdfDownloadHeaders(res, { fileName: filename });
+  doc.pipe(res);
 }
 
 const scope = (req: Request) => ({

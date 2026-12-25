@@ -424,9 +424,6 @@ router.get("/projects/:projectId/submittal-reports/:reportId/pdf", authMiddlewar
     const doc = createPdfDocument({ size: "LETTER", layout: "landscape", margin: 40, bufferPages: true, autoFirstPage: true });
     const title = `${report.reportNumber || `Submittal-${reportId}`} - Submittal Tracking Report`;
     const reportTheme = REPORT_THEMES.submittal.tracker;
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(title)}"`);
-    doc.pipe(res);
 
     const W = doc.page.width;
     const M = 40;
@@ -539,6 +536,9 @@ router.get("/projects/:projectId/submittal-reports/:reportId/pdf", authMiddlewar
         );
     }
     doc.end();
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(title)}"`);
+    doc.pipe(res);
   } catch (err) {
     console.error("[submittal-pdf] FAILED:", err);
     res.status(500).json({ error: err instanceof Error ? err.message : String(err) });

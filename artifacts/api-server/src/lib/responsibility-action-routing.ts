@@ -1,6 +1,7 @@
 import type { ResponsibilityWorkspaceItem } from "./responsibility-workspace";
 
 const LABELS = {
+  operation: "Open Job Operations",
   rfi: "Open RFI",
   submittal: "Open Submittal",
   meeting: "Open Meeting",

@@ -848,6 +848,11 @@ export function JobOperationsWorkspace() {
   const projectId = Number(route?.id);
   const activeIntakeReturn = parseActiveIntakeReturn(useSearch(), projectId);
   const [data, setData] = useState<any>(null);
+  useEffect(() => {
+    if (!data?.tasks?.length) return;
+    const target = new URLSearchParams(window.location.search).get("taskId");
+    if (target && data.tasks.some((row: any) => row.id === target)) focusTask(target);
+  }, [data?.intakeId]);
   const [drafts, setDrafts] = useState<Record<string, any>>({});
   const [packageDrafts, setPackageDrafts] = useState<Record<string, any>>({});
   const [error, setError] = useState("");
@@ -1315,12 +1320,19 @@ export function JobOperationsWorkspace() {
     Number(user?.id),
     data.canManage === true,
   );
+  const itemById = new Map<string, any>((data.workItems ?? []).map((item:any) => [item.id,item]));
+  const taskContext = (task:any) => {
+    const item = itemById.get(task.workItemId);
+    return [item?.displayCode || item?.stableScopeItemId, item?.name, item?.locationLabel,
+      item?.tradeCode || task.disciplineCode].filter(Boolean).join(" · ");
+  };
   const queue = (title: string, tasks: any[], empty: string) => (
     <div className="jo-queue">
       <h3><span>{title}</span><span className="jo-chip">{tasks.length}</span></h3>
       {tasks.length === 0 ? <p className="jo-muted">{empty}</p> : tasks.slice(0, 8).map((task) => (
         <button key={task.id} type="button" onClick={() => focusTask(task.id)}>
           <strong>{language === "es" ? task.nameEs : task.nameEn}</strong>
+          <small>{taskContext(task)}</small>
           <small>{statusLabel(task.status)} · {task.dueDate ? `${tt("Due", "Vence")} ${String(task.dueDate).slice(0, 10)}` : tt("No due date", "Sin fecha límite")}</small>
         </button>
       ))}
@@ -2245,6 +2257,7 @@ export function JobOperationsWorkspace() {
                           <h3>
                             {language === "es" ? task.nameEs : task.nameEn}
                           </h3>
+                          <p className="jo-muted">{taskContext(task)}</p>
                           <p className="jo-muted">
                             {costBinding.assignment
                               ? tt(`Costed resource: ${costBinding.assignment.personName || "assigned member"}${data.capabilities?.budget ? ` · ${money(costBinding.assignment.internalHourlyRate)}/h internal` : ""}. Customer APU rate remains separate.`, `Recurso valorizado: ${costBinding.assignment.personName || "miembro asignado"}${data.capabilities?.budget ? ` · ${money(costBinding.assignment.internalHourlyRate)}/h interno` : ""}. La tarifa APU del cliente permanece separada.`)

@@ -202,9 +202,6 @@ router.get("/projects/:projectId/change-orders/current-view/pdf", authMiddleware
     });
 
     const doc = createPdfDocument({ size: "LETTER", layout: "landscape", margin: 40, bufferPages: true });
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(reportTitle)}"`);
-    doc.pipe(res);
     const theme = REPORT_THEMES.changeOrder.log;
     const drawHeader = () => {
       const y = drawBrandedHeader(doc, {
@@ -299,6 +296,9 @@ router.get("/projects/:projectId/change-orders/current-view/pdf", authMiddleware
       timestamp: generatedAt.toLocaleString("en-US"),
     });
     doc.end();
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(reportTitle)}"`);
+    doc.pipe(res);
   } catch (err) {
     console.error("[change_orders.current_view_pdf_failed]", { name: err instanceof Error ? err.name : "UnknownError" });
     if (!res.headersSent) res.status(500).json({ error: "Change Orders current-view PDF export failed." });
@@ -476,9 +476,6 @@ router.get("/projects/:projectId/change-orders/:changeOrderId/export", authMiddl
     const contentHash = computeContentHash({ project: project[0], changeOrder: co });
     const doc = createPdfDocument({ size: "LETTER", margin: 50, bufferPages: true });
     const title = `${co.number} - Change Order Report`;
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(title)}"`);
-    doc.pipe(res);
 
     doc.y = drawBrandedHeader(doc, { margin: 50, companyName: req.user!.companyName || "Company", title, projectName: project[0]?.name ?? "Project", projectCode: project[0]?.code, theme: REPORT_THEMES.changeOrder.detail }) + 12;
     doc.fillColor("#1E293B");
@@ -503,6 +500,9 @@ router.get("/projects/:projectId/change-orders/:changeOrderId/export", authMiddl
       contentHash,
     });
     doc.end();
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(title)}"`);
+    doc.pipe(res);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Internal server error" });
   }
