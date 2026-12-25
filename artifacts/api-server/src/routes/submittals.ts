@@ -1,4 +1,3 @@
-import { notificationsTable } from "@workspace/db/schema";
 import { ownsViewerHistory } from "../lib/viewer-history-scope";
 import { getRolesByPermission } from "../middlewares/config-validator";
 import { lockRegister, nextOfficialNumber } from "../lib/official-number";
@@ -6,7 +5,7 @@ import { calendarDate, formatCalendarDate } from "@workspace/api-zod";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { db } from "@workspace/db";
 import {
-  submittalsTable, usersTable, activityLogTable, projectsTable,
+  submittalsTable, usersTable, notificationsTable, activityLogTable, projectsTable,
   projectMembersTable, companiesTable, rfisTable,
   submittalRegisterTable, submittalViewEventsTable,
   linkedItemsTable, agentInsightsTable, filesTable,

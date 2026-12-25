@@ -846,13 +846,15 @@ export function JobOperationsWorkspace() {
   const { language, tt } = useI18n();
   const [, route] = useRoute("/projects/:id/operations");
   const projectId = Number(route?.id);
-  const activeIntakeReturn = parseActiveIntakeReturn(useSearch(), projectId);
+  const operationSearch = useSearch();
+  const requestedTaskId = new URLSearchParams(operationSearch).get("taskId");
+  const activeIntakeReturn = parseActiveIntakeReturn(operationSearch, projectId);
   const [data, setData] = useState<any>(null);
   useEffect(() => {
     if (!data?.tasks?.length) return;
-    const target = new URLSearchParams(window.location.search).get("taskId");
+    const target = requestedTaskId;
     if (target && data.tasks.some((row: any) => row.id === target)) focusTask(target);
-  }, [data?.intakeId]);
+  }, [data?.intakeId, requestedTaskId, data?.tasks?.length]);
   const [drafts, setDrafts] = useState<Record<string, any>>({});
   const [packageDrafts, setPackageDrafts] = useState<Record<string, any>>({});
   const [error, setError] = useState("");
@@ -1462,7 +1464,7 @@ export function JobOperationsWorkspace() {
         {data.identity?.intakeId && <EdtPlanPreviewPanel
           projectId={projectId}
           intakeId={String(data.identity.intakeId)}
-          operationTaskId={new URLSearchParams(window.location.search).get("taskId")}
+          operationTaskId={requestedTaskId}
           loadPlan={() => api(`/projects/${projectId}/edt-engine/intakes/${encodeURIComponent(String(data.identity.intakeId))}/activation-candidate`)}
           tt={tt}
         />}

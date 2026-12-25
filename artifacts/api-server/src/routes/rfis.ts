@@ -1,9 +1,8 @@
-import { notificationsTable } from "@workspace/db/schema";
 import { ownsViewerHistory } from "../lib/viewer-history-scope";
 import { lockRegister, nextOfficialNumber } from "../lib/official-number";
 import { Router, type IRouter } from "express";
 import { db, pool } from "@workspace/db";
-import { rfisTable, usersTable, companiesTable, activityLogTable, projectsTable, projectCompanyBindingVersionsTable, namingConventionsTable, namingFieldsTable, filesTable, rfiViewEventsTable, rfiResponsesTable, projectMembersTable, linkedItemsTable, agentInsightsTable, rfiBallInCourtHistoryTable, lensViewpointsTable, userConnectionsTable, emailLogTable, configOptionsTable, rfiReportSettingsTable } from "@workspace/db/schema";
+import { rfisTable, usersTable, notificationsTable, companiesTable, activityLogTable, projectsTable, projectCompanyBindingVersionsTable, namingConventionsTable, namingFieldsTable, filesTable, rfiViewEventsTable, rfiResponsesTable, projectMembersTable, linkedItemsTable, agentInsightsTable, rfiBallInCourtHistoryTable, lensViewpointsTable, userConnectionsTable, emailLogTable, configOptionsTable, rfiReportSettingsTable } from "@workspace/db/schema";
 import { getNextAvailableNumber } from "../lib/import-intelligence";
 import { storage } from "../lib/storage-adapter";
 import { eq, and, count, max, isNull, or, ne, asc, desc, sql, inArray } from "drizzle-orm";
