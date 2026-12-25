@@ -68,7 +68,7 @@ function manualSections(topics: typeof HELP_TOPICS, language: "en" | "es") {
 
 export function HelpCenter() {
   const { token } = useAuthStore();
-  const { lang } = useI18n();
+  const { lang, setLanguage } = useI18n();
   const text = (value: HelpText) => value[lang === "es" ? "es" : "en"];
   const label = (en: string, es: string) => (lang === "es" ? es : en);
   const requested = queryValue("topic") || queryValue("context");
@@ -214,6 +214,7 @@ export function HelpCenter() {
         </div>}
 
         {view === "academy" && <section aria-labelledby="academy-title">
+          <button type="button" className="hc-link-button" onClick={() => setLanguage(lang === "es" ? "en" : "es")}>{label("Escuchar en español", "Listen in English")}</button>
           <h2 id="academy-title">{label("Practice in your training project","Practique en su proyecto de formación")}</h2>
           <p>{label("Use sample records only. Open each question to check your answer.","Use solo datos de práctica. Abra cada pregunta para comprobar su respuesta.")}</p>
           <div className="hc-card-grid">{WORKFLOW_LESSONS.map((lesson,index)=>{
@@ -221,6 +222,14 @@ export function HelpCenter() {
             const destination = lesson.topic === "job-intake" ? "intake" : "operations";
             return <article className="hc-card" key={lesson.title.en}>
               <h3>{index+1}. {text(lesson.title)}</h3>
+              <audio controls preload="none" style={{width:"100%"}} aria-label={text(lesson.title)}
+                src={`/academy/${lesson.recording}-${lang === "es" ? "es" : "en"}.mp3`}
+                onPlay={event => event.currentTarget.closest("section")?.querySelectorAll("audio").forEach(player => {
+                  if (player !== event.currentTarget) player.pause();
+                })} />
+              <details><summary>{label("Audio transcript","Transcripción del audio")}</summary>
+                <p style={{whiteSpace:"pre-line"}}>{text(lesson.transcript)}</p>
+              </details>
               <p>{text(lesson.body)}</p>
               <details><summary>{text(lesson.check)}</summary><p>{text(lesson.answer)}</p></details>
               <div className="hc-guide-actions">

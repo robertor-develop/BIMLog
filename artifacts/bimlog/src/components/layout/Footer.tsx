@@ -1,3 +1,4 @@
+import { LangToggle } from "./LangToggle";
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n";
 
@@ -34,6 +35,7 @@ export function Footer() {
             <p style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", lineHeight: 1.6, marginBottom: 16, maxWidth: 240 }}>
               {t("footer.tagline")}
             </p>
+            <LangToggle publicPage />
             <p style={{ fontSize: 11, color: "hsl(var(--muted-foreground))" }}>
               {t("footer.copyright")}
             </p>

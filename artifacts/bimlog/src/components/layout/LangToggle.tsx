@@ -5,7 +5,7 @@ import { useI18n } from "@/lib/i18n";
  * Small EN/ES language toggle. In the sidebar it uses the same footprint
  * as the Guide button; the floating style remains available for standalone pages.
  */
-export function LangToggle({ floating = false, compact = false }: { floating?: boolean; compact?: boolean }) {
+export function LangToggle({ floating = false, compact = false, publicPage = false }: { floating?: boolean; compact?: boolean; publicPage?: boolean }) {
   const { language, setLanguage } = useI18n();
 
   const baseStyle: React.CSSProperties = {
@@ -33,14 +33,14 @@ export function LangToggle({ floating = false, compact = false }: { floating?: b
   return (
     <button
       type="button"
-      className={floating ? undefined : "sidebar-utility-button"}
+      className={publicPage || floating ? undefined : "sidebar-utility-button"}
       aria-label={language === "en" ? "Switch language to Spanish" : "Cambiar idioma a inglés"}
       title={language === "en" ? "Español" : "English"}
       onClick={() => setLanguage(language === "en" ? "es" : "en")}
-      style={floating ? { ...baseStyle, ...floatStyle } : undefined}
+      style={publicPage ? { ...baseStyle, width: "auto", minHeight: 44, fontSize: 14, padding: "0 16px", background: "#15345e" } : floating ? { ...baseStyle, ...floatStyle } : undefined}
     >
       <Globe style={{ width: 13, height: 13 }} />
-      {!compact && language.toUpperCase()}
+      {publicPage ? (language === "en" ? "Español" : "English") : !compact && language.toUpperCase()}
     </button>
   );
 }
