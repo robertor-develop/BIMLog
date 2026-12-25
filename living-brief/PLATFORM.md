@@ -1310,6 +1310,7 @@ It changes only when the code structure or curated architectural facts change.
 - artifacts/api-server/src/lib/page-assistant-agent-registry.ts
 - artifacts/api-server/src/lib/page-assistant-product-knowledge.behavior.ts
 - artifacts/api-server/src/lib/page-assistant-product-knowledge.ts
+- artifacts/api-server/src/lib/password-reset-limit.behavior.ts
 - artifacts/api-server/src/lib/pdf-kit.ts
 - artifacts/api-server/src/lib/pdf-logo.ts
 - artifacts/api-server/src/lib/pdf-route-authorization.behavior.ts

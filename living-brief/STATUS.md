@@ -2,6 +2,8 @@
 
 ## Local audit remediation
 
+A11 7cf0047ce removes the Lens test reset control, bounds password recovery by recipient and source and corrects the public offer. Disposable PostgreSQL passed concurrency and expiry. Browser verification preserved the saved viewpoint with zero reset requests. A10 production served all six verified lesson recordings. Hosted CI failed during the full gate and requires investigation.
+
 A10 047bf25de adds English and Spanish playback and transcripts to three Academy lessons, a language button in the shared public footer, submittal review guidance, static referrer and object policies, and push checks that rebuild database declarations first. Local production build and browser checks passed for six audio sources, question and manual links, language persistence and pricing. Separate LMS access and hosted checks require live evidence.
 
 Follow-up dc520aa86 exercised project-only EDT reopen, director self-approval, delayed responses and Spanish mobile layout. The HTTP fixture accepted multipart logos through 2 MiB and verified structured 413 responses above that limit and for oversized JSON. Independent review passed 465c0106 in isolation. Independent delta review passed dc520aa86. The first gate found seven outdated line references. The regenerated inventory at cd6523f58 passed with 46 entries. Production acceptance remains pending.
