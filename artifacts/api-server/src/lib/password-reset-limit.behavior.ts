@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
-const target = new URL(process.env.PROD_DATABASE_URL ?? "postgres://invalid/invalid");
+const target = new URL(process.env.GITHUB_ACTIONS === "true" ? "postgresql://postgres@127.0.0.1:55439/bimlog_p147_fixture" : process.env.PROD_DATABASE_URL ?? "postgres://invalid/invalid");
 if (target.hostname !== "127.0.0.1" || target.port !== "55439" || target.pathname !== "/bimlog_p147_fixture") {
   throw new Error("Use the disposable local P147 database");
 }
