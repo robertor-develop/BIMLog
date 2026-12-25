@@ -312,6 +312,8 @@ It changes only when the code structure or curated architectural facts change.
 - artifacts/api-server/src/lib/apu-library-reuse.behavior.ts
 - artifacts/api-server/src/lib/apu-library-reuse.ts
 - artifacts/api-server/src/lib/assistant-route-registry.ts
+- artifacts/api-server/src/lib/audit-document-writes.behavior.ts
+- artifacts/api-server/src/lib/audit-edt-recovery.behavior.ts
 - artifacts/api-server/src/lib/audit-registers.integration.ts
 - artifacts/api-server/src/lib/bimlog-configuration-authorities.behavior.ts
 - artifacts/api-server/src/lib/bimlog-configuration-authorities.ts
@@ -1678,6 +1680,7 @@ It changes only when the code structure or curated architectural facts change.
 - artifacts/api-server/src/lib/verified-contract-pdf-http.behavior.ts
 - artifacts/api-server/src/lib/verified-contract-workbook-browser.behavior.ts
 - artifacts/api-server/src/lib/verified-contract-workbook-http.behavior.ts
+- artifacts/api-server/src/lib/viewer-history-scope.ts
 - artifacts/api-server/src/lib/workflow-governance-approval-progress.ts
 - artifacts/api-server/src/lib/workflow-governance-binding.behavior.ts
 - artifacts/api-server/src/lib/workflow-governance-binding.ts
