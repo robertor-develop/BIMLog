@@ -55,7 +55,7 @@ try{
  const request={intakeId:intake,expectedFingerprint:candidate.body.requestFingerprint,reason:"Review saved canonical evidence",idempotencyKey:marker};
  assert.equal((await call("activation-requests",request,drafter)).status,403);assert.equal((await call("activation-requests",request,admin)).status,403);assert.equal((await call("activation-requests",{...request,expectedFingerprint:"b".repeat(64)})).status,409);assert.equal((await call("activation-requests",{...request,reason:123})).status,400);
  assert.equal((await call("operations-director-grants",{action:"grant",targetUserId:leader.id,reason:"Director requests own EDT"},admin)).status,201);
- const directorView=await preview();
+ const directorView=await preview();assert.equal(directorView.body.workItemNames[wi],"Saved work");
  assert.equal(directorView.body.canRequest,true);
  assert.equal(directorView.body.canApprove,true);
  const created=await call("activation-requests",{...request,nodes:[{forged:true}],workItems:[{id:"forged"}],companyId:999,actor:{actorUserId:999}});assert.equal(created.status,201);const requestId=created.body.id;
@@ -71,7 +71,11 @@ try{
  await pool.query(`CREATE OR REPLACE FUNCTION p147_fixture_fail_decision() RETURNS trigger AS $$ BEGIN IF NEW.request_id='${requestId}' THEN RAISE EXCEPTION 'P147 injected decision failure'; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql;CREATE TRIGGER p147_fixture_fail BEFORE INSERT ON job_activation_decisions FOR EACH ROW EXECUTE FUNCTION p147_fixture_fail_decision();`);
  try{assert.equal((await call(`activation-requests/${requestId}/approve`,approval,director)).status,500);}finally{await pool.query("DROP TRIGGER p147_fixture_fail ON job_activation_decisions;DROP FUNCTION p147_fixture_fail_decision()");}
  assert.equal((await pool.query("SELECT count(*)::int n FROM job_activation_edt_nodes WHERE intake_id=$1",[intake])).rows[0].n,0);assert.equal((await preview()).body.requests[0].state,"pending");
- const approved=await call(`activation-requests/${requestId}/approve`,approval,leader);assert.equal(approved.status,200);assert.equal(approved.body.workItemCount,1);assert.equal(approved.body.nodeCount,4);
+ const approvals=await Promise.all(Array.from({length:6},()=>call(`activation-requests/${requestId}/approve`,approval,leader)));
+ assert.deepEqual(approvals.map(a=>a.status),Array(6).fill(200));
+ assert.equal(new Set(approvals.map(a=>a.body.decisionId)).size,1);
+ assert.equal(approvals.filter(a=>!a.body.idempotent).length,1);
+ const approved=approvals.find(a=>!a.body.idempotent)!;assert.equal(approved.status,200);assert.equal(approved.body.workItemCount,1);assert.equal(approved.body.nodeCount,4);
  const replay=await call(`activation-requests/${requestId}/approve`,approval,director);assert.equal(replay.body.idempotent,true);assert.equal(replay.body.decisionId,approved.body.decisionId);
  const final=await preview();assert.equal(final.body.requests[0].state,"approved");assert.equal(final.body.requests[0].decisionId,approved.body.decisionId);assert.equal(final.body.requests[0].decidedById,leader.id);
  assert.equal(await awaitingDirector(pool,project,company.id),false);

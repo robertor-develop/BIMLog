@@ -1,3 +1,4 @@
+import { ownsViewerHistory } from "../lib/viewer-history-scope";
 import { lockRegister, nextOfficialNumber } from "../lib/official-number";
 import { Router, type IRouter } from "express";
 import { db, pool } from "@workspace/db";
@@ -2858,6 +2859,9 @@ router.post("/projects/:projectId/rfis/:rfiId/send", authMiddleware, requirePerm
 router.post("/projects/:projectId/rfis/:rfiId/view", authMiddleware, requireProjectMember(), async (req, res) => {
   try {
     const { projectId, rfiId } = UpdateRfiParams.parse({ projectId: req.params.projectId, rfiId: req.params.rfiId });
+    const [record] = await db.select({id:rfisTable.id}).from(rfisTable)
+      .where(and(eq(rfisTable.id,rfiId),eq(rfisTable.projectId,projectId))).limit(1);
+    if (!record) { res.status(404).json({error:"not_found"}); return; }
     await db.insert(rfiViewEventsTable).values({
       rfiId,
       userId: req.user!.userId,
@@ -2875,8 +2879,12 @@ router.post("/projects/:projectId/rfis/:rfiId/view", authMiddleware, requireProj
 router.get("/projects/:projectId/rfis/:rfiId/viewed-by", authMiddleware, requireProjectMember(), async (req, res) => {
   try {
     const { projectId, rfiId } = UpdateRfiParams.parse({ projectId: req.params.projectId, rfiId: req.params.rfiId });
+    const [record] = await db.select({id:rfisTable.id}).from(rfisTable)
+      .where(and(eq(rfisTable.id,rfiId),eq(rfisTable.projectId,projectId))).limit(1);
+    if (!record) { res.status(404).json({error:"not_found"}); return; }
+    const owner = await ownsViewerHistory(projectId,req.user!.userId);
     const events = await db.select().from(rfiViewEventsTable)
-      .where(eq(rfiViewEventsTable.rfiId, rfiId))
+      .where(and(eq(rfiViewEventsTable.rfiId, rfiId), owner ? undefined : eq(rfiViewEventsTable.userId,req.user!.userId)))
       .orderBy(rfiViewEventsTable.viewedAt);
     res.json(events.map(e => ({
       ...e,
@@ -3300,7 +3308,7 @@ router.get("/projects/:projectId/rfis/:rfiId/responses", authMiddleware, require
 });
 
 // ─── POST /projects/:projectId/rfis/:rfiId/responses ─────────────────────────
-router.post("/projects/:projectId/rfis/:rfiId/responses", authMiddleware, requireProjectMember(), async (req, res) => {
+router.post("/projects/:projectId/rfis/:rfiId/responses", authMiddleware, requirePermission("admin", "write"), async (req, res) => {
   try {
     const projectId = parseInt(req.params["projectId"] as string);
     const rfiId = parseInt(req.params["rfiId"] as string);

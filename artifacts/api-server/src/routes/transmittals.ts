@@ -1,4 +1,5 @@
 import { lockRegister, nextOfficialNumber } from "../lib/official-number";
+import { getRolesByPermission } from "../middlewares/config-validator";
 import { Router } from "express";
 import { db } from "@workspace/db";
 import {
@@ -221,7 +222,11 @@ router.get("/projects/:projectId/transmittals", authMiddleware, requireProjectMe
     const rows = await db.select().from(transmittalsTable)
       .where(and(eq(transmittalsTable.projectId, projectId), isNull(transmittalsTable.deletedAt)))
       .orderBy(desc(transmittalsTable.createdAt));
-    res.json(rows);
+    const log = await db.select({id:activityLogTable.entityId,name:activityLogTable.userFullName})
+      .from(activityLogTable).where(and(eq(activityLogTable.projectId,projectId),
+        eq(activityLogTable.entityType,"transmittal"),eq(activityLogTable.actionType,"acknowledge")));
+    const names = new Map(log.map(entry=>[entry.id,entry.name]));
+    res.json(rows.map(row=>({...row,acknowledgedBy:names.get(row.id)??null})));
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Internal server error" });
   }
@@ -349,7 +354,7 @@ router.patch("/projects/:projectId/transmittals/:transmittalId", authMiddleware,
     if (body.purpose !== undefined) updates.purpose = body.purpose;
     if (body.sent_to)  updates.sentTo   = body.sent_to;
     const [updated] = await db.update(transmittalsTable).set(updates as any)
-      .where(and(eq(transmittalsTable.id, txId), eq(transmittalsTable.projectId, projectId))).returning();
+      .where(and(eq(transmittalsTable.id, txId), eq(transmittalsTable.projectId, projectId), eq(transmittalsTable.status,"draft"), isNull(transmittalsTable.deletedAt))).returning();
     if (!updated) { res.status(404).json({ error: "Not found" }); return; }
     res.json(updated);
   } catch (err) {
@@ -366,6 +371,9 @@ router.post("/projects/:projectId/transmittals/:transmittalId/send", authMiddlew
       .where(and(eq(transmittalsTable.id, txId), eq(transmittalsTable.projectId, projectId)));
     if (!tx) { res.status(404).json({ error: "Not found" }); return; }
 
+    if (tx.deletedAt || !["draft","failed"].includes(tx.status)) {
+      res.status(409).json({error:"Only a draft or failed delivery can be sent."}); return;
+    }
     const recipients = (tx.sentTo as { email?: string; userId?: number; name?: string }[]) ?? [];
     const appUrl = process.env.APP_URL || "https://bimlog.app";
     const deliveryResults: Array<{ recipient: string; state: "sent" | "skipped" | "failed" }> = [];
@@ -395,8 +403,10 @@ ${tx.purpose ? `<p>${tx.purpose}</p>` : ""}
     const externalDeliverySucceeded = externalDeliveryRequested && deliveryResults.every(result => result.state === "sent");
     const deliveryStatus = externalDeliveryRequested && !externalDeliverySucceeded ? "failed" : "sent";
     const sentAt = deliveryStatus === "sent" ? new Date() : null;
-    await db.update(transmittalsTable).set({ status: deliveryStatus, sentAt, updatedAt: new Date() })
-      .where(and(eq(transmittalsTable.id, txId), eq(transmittalsTable.projectId, projectId)));
+    const [sent] = await db.update(transmittalsTable).set({ status: deliveryStatus, sentAt, updatedAt: new Date() })
+      .where(and(eq(transmittalsTable.id, txId), eq(transmittalsTable.projectId, projectId),
+        eq(transmittalsTable.status,tx.status),isNull(transmittalsTable.deletedAt))).returning();
+    if (!sent) { res.status(409).json({error:"Delivery status changed. Reload."}); return; }
 
     await db.insert(activityLogTable).values({
       projectId, userId: req.user!.userId,
@@ -421,7 +431,8 @@ router.post("/projects/:projectId/transmittals/:transmittalId/cancel", authMiddl
   if (!tx) { res.status(404).json({ error: "Not found" }); return; }
   if (tx.status === "acknowledged") { res.status(409).json({ error: "An acknowledged transmittal cannot be cancelled." }); return; }
   const [cancelled] = await db.update(transmittalsTable).set({ status: "cancelled", updatedAt: new Date() })
-    .where(and(eq(transmittalsTable.id, txId), eq(transmittalsTable.projectId, projectId))).returning();
+    .where(and(eq(transmittalsTable.id, txId), eq(transmittalsTable.projectId, projectId), eq(transmittalsTable.status, tx.status))).returning();
+  if (!cancelled) { res.status(409).json({ error: "Transmittal changed. Reload before cancelling." }); return; }
   await db.insert(activityLogTable).values({
     projectId, userId: req.user!.userId, userFullName: req.user!.fullName, userCompanyName: req.user!.companyName,
     actionType: "cancel", entityType: "transmittal", entityId: txId, fileNameBefore: null, fileNameAfter: null,
@@ -435,11 +446,31 @@ router.post("/projects/:projectId/transmittals/:transmittalId/acknowledge", auth
   const projectId = Number(req.params.projectId);
   const txId = Number(req.params.transmittalId);
   try {
-    await db.update(transmittalsTable).set({ status: "acknowledged", acknowledgedAt: new Date(), updatedAt: new Date() })
-      .where(and(eq(transmittalsTable.id, txId), eq(transmittalsTable.projectId, projectId)));
-    res.json({ ok: true });
+    const target = and(eq(transmittalsTable.id, txId), eq(transmittalsTable.projectId, projectId));
+    const canWrite = !!req.user?.isSuperAdmin || (await getRolesByPermission("admin","write")).includes(req.memberRole ?? "");
+    const result = await db.transaction(async writer => {
+      const [row] = await writer.select().from(transmittalsTable).where(target).for("update");
+      if (!row || row.deletedAt) return { status: 404, body: { error: "not_found" } };
+      const recipients = Array.isArray(row.sentTo) ? row.sentTo : [];
+      const own = recipients.some(r=>r?.userId === req.user!.userId);
+      if (!own && !canWrite) return { status:403, body:{error:"Only a named recipient or an authorized writer may acknowledge."} };
+      if (row.status !== "sent" || !row.sentAt || row.acknowledgedAt)
+        return { status: 409, body: { error: "Only a sent transmittal can be acknowledged." } };
+      const outside = recipients.filter(r=>r && !r.userId && typeof r.name==="string" && r.name.trim());
+      const recipient = own ? req.user!.fullName : outside.find(r=>r.name===req.body?.recipientName)?.name;
+      if (!recipient) return { status:403, body:{error:"Select a named external recipient."} };
+      const now = new Date();
+      await writer.update(transmittalsTable).set({ status: "acknowledged", acknowledgedAt: now, updatedAt: now }).where(target);
+      await writer.insert(activityLogTable).values({
+        projectId, userId: req.user!.userId, userFullName: req.user!.fullName, userCompanyName: req.user!.companyName,
+        actionType: "acknowledge", entityType: "transmittal", entityId: txId, createdAt: now,
+        details: JSON.stringify({ event: "transmittal.acknowledged", recipient, number: row.number, before: row.status, after: "acknowledged" }),
+      });
+      return { status: 200, body: { ok: true, acknowledgedAt: now, acknowledgedBy: req.user!.fullName } };
+    });
+    res.status(result.status).json(result.body);
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : "Internal server error" });
+    res.status(500).json({ error: "The change could not be saved. Please retry." });
   }
 });
 
@@ -512,6 +543,12 @@ router.get("/projects/:projectId/transmittals/:transmittalId/export", authMiddle
     field("Number", tx.number);
     field("Title", tx.title);
     field("Status", tx.status.toUpperCase());
+    if (tx.acknowledgedAt) {
+      const [entry] = await db.select().from(activityLogTable).where(and(
+        eq(activityLogTable.projectId,projectId),eq(activityLogTable.entityType,"transmittal"),
+        eq(activityLogTable.entityId,txId),eq(activityLogTable.actionType,"acknowledge"))).limit(1);
+      field("Acknowledged", [entry?.userFullName,tx.acknowledgedAt.toISOString()].filter(Boolean).join(" - "));
+    }
     field("Date", tx.sentAt ? new Date(tx.sentAt).toLocaleDateString() : new Date(tx.createdAt).toLocaleDateString());
     if (tx.purpose) field("Purpose", tx.purpose);
     doc.moveDown();
@@ -631,11 +668,11 @@ ${chunk}`
             projectId,
             number: finalNum,
             title: r.title || "Imported Transmittal",
-            purpose: r.purpose || null,
+            purpose: [r.purpose, r.status && "Source status: "+r.status, r.sentDate && "Source date: "+r.sentDate].filter(Boolean).join("\n") || null,
             sentById: req.user!.userId,
             sentTo: r.recipient ? [r.recipient] : [],
-            status: r.status || "draft",
-            sentAt: r.sentDate ? new Date(r.sentDate) : null,
+            status: "draft",
+            sentAt: null,
           });
           imported++;
         }

@@ -1000,6 +1000,7 @@ export function jobIntakeCompletion(
   data: JobIntakeData,
   documents: Array<{ category: string; removedAt?: unknown }>,
   capabilities: JobIntakeCapabilities = FULL_JOB_INTAKE_CAPABILITIES,
+  missingEdtItems: string[] = [],
 ) {
   const activeDocuments = documents.filter((document) => !document.removedAt);
   const scopeReady =
@@ -1011,13 +1012,13 @@ export function jobIntakeCompletion(
   // Commercial activation promises an EDT-backed Work Item. Its floor/area and
   // permanent trade identity must therefore exist before Intake says "ready".
   const edtSourceRequired = capabilities.fullCommercialActivation && jobIntakeBudgetLinkRequested(data);
-  const edtSourceReady = !edtSourceRequired || data.scopeItems.every((item) =>
+  const edtSourceReady = missingEdtItems.length === 0 && (!edtSourceRequired || data.scopeItems.every((item) =>
     !!item.deliverableType && item.workPackages.length === 1 &&
     ["floor", "zone"].includes(item.workPackages[0]!.dimensionType) &&
     !!item.workPackages[0]!.dimensionValue &&
     !!item.workPackages[0]!.classification.disciplineId &&
     !!item.workPackages[0]!.classification.disciplineCode,
-  );
+  ));
   const pricingReady =
     data.scopeItems.length > 0 &&
     data.scopeItems.every((item) => positive(item.billingHourlyRate));
@@ -1164,8 +1165,8 @@ export function jobIntakeCompletion(
     },
     !edtSourceReady && {
       code: "edt_source",
-      en: "Give every Contract Item one floor or area Work Package with an approved discipline and deliverable type before activation.",
-      es: "Antes de activar, asigne a cada Partida de Contrato un Paquete de Trabajo de piso o zona con disciplina aprobada y tipo de entregable.",
+      en: missingEdtItems.length ? "Supply a floor or area, trade and delivery workflow for: " + missingEdtItems.join(", ") : "Give every Contract Item one floor or area Work Package with an approved discipline and deliverable type before activation.",
+      es: missingEdtItems.length ? "Indique piso o zona, disciplina y flujo de entrega para: " + missingEdtItems.join(", ") : "Antes de activar, asigne a cada Partida de Contrato un Paquete de Trabajo de piso o zona con disciplina aprobada y tipo de entregable.",
     },
     capabilities.costValuePlanner &&
       !pricingReady && {

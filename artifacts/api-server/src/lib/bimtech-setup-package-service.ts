@@ -67,6 +67,45 @@ async function resolveBimtechTeam(client: Pick<typeof pool, "query">, input: Map
 
 const requiredModules = ["project", "scope", "controlReference", "executionPlan"];
 
+import {packageExecution} from "./bimtech-execution";
+import {loadEdtActivationCandidate} from "./edt-engine-activation-candidate";
+import {EdtEngineConflict} from "./edt-engine-transaction";
+import {normalizeJobIntakeData} from "./job-intake-contract";
+
+// Recovery supplies only missing location classifications. Never replace an
+// activated workflow, price, assignment, task, or director decision.
+export function recoveryLocations(row: any, pkg: any) {
+ if (row?.status !== "activated" || row.activation_summary?.directorApprovalRequired !== true ||
+     row.activation_summary.activationMode !== "core" || row.activated_contract_id) return null;
+ const saved = normalizeJobIntakeData(row.data);
+ const source = projectBimtechDraft(null,pkg).data;
+ if (source.identity.currency !== saved.identity.currency) return null;
+ const incoming = new Map(source.scopeItems.map(item => [item.id,item]));
+ const locations: Record<string,unknown> = {};
+ for (const item of saved.scopeItems) {
+   if (!item.id.startsWith("BIMTECH-")) continue;
+   const line = incoming.get(item.id);
+   if (!line || line.name !== item.name || line.plannedHours !== item.plannedHours ||
+       line.billingHourlyRate !== item.billingHourlyRate || line.deliverableType !== item.deliverableType) return null;
+   incoming.delete(item.id);
+   if (item.workPackages.length || row.activation_summary.packageLocations?.[item.id]) continue;
+   const location = packageExecution(pkg,item.id)?.snapshot;
+   if (!location || !["FLOOR","ZONE","AREA"].includes(location.locationKind)) return null;
+   locations[item.id] = location;
+ }
+ return !incoming.size && Object.keys(locations).length ? locations : null;
+}
+
+async function canRecover(client:Pick<typeof pool,"query">, row:any) {
+ const result = await client.query(`SELECT 1 FROM job_activation_requests WHERE intake_id=$1
+   UNION ALL SELECT 1 FROM job_activation_edt_nodes WHERE intake_id=$1
+   UNION ALL SELECT 1 FROM job_activation_tasks t JOIN job_activation_work_items w ON w.id=t.work_item_id
+   WHERE w.intake_id=$1 AND (t.status <> 'not_started' OR t.progress_percent <> 0
+     OR EXISTS (SELECT 1 FROM job_activation_time_entries e WHERE e.task_id=t.id)
+     OR EXISTS (SELECT 1 FROM job_activation_task_deliverables d WHERE d.task_id=t.id)) LIMIT 1`,[row.id]);
+ return result.rows.length === 0;
+}
+
 async function reviewBimtechImport(client: Pick<typeof pool, "query">, input: MappingScope, validated: ReturnType<typeof validateBimtechSetupPackage>) {
  const { preview } = validated;
  const targets = await resolveBimtechTeam(client, input);
@@ -81,11 +120,13 @@ async function reviewBimtechImport(client: Pick<typeof pool, "query">, input: Ma
    LIMIT 1`,
   [input.companyId, input.projectId, input.importId, input.organizationId, input.sourceProjectId, preview.project.revision],
  );
- const intake = (await client.query("SELECT revision,status,data FROM job_intakes WHERE project_id=$1 AND company_id=$2",
+ const intake = (await client.query("SELECT id,revision,status,data,activation_summary,activated_contract_id FROM job_intakes WHERE project_id=$1 AND company_id=$2",
    [input.projectId,input.companyId])).rows[0];
  const projection = projectBimtechDraft(intake?.data, validated.package, !intake || intake.revision === 1);
+ const recovery = recoveryLocations(intake,validated.package);
+ const repair = !!recovery && await canRecover(client,intake);
  return {
-  draft: { revision: intake?.revision ?? null, locked: intake?.status === "activated",
+  draft: { revision: intake?.revision ?? null, repair, locked: intake?.status === "activated" && !repair,
     added: projection.added, hourChanges: projection.hourChanges, pricedItems: projection.pricedItems, preserved: projection.preserved, newItems: projection.newItems },
   mappings,
   missingRequiredModules: requiredModules.filter(key => !preview.modules.some(module => module.key === key && module.status === "INCLUDED")),
@@ -126,11 +167,11 @@ export async function mapBimtechSetupPackage(input:{actorUserId:number;companyId
 export async function applyBimtechSetupPackage(input:{actorUserId:number;companyId:number;projectId:unknown;importId:unknown;confirmed:unknown;reviewedUsers?:unknown;reviewedRevision?:unknown;acceptHourChanges?:unknown;keepExternalReferences?:unknown}){
  await waitForJobIntakeMigration();
  await waitForBimtechSetupPackageMigration();const projectId=positive(input.projectId,"projectId"),importId=String(input.importId??"");if(input.confirmed!==true)throw new BimtechSetupPackageError(400,"BIMTECH_PACKAGE_CONFIRMATION","Explicit confirmation is required.");if(!UUID.test(importId))throw new BimtechSetupPackageError(400,"BIMTECH_PACKAGE_IMPORT_ID","Import identity is invalid.");
- const record=(await pool.query("SELECT * FROM bimtech_setup_package_imports WHERE id=$1 AND project_id=$2 AND company_id=$3",[importId,projectId,input.companyId])).rows[0];if(!record)throw new BimtechSetupPackageError(404,"BIMTECH_PACKAGE_IMPORT_NOT_FOUND","Staged package not found.");if(record.status==="applied")return{importId,status:"applied",targetIntakeId:record.target_intake_id,idempotent:true,importedModules:[...BIMTECH_SETUP_MODULES],intakeHref:`/projects/${projectId}/intake`,activationPerformed:false};
+ const record=(await pool.query("SELECT * FROM bimtech_setup_package_imports WHERE id=$1 AND project_id=$2 AND company_id=$3",[importId,projectId,input.companyId])).rows[0];if(!record)throw new BimtechSetupPackageError(404,"BIMTECH_PACKAGE_IMPORT_NOT_FOUND","Staged package not found.");if(record.status==="applied")return{importId,status:"applied",targetIntakeId:record.target_intake_id,idempotent:true,importedModules:record.mappings_json?.locationsOnly ? [] : [...BIMTECH_SETUP_MODULES],intakeHref:`/projects/${projectId}/intake`,activationPerformed:false};
  const unavailable=new Map((record.preview_json?.modules??[]).map((row:any)=>[row.key,row.status]));const missing=requiredModules.filter(key=>unavailable.get(key)!=="INCLUDED");if(missing.length)throw new BimtechSetupPackageError(422,"BIMTECH_PACKAGE_READINESS","Required setup modules are incomplete: "+missing.join(", ")+".");
  const assignments: Array<{ user_id: string }> = record.package_json?.modules?.team?.assignments ?? [];
  const sourceUsers = [...new Set(assignments.map(row => row.user_id))];
- let idempotent = false;
+ let idempotent = false, locationsOnly = false;
  const intakeResult = await initializeJobIntake({
   actorUserId: input.actorUserId,
   projectId,
@@ -141,6 +182,7 @@ export async function applyBimtechSetupPackage(input:{actorUserId:number;company
    )).rows[0];
    if (!locked) throw new BimtechSetupPackageError(404, "BIMTECH_PACKAGE_IMPORT_NOT_FOUND", "Staged package not found.");
    if (locked.status === "applied") {
+    locationsOnly = locked.mappings_json?.locationsOnly === true;
     idempotent = true;
     return;
    }
@@ -180,30 +222,50 @@ export async function applyBimtechSetupPackage(input:{actorUserId:number;company
    if (reviewedImport) {
     const row = (await client.query("SELECT * FROM job_intakes WHERE id=$1 AND company_id=$2 AND project_id=$3 FOR UPDATE",
       [intakeId, input.companyId, projectId])).rows[0];
-    if (!row || row.status === "activated" || (input.reviewedRevision !== row.revision &&
+    if (!row || (input.reviewedRevision !== row.revision &&
         !(input.reviewedRevision === null && row.revision === 1))) {
       throw new BimtechSetupPackageError(409, "BIMTECH_PACKAGE_INTAKE_CHANGED", "Job Intake changed or is already active. Refresh the review.");
     }
-    const projection = projectBimtechDraft(row.data,record.package_json,row.revision === 1,input.acceptHourChanges === true);
-    await saveImportedIntakeDraft(client,row,projection.data,input.actorUserId,importId);
+    if (row.status === "activated") {
+      const locations = recoveryLocations(row,record.package_json);
+      if (!locations || row.revision !== input.reviewedRevision || !(await canRecover(client,row)))
+        throw new BimtechSetupPackageError(409,"BIMTECH_PACKAGE_INTAKE_CHANGED","Activated Intake is locked.");
+      locationsOnly = true;
+      const summary = {...row.activation_summary, packageLocations:{...row.activation_summary.packageLocations,...locations}};
+      await client.query(`UPDATE job_intakes SET activation_summary=$2::jsonb,revision=revision+1,
+        updated_at=now(),updated_by_id=$3 WHERE id=$1`,[row.id,JSON.stringify(summary),input.actorUserId]);
+      try {
+        await loadEdtActivationCandidate(client,{companyId:input.companyId,projectId,intakeId});
+      } catch (error) {
+        if (error instanceof EdtEngineConflict) throw new BimtechSetupPackageError(409,error.code,error.message);
+        throw error;
+      }
+      await client.query(`INSERT INTO job_intake_events(id,intake_id,project_id,actor_user_id,event_type,before_revision,after_revision,evidence)
+        VALUES($1,$2,$3,$4,'bimtech_package_imported',$5,$6,$7::jsonb)`,
+        [crypto.randomUUID(),row.id,projectId,input.actorUserId,row.revision,row.revision+1,
+         JSON.stringify({importId,recoveredLocations:Object.keys(locations)})]);
+    } else {
+      const projection = projectBimtechDraft(row.data,record.package_json,row.revision === 1,input.acceptHourChanges === true);
+      await saveImportedIntakeDraft(client,row,projection.data,input.actorUserId,importId);
+    }
    }
    await client.query(
     `INSERT INTO activity_log(project_id,user_id,user_full_name,user_company_name,action_type,entity_type,entity_id,details)
      SELECT $1,u.id,coalesce(u.full_name,''),coalesce(c.name,''),'import','job_intake',$1,$4
      FROM users u JOIN companies c ON c.id=u.company_id WHERE u.id=$2 AND c.id=$3`,
     [projectId,input.actorUserId,input.companyId,
-     `BIMTECH · ${record.package_json.manifest.project.code} · Rev. ${record.package_json.manifest.project.revision} · ${BIMTECH_SETUP_MODULES.length} modules · ${importId}`],
+     `BIMTECH · ${record.package_json.manifest.project.code} · Rev. ${record.package_json.manifest.project.revision} · ${locationsOnly ? "locations only" : BIMTECH_SETUP_MODULES.length+" modules"} · ${importId}`],
    );
-   await persistBimtechSetupModules(client,{importId,companyId:input.companyId,projectId,actorUserId:input.actorUserId,packageJson:record.package_json});
+   if (!locationsOnly) await persistBimtechSetupModules(client,{importId,companyId:input.companyId,projectId,actorUserId:input.actorUserId,packageJson:record.package_json});
    await client.query(
     "UPDATE bimtech_setup_package_imports SET status='applied',target_intake_id=$2,applied_by_id=$3,mappings_json=$4::jsonb,applied_at=now(),updated_at=now() WHERE id=$1",
-    [importId, intakeId, input.actorUserId, JSON.stringify({users: mappings.users.filter(user => user.targetUserId !== null), externalReferences: unresolved})],
+    [importId, intakeId, input.actorUserId, JSON.stringify({locationsOnly,users: mappings.users.filter(user => user.targetUserId !== null), externalReferences: unresolved})],
    );
    await event(client, {
     importId, projectId, actorUserId: input.actorUserId, eventType: "bimtech_package_linked_to_intake",
-     evidence: {intakeId, contentSha256: record.content_sha256, importedModules: BIMTECH_SETUP_MODULES, externalReferences: unresolved.length, activationPerformed: false},
+     evidence: {intakeId, contentSha256: record.content_sha256, locationsOnly, importedModules: locationsOnly ? [] : BIMTECH_SETUP_MODULES, externalReferences: unresolved.length, activationPerformed: false},
    });
   },
  });
-  return {importId, status:"applied", targetIntakeId:intakeResult.id, idempotent, importedModules:[...BIMTECH_SETUP_MODULES], intakeHref:`/projects/${projectId}/intake`, activationPerformed:false};
+  return {importId, status:"applied", targetIntakeId:intakeResult.id, idempotent, importedModules:locationsOnly ? [] : [...BIMTECH_SETUP_MODULES], intakeHref:`/projects/${projectId}/intake`, activationPerformed:false};
 }

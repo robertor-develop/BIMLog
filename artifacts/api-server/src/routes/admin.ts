@@ -16,7 +16,7 @@ const router = Router();
 async function getProjectAdminProjectIds(userId: number): Promise<number[]> {
   return (await db.select({ pid: projectMembersTable.projectId }).from(projectMembersTable)
     .innerJoin(projectsTable, eq(projectsTable.id, projectMembersTable.projectId))
-    .where(and(eq(projectMembersTable.userId, userId), eq(projectMembersTable.role, "project_admin"), ne(projectsTable.status, "archived")))).map(r => r.pid);
+    .where(and(eq(projectMembersTable.userId, userId), eq(projectMembersTable.role, "project_admin"), eq(projectMembersTable.status, "active"), ne(projectsTable.status, "archived")))).map(r => r.pid);
 }
 
 async function isUserInProjects(userId: number, projectIds: number[]): Promise<boolean> {
@@ -27,7 +27,6 @@ async function isUserInProjects(userId: number, projectIds: number[]): Promise<b
 
 router.use("/admin", authMiddleware, async (req, res, next) => {
   if (req.user?.isSuperAdmin) return next();
-  if (req.method === "GET" && req.query.scope === "mine") return next();
   if (req.method === "GET" && req.path.includes("feature-flags")) return next();
 
   const myPids = await getProjectAdminProjectIds(req.user!.userId);
@@ -217,14 +216,14 @@ router.get("/admin/ai-usage", async (req, res) => {
 
 router.get("/admin/overview", async (req, res) => {
   try {
-    const scope = String(req.query.scope || "");
+    const scope = req.user?.isSuperAdmin ? String(req.query.scope || "") : "mine";
     const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const last7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
     if (scope === "mine") {
       const myProjectIds = (await db.select({ pid: projectMembersTable.projectId }).from(projectMembersTable)
         .innerJoin(projectsTable, eq(projectsTable.id, projectMembersTable.projectId))
-        .where(and(eq(projectMembersTable.userId, req.user!.userId), eq(projectMembersTable.role, "project_admin"), ne(projectsTable.status, "archived")))).map(r => r.pid);
+        .where(and(eq(projectMembersTable.userId, req.user!.userId), eq(projectMembersTable.role, "project_admin"), eq(projectMembersTable.status, "active"), ne(projectsTable.status, "archived")))).map(r => r.pid);
       if (myProjectIds.length === 0) {
         res.json({ stats: { totalUsers: 0, totalCompanies: 0, totalProjects: 0, totalFiles: 0, totalRfis: 0, totalSubmittals: 0, activeProjects: 0, filesLast24h: 0, rfisLast7d: 0 }, activity: [] });
         return;
@@ -304,7 +303,7 @@ router.get("/admin/overview", async (req, res) => {
 // ── Tab 6: Full Platform Activity Feed ────────────────────────────────────────
 router.get("/admin/activity", async (req, res) => {
   try {
-    const scope = String(req.query.scope || "");
+    const scope = req.user?.isSuperAdmin ? String(req.query.scope || "") : "mine";
     const page = Math.max(1, parseInt(String(req.query.page || "1")));
     const limit = 50;
     const offset = (page - 1) * limit;
@@ -312,7 +311,7 @@ router.get("/admin/activity", async (req, res) => {
     if (scope === "mine") {
       const myProjectIds = (await db.select({ pid: projectMembersTable.projectId }).from(projectMembersTable)
         .innerJoin(projectsTable, eq(projectsTable.id, projectMembersTable.projectId))
-        .where(and(eq(projectMembersTable.userId, req.user!.userId), eq(projectMembersTable.role, "project_admin"), ne(projectsTable.status, "archived")))).map(r => r.pid);
+        .where(and(eq(projectMembersTable.userId, req.user!.userId), eq(projectMembersTable.role, "project_admin"), eq(projectMembersTable.status, "active"), ne(projectsTable.status, "archived")))).map(r => r.pid);
       if (myProjectIds.length === 0) { res.json({ data: [], total: 0, page, pages: 0 }); return; }
       const where = sql`${activityLogTable.projectId} = ANY(ARRAY[${sql.raw(myProjectIds.join(","))}]::int[])`;
       activity = await db.select().from(activityLogTable).where(where).orderBy(desc(activityLogTable.createdAt)).limit(limit).offset(offset);
@@ -334,18 +333,20 @@ router.get("/admin/activity", async (req, res) => {
 // ── Tab 2: Users ──────────────────────────────────────────────────────────────
 router.get("/admin/users", async (req, res) => {
   try {
-    const scope = String(req.query.scope || "");
+    const scope = req.user?.isSuperAdmin ? String(req.query.scope || "") : "mine";
     const search = String(req.query.search || "").trim();
     const page = Math.max(1, parseInt(String(req.query.page || "1")));
     const limit = 50;
     const offset = (page - 1) * limit;
 
     let scopedUserIds: number[] | null = null;
+    let countScope: number[] | undefined;
     if (scope === "mine") {
       const myProjectIds = (await db.select({ pid: projectMembersTable.projectId }).from(projectMembersTable)
         .innerJoin(projectsTable, eq(projectsTable.id, projectMembersTable.projectId))
-        .where(and(eq(projectMembersTable.userId, req.user!.userId), eq(projectMembersTable.role, "project_admin"), ne(projectsTable.status, "archived")))).map(r => r.pid);
+        .where(and(eq(projectMembersTable.userId, req.user!.userId), eq(projectMembersTable.role, "project_admin"), eq(projectMembersTable.status, "active"), ne(projectsTable.status, "archived")))).map(r => r.pid);
       if (myProjectIds.length === 0) { res.json({ data: [], total: 0, page: 1, pages: 0 }); return; }
+      countScope = myProjectIds;
       scopedUserIds = (await db.select({ uid: projectMembersTable.userId }).from(projectMembersTable)
         .where(sql`${projectMembersTable.projectId} = ANY(ARRAY[${sql.raw(myProjectIds.join(","))}]::int[])`)
       ).map(r => r.uid);
@@ -368,7 +369,7 @@ router.get("/admin/users", async (req, res) => {
     const companyMap = Object.fromEntries(companies.map(c => [c.id, c.name]));
     const projectCounts: Record<number, number> = {};
     for (const u of users) {
-      const [{ c }] = await db.select({ c: count() }).from(projectMembersTable).where(eq(projectMembersTable.userId, u.id));
+      const [{ c }] = await db.select({ c: count() }).from(projectMembersTable).where(and(eq(projectMembersTable.userId, u.id), countScope ? sql`${projectMembersTable.projectId} = ANY(ARRAY[${sql.raw(countScope.join(","))}]::int[])` : undefined));
       projectCounts[u.id] = Number(c);
     }
     const [{ total }] = where
@@ -503,14 +504,14 @@ router.post("/admin/users/:id/reset-password", async (req, res) => {
 // ── Tab 3: Companies ──────────────────────────────────────────────────────────
 router.get("/admin/companies", async (req, res) => {
   try {
-    const scope = String(req.query.scope || "");
+    const scope = req.user?.isSuperAdmin ? String(req.query.scope || "") : "mine";
     let companies;
     let scopedUserIds: number[] | null = null;
     let myProjectIds: number[] | null = null;
     if (scope === "mine") {
       myProjectIds = (await db.select({ pid: projectMembersTable.projectId }).from(projectMembersTable)
         .innerJoin(projectsTable, eq(projectsTable.id, projectMembersTable.projectId))
-        .where(and(eq(projectMembersTable.userId, req.user!.userId), eq(projectMembersTable.role, "project_admin"), ne(projectsTable.status, "archived")))).map(r => r.pid);
+        .where(and(eq(projectMembersTable.userId, req.user!.userId), eq(projectMembersTable.role, "project_admin"), eq(projectMembersTable.status, "active"), ne(projectsTable.status, "archived")))).map(r => r.pid);
       if (myProjectIds.length === 0) { res.json([]); return; }
       scopedUserIds = [...new Set((await db.select({ uid: projectMembersTable.userId }).from(projectMembersTable)
         .where(sql`${projectMembersTable.projectId} = ANY(ARRAY[${sql.raw(myProjectIds.join(","))}]::int[])`)).map(r => r.uid))];
@@ -618,12 +619,12 @@ router.delete("/admin/companies/:id", async (req, res) => {
 // ── Tab 4: Projects ───────────────────────────────────────────────────────────
 router.get("/admin/projects", async (req, res) => {
   try {
-    const scope = String(req.query.scope || "");
+    const scope = req.user?.isSuperAdmin ? String(req.query.scope || "") : "mine";
     let projects;
     if (scope === "mine") {
       const myIds = (await db.select({ pid: projectMembersTable.projectId }).from(projectMembersTable)
         .innerJoin(projectsTable, eq(projectsTable.id, projectMembersTable.projectId))
-        .where(and(eq(projectMembersTable.userId, req.user!.userId), eq(projectMembersTable.role, "project_admin"), ne(projectsTable.status, "archived")))).map(r => r.pid);
+        .where(and(eq(projectMembersTable.userId, req.user!.userId), eq(projectMembersTable.role, "project_admin"), eq(projectMembersTable.status, "active"), ne(projectsTable.status, "archived")))).map(r => r.pid);
       if (myIds.length === 0) { res.json([]); return; }
       projects = await db.select().from(projectsTable)
         .where(sql`${projectsTable.id} = ANY(ARRAY[${sql.raw(myIds.join(","))}]::int[])`)
@@ -736,7 +737,7 @@ router.post("/admin/projects/:id/transfer", async (req, res) => {
 // ── Tab 5: Email Log ──────────────────────────────────────────────────────────
 router.get("/admin/email-log", async (req, res) => {
   try {
-    const scope = String(req.query.scope || "");
+    const scope = req.user?.isSuperAdmin ? String(req.query.scope || "") : "mine";
     if (scope === "mine" && !req.user?.isSuperAdmin) {
       res.json({ data: [], total: 0, page: 1, pages: 0 });
       return;
@@ -791,7 +792,7 @@ router.patch("/admin/feature-flags/:id", isSuperAdminMiddleware, async (req, res
 // ── Tab 8: Admin Actions Log ──────────────────────────────────────────────────
 router.get("/admin/actions-log", async (req, res) => {
   try {
-    const scope = String(req.query.scope || "");
+    const scope = req.user?.isSuperAdmin ? String(req.query.scope || "") : "mine";
     const page = Math.max(1, parseInt(String(req.query.page || "1")));
     const limit = 50;
     const offset = (page - 1) * limit;
@@ -823,12 +824,12 @@ router.post("/admin/fix-specific-link", async (req, res) => {
 
 router.get("/admin/projects-list", async (req, res) => {
   try {
-    const scope = String(req.query.scope || "");
+    const scope = req.user?.isSuperAdmin ? String(req.query.scope || "") : "mine";
     let projects;
     if (scope === "mine") {
       const myIds = (await db.select({ pid: projectMembersTable.projectId }).from(projectMembersTable)
         .innerJoin(projectsTable, eq(projectsTable.id, projectMembersTable.projectId))
-        .where(and(eq(projectMembersTable.userId, req.user!.userId), eq(projectMembersTable.role, "project_admin"), ne(projectsTable.status, "archived")))).map(r => r.pid);
+        .where(and(eq(projectMembersTable.userId, req.user!.userId), eq(projectMembersTable.role, "project_admin"), eq(projectMembersTable.status, "active"), ne(projectsTable.status, "archived")))).map(r => r.pid);
       if (myIds.length === 0) { res.json([]); return; }
       projects = await db.select({ id: projectsTable.id, code: projectsTable.code, name: projectsTable.name }).from(projectsTable)
         .where(sql`${projectsTable.id} = ANY(ARRAY[${sql.raw(myIds.join(","))}]::int[])`)

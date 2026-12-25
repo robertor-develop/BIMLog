@@ -87,7 +87,7 @@ assert.equal(previewUploadedProcoreRfiCsv(missingRequiredHeader, { code: "P", na
 const routesSource = await readFile(new URL("../routes/rfis.ts", import.meta.url), "utf8");
 const uiSource = await readFile(new URL("../../../bimlog/src/pages/project/RfisTab.tsx", import.meta.url), "utf8");
 const platformRoute = routesSource.slice(routesSource.indexOf('router.post("/projects/:projectId/rfis/import",'));
-assert.match(platformRoute, /requireProjectMember\(\)/);
+assert.match(platformRoute, /requirePermission\("admin", "write"\)/);
 assert.match(platformRoute, /previewUploadedProcoreRfiCsv/);
 assert.match(platformRoute, /await db\.transaction\(async tx =>/);
 const platformInput = uiSource.slice(uiSource.indexOf('ref={importFileInputRef}'), uiSource.indexOf('ref={importFileInputRef}') + 500);

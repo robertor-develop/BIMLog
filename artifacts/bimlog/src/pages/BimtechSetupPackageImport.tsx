@@ -39,7 +39,7 @@ type Review = {
     mappings: {sourceUserId: string; roles: string[]; targetUserId: number | null}[];
     destinationConflict: boolean;
     missingRequiredModules: string[];
-    draft: {hourChanges?: {id:string;name:string;before:string;after:string}[]; revision: number | null; locked: boolean; added: string[]; preserved: string[]; pricedItems: number; newItems: number};
+    draft: {hourChanges?: {id:string;name:string;before:string;after:string}[]; revision: number | null; locked: boolean; repair?: boolean; added: string[]; preserved: string[]; pricedItems: number; newItems: number};
   };
   modules: Record<string, unknown>;
   filename: string;
@@ -323,6 +323,7 @@ export function BimtechSetupPackageImport({destinationProjectId, destinationName
         <p>{tt("Existing values stay unchanged unless you accept revised hours. This does not activate the project.","Se conservan los valores existentes salvo que aceptes las horas revisadas. El proyecto no se activará.")}</p>
         {!!review.draft.preserved.length && <p>{tt("Existing values kept","Valores que se conservan")} · {review.draft.preserved.map(field => field.replace(/([a-z])([A-Z])/g,"$1 $2").toLowerCase()).join(", ")}</p>}
         {review.destinationConflict && <p role="alert">{tt("Different source project or newer revision already imported.","Ya se importó otro proyecto de origen o una revisión posterior.")}</p>}
+        {review.draft.repair && <p role="status">{tt("Repair missing EDT locations. Existing hours, assignments and workflows stay unchanged. Director approval is still required.","Completar las ubicaciones faltantes de la EDT. Se mantienen las horas, asignaciones y flujos actuales. Aún se requiere la aprobación del director.")}</p>}
         {review.draft.locked && <p role="alert">{tt("Activated Intake is locked.","El ingreso activado está bloqueado.")}</p>}
         {!!review.missingRequiredModules.length && <p role="alert">{tt("Missing required modules","Faltan módulos obligatorios")} · {review.missingRequiredModules.join(", ")}</p>}
       </div>}

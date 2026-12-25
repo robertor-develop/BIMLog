@@ -96,7 +96,17 @@ export function validateResolvedEdtApprovalIntent(input: {
 }
 
 /** Approves an already activated Intake's EDT projection without reactivating Intake or accepting browser-authored nodes. */
-export async function approveResolvedEdtActivation(input: {
+export async function approveResolvedEdtActivation(...args: Parameters<typeof approveResolvedEdtActivationOnce>) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await approveResolvedEdtActivationOnce(...args); }
+    catch (error) {
+      // Retry only a rolled-back serialization conflict, with a fresh decision snapshot.
+      if ((error as {code?:string})?.code !== "40001" || attempt >= 2) throw error;
+    }
+  }
+}
+
+async function approveResolvedEdtActivationOnce(input: {
   actor: Actor; companyId: number; projectId: number; requestId: string;
   expectedFingerprint: string; reason: string;
 }, host?: EdtTransactionHost) {

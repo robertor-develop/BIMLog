@@ -12,6 +12,8 @@ export function ProjectsSubmittalReports(){
   const [location]=useLocation();
   const projectId=Number(location.match(/^\/projects\/(\d+)\/submittal-reports/)?.[1]);
   const {token}=useAuthStore();
+  const [writeScope,setWriteScope]=useState<string>("");
+
   const {lang}=useI18n();
   const t=(en:string,es:string)=>lang==="es"?es:en;
   const headers={Authorization:`Bearer ${token}`};
@@ -19,11 +21,12 @@ export function ProjectsSubmittalReports(){
   const [reports,setReports]=useState<Report[]>([]),[selected,setSelected]=useState<Report|null>(null),[items,setItems]=useState<Item[]>([]);
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[status,setStatus]=useState("");
   const [name,setName]=useState(""),[number,setNumber]=useState(""),[draft,setDraft]=useState({trade:"",submittalType:"",floor:"",fileName:"",description:""});
+  const canWrite=!!selected && writeScope===projectId+"/"+selected.id;
   const title=useMemo(()=>selected?.reportNumber||selected?.fileName||t("Submittal Tracker","Registro de Submittals"),[selected,lang]);
 
   async function readJson(response:Response){const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||data.error||`${response.status}`);return data;}
   async function loadReports(preferred?:number){setLoading(true);setError("");try{const data=await readJson(await fetch(`${API}/projects/${projectId}/submittal-reports`,{headers}));setReports(data);const next=data.find((row:Report)=>row.id===(preferred??selected?.id))||null;setSelected(next);if(next)await loadReport(next.id);else setItems([]);}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setLoading(false);}}
-  async function loadReport(id:number){const data=await readJson(await fetch(`${API}/projects/${projectId}/submittal-reports/${id}`,{headers}));setSelected(data.report);setItems(data.items);setName(data.report.fileName||"");setNumber(data.report.reportNumber||"");}
+  async function loadReport(id:number){const data=await readJson(await fetch(`${API}/projects/${projectId}/submittal-reports/${id}`,{headers}));setWriteScope(data.canWrite?projectId+"/"+id:"");setSelected(data.report);setItems(data.items);setName(data.report.fileName||"");setNumber(data.report.reportNumber||"");}
   async function act(work:()=>Promise<void>,success:string){if(busy)return;setBusy(true);setError("");setStatus("");try{await work();setStatus(success);}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}}
   const create=()=>act(async()=>{const row=await readJson(await fetch(`${API}/projects/${projectId}/submittal-reports`,{method:"POST",headers:jsonHeaders,body:JSON.stringify({fileName:t("New Submittal Tracker","Nuevo Registro de Submittals")})}));await loadReports(row.id);},t("Tracker created and reopened.","Registro creado y reabierto."));
   const rename=()=>selected&&act(async()=>{await readJson(await fetch(`${API}/projects/${projectId}/submittal-reports/${selected.id}/rename`,{method:"PATCH",headers:jsonHeaders,body:JSON.stringify({fileName:name,reportNumber:number})}));await loadReports(selected.id);},t("Tracker identity saved and reopened.","Identidad guardada y reabierta."));
@@ -49,7 +52,7 @@ export function ProjectsSubmittalReports(){
         <p>{t("State","Estado")}: <strong>{selected.status||"complete"}</strong> · {t("Items","Elementos")}: {items.length} · {t("Next","Siguiente")}: {t("maintain rows or export the governed PDF.","mantenga filas o exporte el PDF controlado.")}</p>
         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><input aria-label={t("Tracker name","Nombre del registro")} value={name} onChange={e=>setName(e.target.value)}/><input aria-label={t("Report number","Número de reporte")} value={number} onChange={e=>setNumber(e.target.value)}/><button onClick={rename} disabled={busy}>{t("Save identity","Guardar identidad")}</button><button onClick={pdf} disabled={busy}>{t("Export PDF","Exportar PDF")}</button><button onClick={removeReport} disabled={busy}>{t("Delete tracker","Eliminar registro")}</button></div>
         <fieldset style={{marginTop:16}}><legend>{t("Add item","Agregar elemento")}</legend>{Object.entries(draft).map(([key,value])=><input key={key} aria-label={key} placeholder={key} value={value} onChange={e=>setDraft(current=>({...current,[key]:e.target.value}))}/>)}<button onClick={addItem} disabled={busy||!draft.fileName}>{t("Add and reopen","Agregar y reabrir")}</button></fieldset>
-        <div style={{overflowX:"auto",marginTop:16}}><table><thead><tr>{[t("Trade","Disciplina"),t("Type","Tipo"),t("Floor","Nivel"),t("File / title","Archivo / título"),t("Status","Estado"),t("Actions","Acciones")].map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>{items.map(item=><tr key={item.id}><td>{item.trade||"—"}</td><td>{item.submittalType||"—"}</td><td>{item.floor||"—"}</td><td>{item.fileName||item.description||"—"}</td><td>{item.submittalStatus||"—"}</td><td><button onClick={()=>void patchItem(item,{submittalStatus:item.submittalStatus==="approved"?"pending":"approved"})} disabled={busy}>{t("Toggle review state","Cambiar estado")}</button> <button onClick={()=>void removeItem(item)} disabled={busy}>{t("Delete","Eliminar")}</button></td></tr>)}</tbody></table></div>
+        <div style={{overflowX:"auto",marginTop:16}}><table><thead><tr>{[t("Trade","Disciplina"),t("Type","Tipo"),t("Floor","Nivel"),t("File / title","Archivo / título"),t("Status","Estado"),t("Actions","Acciones")].map(label=><th key={label}>{label}</th>)}</tr></thead><tbody>{items.map(item=><tr key={item.id}><td>{item.trade||"—"}</td><td>{item.submittalType||"—"}</td><td>{item.floor||"—"}</td><td>{item.fileName||item.description||"—"}</td><td>{item.submittalStatus||"—"}</td><td><button onClick={()=>void patchItem(item,{submittalStatus:item.submittalStatus==="approved"?"pending":"approved"})} disabled={busy||!canWrite}>{t("Toggle review state","Cambiar estado")}</button> <button onClick={()=>void removeItem(item)} disabled={busy||!canWrite}>{t("Delete","Eliminar")}</button></td></tr>)}</tbody></table></div>
       </>}</section>
     </div>
   </main>;

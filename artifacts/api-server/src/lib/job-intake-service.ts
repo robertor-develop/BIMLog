@@ -268,6 +268,36 @@ async function event(
   );
 }
 
+import { loadEdtActivationCandidate } from "./edt-engine-activation-candidate";
+import { EdtEngineConflict } from "./edt-engine-transaction";
+
+async function missingEdtSources(client: Queryable, row: any, data: JobIntakeData) {
+  if (row.status === "activated") return [];
+  const pending = data.scopeItems.filter(item => {
+    const [wp] = item.workPackages;
+    return item.workPackages.length !== 1 || !wp || !["floor","zone"].includes(wp.dimensionType)
+      || !wp.dimensionValue || !wp.classification.disciplineId || !wp.classification.disciplineCode;
+  });
+  const imports = pending.some(item => item.id.startsWith("BIMTECH-")) ? (await client.query(
+    `SELECT package_json FROM bimtech_setup_package_imports WHERE company_id=$1 AND project_id=$2
+      AND target_intake_id=$3 AND status='applied' ORDER BY applied_at DESC,id DESC`,
+    [row.company_id,row.project_id,row.id])).rows : [];
+  const missing = new Map(pending.map(item => [item.id,item.name || item.id]));
+  for (const {package_json: pkg} of imports) {
+    for (const item of projectBimtechDraft(null,pkg).data.scopeItems) {
+      if (!missing.has(item.id)) continue;
+      const saved = pending.find(entry => entry.id === item.id)!;
+      if (saved.workPackages.length || saved.name !== item.name || saved.deliverableType !== item.deliverableType ||
+          saved.plannedHours !== item.plannedHours || saved.billingHourlyRate !== item.billingHourlyRate) continue;
+      try {
+        const location = packageExecution(pkg,item.id)?.snapshot;
+        if (location && ["FLOOR","AREA","ZONE"].includes(location.locationKind)) missing.delete(item.id);
+      } catch (error) { if (!(error instanceof FinancialControlError)) throw error; }
+    }
+  }
+  return [...missing.values()];
+}
+
 async function hydrate(
   row: any,
   access: Awaited<ReturnType<typeof scope>>,
@@ -277,7 +307,7 @@ async function hydrate(
   const data = normalizeJobIntakeData(row.data);
   const capabilities = await capabilitiesFor(actorUserId);
   const configurationPolicy = await intakePolicy(actorUserId, access);
-  const completion = jobIntakeCompletion(data, docs, capabilities);
+  const completion = jobIntakeCompletion(data, docs, capabilities, await missingEdtSources(pool,row,data));
   const [members, memberEligibility, events, activation] = await Promise.all([
     pool.query(
       `SELECT u.id,u.full_name "fullName",u.email,pm.role FROM project_members pm JOIN users u ON u.id=pm.user_id WHERE pm.project_id=$1 AND pm.status='active' ORDER BY u.full_name,u.email`,
@@ -468,6 +498,8 @@ export async function saveJobIntake(input: {
       );
     await validateRelationshipAuthority(data, projectId, access.companyId, normalizeJobIntakeData(row.data), client);
     const capabilities = await capabilitiesFor(input.actorUserId, client);
+    if (row.status === "activated" && !capabilities.fullCommercialActivation)
+      throw new FinancialControlError(409, "JOB_INTAKE_ACTIVATED", "Activated Intake is locked for operational edits.");
     for (const contract of data.commercial.contracts) if (contract.pricingTemplateVersionId) {
       if (!capabilities.costValuePlanner) throw new FinancialControlError(403, "PRICING_TEMPLATE_COMMERCIAL_REQUIRED", "Commercial access is required to reference a pricing template.");
       await resolveCompanyPricingTemplateBinding({ client, companyId: access.companyId,
@@ -484,7 +516,7 @@ export async function saveJobIntake(input: {
         "Operational scope, delivery, and resource hours are immutable after activation; only newly entitled Commercial details may be completed.",
       );
     const docs = await documents(row.id, client),
-      completion = jobIntakeCompletion(data, docs, capabilities),
+      completion = jobIntakeCompletion(data, docs, capabilities, await missingEdtSources(client,row,data)),
       revision = expectedRevision + 1;
     const nextStatus =
       row.status === "activated"
@@ -1079,6 +1111,7 @@ async function createCoreActivationWithClient(
     const applied = await client.query(
       `SELECT package_json FROM bimtech_setup_package_imports
        WHERE company_id=$1 AND project_id=$2 AND target_intake_id=$3 AND status='applied'
+       AND mappings_json->>'locationsOnly' IS DISTINCT FROM 'true'
        ORDER BY applied_at DESC, id DESC`, [input.companyId, input.projectId, input.intakeId]);
     const expectedExecution = new Set<string>();
     for (const { package_json: pkg } of applied.rows) {
@@ -1422,7 +1455,10 @@ export async function activateJobIntake(input: {
       );
     const docs = await documents(intake.id, client),
       data = normalizeJobIntakeData(intake.data),
-      completion = jobIntakeCompletion(data, docs, capabilities);
+      missingEdt = await missingEdtSources(client,intake,data),
+      completion = jobIntakeCompletion(data, docs, capabilities, missingEdt);
+    if (missingEdt.length) throw new FinancialControlError(409,"JOB_INTAKE_EDT_SOURCE_REQUIRED",
+      "Supply a floor or area, trade and delivery workflow for: " + missingEdt.join(", "));
     assertJobIntakeActivationConfirmation(completion, input.confirmationFingerprint);
     const budgetLinkRequested =
       capabilities.budget && jobIntakeBudgetLinkRequested(data);
@@ -1658,6 +1694,14 @@ export async function activateJobIntake(input: {
         input.actorUserId,
       ],
     );
+    if (intake.status !== "activated") {
+      try {
+        await loadEdtActivationCandidate(client, {companyId: projectAccess.companyId, projectId, intakeId:intake.id});
+      } catch (error) {
+        if (error instanceof EdtEngineConflict) throw new FinancialControlError(409,error.code,error.message);
+        throw error;
+      }
+    }
     await client.query(
       `UPDATE projects SET client_name=$2,client_company=$3,location=$4,contract_value=CASE WHEN $8::boolean THEN $5 ELSE contract_value END,start_date=$6,expected_end_date=$7,entry_type='job_intake',updated_at=now() WHERE id=$1`,
       [

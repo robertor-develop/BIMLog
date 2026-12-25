@@ -156,7 +156,9 @@ router.get("/projects/:projectId/edt-engine/intakes/:intakeId/activation-candida
         AND d.company_id=r.company_id AND d.project_id=r.project_id
       WHERE r.company_id=$1 AND r.project_id=$2 AND r.intake_id=$3 ORDER BY r.created_at,r.id`,
       [actor.actorCompanyId,projectId,intakeId])).rows;
-    res.set("Cache-Control","private, no-store").json({ projectId, ...candidate, requests,
+    const names = await pool.query("SELECT id,name FROM job_activation_work_items WHERE project_id=$1 AND intake_id=$2", [projectId,intakeId]);
+    const workItemNames = Object.fromEntries(names.rows.map(row => [row.id,row.name]));
+    res.set("Cache-Control","private, no-store").json({ projectId, ...candidate, requests, workItemNames,
       actorUserId:actor.actorUserId,canRequest:actor.grants.includes("JOB_ACTIVATION_REQUEST"),
       canApprove:actor.grants.includes("JOB_ACTIVATION_APPROVE") });
   } catch (error) { sendEdtRouteError(res, error); }

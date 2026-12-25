@@ -1,3 +1,4 @@
+import { getRolesByPermission } from "../middlewares/config-validator";
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { submittalReportsTable, submittalItemsTable } from "@workspace/db/schema";
@@ -270,7 +271,7 @@ router.get("/projects/:projectId/submittal-reports/:reportId", authMiddleware, r
     if (!report) { res.status(404).json({ error: "not_found" }); return; }
     const items = await db.select().from(submittalItemsTable)
       .where(eq(submittalItemsTable.reportId, reportId));
-    res.json({ report, items });
+    res.json({ report, items, canWrite: !!req.user?.isSuperAdmin || (await getRolesByPermission("admin","write")).includes(req.memberRole ?? "") });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
   }
@@ -297,7 +298,7 @@ router.patch("/projects/:projectId/submittal-reports/:reportId/rename", authMidd
 });
 
 // PATCH update item
-router.patch("/projects/:projectId/submittal-reports/:reportId/items/:itemId", authMiddleware, requireProjectMember(), async (req, res) => {
+router.patch("/projects/:projectId/submittal-reports/:reportId/items/:itemId", authMiddleware, requirePermission("admin", "write"), async (req, res) => {
   const projectId = Number(req.params.projectId);
   const reportId = Number(req.params.reportId);
   const itemId = Number(req.params.itemId);
@@ -307,13 +308,25 @@ router.patch("/projects/:projectId/submittal-reports/:reportId/items/:itemId", a
     for (const f of fields) {
       if (req.body[f] !== undefined) allowed[f] = req.body[f];
     }
-    const [updated] = await db.update(submittalItemsTable).set(allowed)
-      .where(and(eq(submittalItemsTable.id, itemId), eq(submittalItemsTable.reportId, reportId), eq(submittalItemsTable.projectId, projectId)))
-      .returning();
+    const target = and(eq(submittalItemsTable.id, itemId), eq(submittalItemsTable.reportId, reportId),
+      eq(submittalItemsTable.projectId, projectId));
+    const updated = await db.transaction(async writer => {
+      const [before] = await writer.select().from(submittalItemsTable).where(target).for("update");
+      if (!before) return null;
+      const [after] = await writer.update(submittalItemsTable).set(allowed).where(target).returning();
+      const snapshot = (row: typeof before) => Object.fromEntries(
+        fields.filter(key => Object.hasOwn(allowed, key)).map(key => [key, row[key as keyof typeof row]]));
+      await writer.insert(activityLogTable).values({
+        projectId, userId: req.user!.userId, userFullName: req.user!.fullName, userCompanyName: req.user!.companyName,
+        actionType: "update", entityType: "submittal_report_item", entityId: itemId,
+        details: JSON.stringify({ reportId, before: snapshot(before), after: snapshot(after) }),
+      });
+      return after;
+    });
     if (!updated) { res.status(404).json({ error: "not_found" }); return; }
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+    res.status(500).json({ error: "The change could not be saved. Please retry." });
   }
 });
 

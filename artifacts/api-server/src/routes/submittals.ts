@@ -1,3 +1,4 @@
+import { ownsViewerHistory } from "../lib/viewer-history-scope";
 import { getRolesByPermission } from "../middlewares/config-validator";
 import { lockRegister, nextOfficialNumber } from "../lib/official-number";
 import { calendarDate, formatCalendarDate } from "@workspace/api-zod";
@@ -1001,7 +1002,7 @@ router.patch("/projects/:projectId/submittals/:submittalId", authMiddleware, req
       }
       const updates: Record<string, unknown> = { updatedAt: new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1)) };
       if (body.status !== undefined && body.status !== existing.status) {
-        if (!["draft", "pending", "submitted", "under_review", "closed"].includes(String(body.status)) || typeof body.status !== "string") {
+        if (!["draft", "pending", "submitted", "under_review"].includes(String(body.status)) || typeof body.status !== "string") {
           res.status(422).json({ code: "INVALID_SUBMITTAL_STATUS", error: "Use the review action for a decision." }); return;
         }
         if (existing.reviewDecision && body.status !== "closed") {
@@ -1097,6 +1098,9 @@ router.post("/projects/:projectId/submittals/:submittalId/view", authMiddleware,
     const { projectId, submittalId } = UpdateSubmittalParams.parse({
       projectId: req.params.projectId, submittalId: req.params.submittalId,
     });
+    const [record] = await db.select({id:submittalsTable.id}).from(submittalsTable)
+      .where(and(eq(submittalsTable.id,submittalId),eq(submittalsTable.projectId,projectId))).limit(1);
+    if (!record) { res.status(404).json({error:"not_found"}); return; }
     await db.insert(submittalViewEventsTable).values({
       submittalId,
       userId: req.user!.userId,
@@ -1113,11 +1117,15 @@ router.post("/projects/:projectId/submittals/:submittalId/view", authMiddleware,
 // ─── GET /projects/:projectId/submittals/:submittalId/viewed-by ───────────────
 router.get("/projects/:projectId/submittals/:submittalId/viewed-by", authMiddleware, requireProjectMember(), async (req, res) => {
   try {
-    const { submittalId } = UpdateSubmittalParams.parse({
+    const { projectId, submittalId } = UpdateSubmittalParams.parse({
       projectId: req.params.projectId, submittalId: req.params.submittalId,
     });
+    const [record] = await db.select({id:submittalsTable.id}).from(submittalsTable)
+      .where(and(eq(submittalsTable.id,submittalId),eq(submittalsTable.projectId,projectId))).limit(1);
+    if (!record) { res.status(404).json({error:"not_found"}); return; }
+    const owner = await ownsViewerHistory(projectId,req.user!.userId);
     const events = await db.select().from(submittalViewEventsTable)
-      .where(eq(submittalViewEventsTable.submittalId, submittalId))
+      .where(and(eq(submittalViewEventsTable.submittalId, submittalId), owner ? undefined : eq(submittalViewEventsTable.userId,req.user!.userId)))
       .orderBy(submittalViewEventsTable.viewedAt);
     res.json(events.map(e => ({ ...e, viewedAt: e.viewedAt.toISOString() })));
   } catch (error) {

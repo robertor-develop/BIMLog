@@ -12,7 +12,7 @@ import { parseOperationalDocumentReturn } from "@/lib/job-operations-daily-work"
 
 interface Transmittal {
   id: number; number: string; title: string; purpose?: string;
-  status: string; sentAt?: string; acknowledgedAt?: string; createdAt: string;
+  status: string; sentAt?: string; acknowledgedAt?: string; acknowledgedBy?: string | null; createdAt: string;
   sentTo?: Array<{ name?: string; email?: string; userId?: number }> | null;
 }
 
@@ -33,7 +33,7 @@ const API = "/api/v1";
 
 export function TransmittalsTab({ projectId, canWrite }: { projectId: number; canWrite: boolean }) {
   const { lang } = useI18n();
-  const { token } = useAuthStore();
+  const { token, user } = useAuthStore();
   const searchParams = useSearch();
   const t = (en: string, es: string) => lang === "es" ? es : en;
 
@@ -138,8 +138,8 @@ export function TransmittalsTab({ projectId, canWrite }: { projectId: number; ca
     await load();
   };
 
-  const acknowledge = async (id: number) => {
-    const r = await fetch(`${API}/projects/${projectId}/transmittals/${id}/acknowledge`, { method: "POST", headers });
+  const acknowledge = async (id: number,recipientName?:string) => {
+    const r = await fetch(`${API}/projects/${projectId}/transmittals/${id}/acknowledge`, { method: "POST", headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify({recipientName}) });
     if (!r.ok) { const d = await r.json().catch(() => ({})); setError(d.error || "Request failed"); return; }
     await load();
   };
@@ -471,9 +471,11 @@ export function TransmittalsTab({ projectId, canWrite }: { projectId: number; ca
                       <button className="btn btn-sm btn-primary" onClick={() => send(tx.id)}>{t("Send", "Enviar")}</button>
                     </>
                   )}
-                  {tx.status === "sent" && canWrite && (
-                    <button className="btn btn-sm btn-outline" onClick={() => acknowledge(tx.id)}>{t("Acknowledge", "Acusar")}</button>
-                  )}
+                  {tx.acknowledgedAt && <span>{tx.acknowledgedBy} · {new Date(tx.acknowledgedAt).toLocaleString()}</span>}
+                  {tx.status === "sent" && Array.isArray(tx.sentTo) && (tx.sentTo.some(r=>r?.userId===user?.id && !!user?.id)
+                    ? <button className="btn btn-sm btn-outline" onClick={()=>acknowledge(tx.id)}>{t("Acknowledge","Acusar recibo")}</button>
+                    : canWrite && tx.sentTo.filter(r=>!r?.userId && r?.name?.trim()).map((r,index)=>
+                      <button key={index} className="btn btn-sm btn-outline" onClick={()=>acknowledge(tx.id,r.name)}>{t("Record receipt for","Registrar recibo de")} {r.name}</button>))}
                   {canWrite && !["acknowledged", "cancelled"].includes(tx.status) && (
                     <button className="btn btn-sm btn-outline" onClick={() => cancel(tx.id)}>{t("Cancel and retain", "Cancelar y conservar")}</button>
                   )}
