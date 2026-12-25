@@ -14,6 +14,7 @@ jobs:
           POSTGRES_PASSWORD: disposable-ci-only
         ports:
           - 127.0.0.1:55469:5432
+          - 127.0.0.1:55439:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d bimlog_rfi_test"
           --health-interval 5s --health-timeout 5s --health-retries 12
@@ -34,6 +35,11 @@ jobs:
         run: |
           pnpm --dir lib/db exec drizzle-kit export --dialect postgresql --schema ./src/schema/index.ts > "$RUNNER_TEMP/schema.sql"
           psql -X -v ON_ERROR_STOP=1 -q -h 127.0.0.1 -p 55469 -U postgres -d bimlog_rfi_test -f "$RUNNER_TEMP/schema.sql"
+          createdb -h 127.0.0.1 -p 55439 -U postgres bimlog_p147_fixture
+      - run: pnpm run test:password-reset-limit
+        env:
+          PGPASSWORD: disposable-ci-only
+          PROD_DATABASE_URL: postgresql://postgres@127.0.0.1:55439/bimlog_p147_fixture
       - run: pnpm run gate:pre-push
         env:
           PGPASSWORD: disposable-ci-only

@@ -10,6 +10,7 @@
   },
   "license": "MIT",
   "scripts": {
+    "test:password-reset-limit": "pnpm --dir artifacts/api-server exec tsx src/lib/password-reset-limit.behavior.ts",
     "test:revision2-p019-workflow-continuity": "node scripts/test-revision2-p019-workflow-continuity.mjs",
     "test:ga-terminal-build006": "node scripts/test-ga-terminal-build006.mjs",
     "test:ga-terminal-build005": "node scripts/test-ga-terminal-build005.mjs",
