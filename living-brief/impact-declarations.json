@@ -86374,6 +86374,76 @@
         "living-brief/impact-declarations.json"
       ],
       "reviewedChangeSha256": "2acfef958f32f7eb2e2545ff72629b83d84edbc9b41760a4ffda7084b346ed0f"
+    },
+    {
+      "taskId": "bimlog-ci-ephemeral-1bd9405c",
+      "reviewedAt": "2026-12-25T17:30:56.046Z",
+      "reviewedThroughCommit": "1bd9405c0f03d74daa8b0c96bc682a2c1b7fd5a3",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "claude",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "platform",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "Disposable credentials and loopback-only fixture selection on hosted runners."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "Disposable credentials and loopback-only fixture selection on hosted runners."
+        },
+        {
+          "key": "plugin",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        }
+      ],
+      "reason": "Disposable credentials and loopback-only fixture selection on hosted runners.",
+      "reviewedChangedPaths": [
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json"
+      ],
+      "reviewedChangeSha256": "b0678b62f994f33f27cd6e1fd943ae5bff35d81f115149c0d2c98157b66b69e3"
     }
   ]
 }

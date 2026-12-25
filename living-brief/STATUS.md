@@ -2,6 +2,8 @@
 
 ## Local audit remediation
 
+1bd9405c0 generates disposable CI credentials per run. The tracked configuration scan passed across 17 files.
+
 BP-02 e7af997d9 corrects the translated RFI summary after browser testing found a second automatic escalation claim.
 
 023cd2a90 runs the password recovery concurrency and expiry fixture in a separate disposable CI database. The package command passed locally.
