@@ -18,6 +18,16 @@ import { getAnthropicClientForUser, sendAiUsageError } from "../lib/ai-usage";
 
 const router: Router = Router();
 
+function receiptAttribution(details?: string | null, recordedBy?: string | null) {
+  let acknowledgedBy: string | null = null;
+  try {
+    const receipt = JSON.parse(details ?? "{}");
+    if (receipt.event === "transmittal.acknowledged" && typeof receipt.recipient === "string")
+      acknowledgedBy = receipt.recipient;
+  } catch { /* Earlier audit entries can contain plain text. */ }
+  return { acknowledgedBy, recordedBy: recordedBy ?? null };
+}
+
 type TransmittalRow = typeof transmittalsTable.$inferSelect;
 
 type TransmittalRegisterFilters = {
@@ -222,11 +232,11 @@ router.get("/projects/:projectId/transmittals", authMiddleware, requireProjectMe
     const rows = await db.select().from(transmittalsTable)
       .where(and(eq(transmittalsTable.projectId, projectId), isNull(transmittalsTable.deletedAt)))
       .orderBy(desc(transmittalsTable.createdAt));
-    const log = await db.select({id:activityLogTable.entityId,name:activityLogTable.userFullName})
+    const log = await db.select({id:activityLogTable.entityId,name:activityLogTable.userFullName,details:activityLogTable.details})
       .from(activityLogTable).where(and(eq(activityLogTable.projectId,projectId),
         eq(activityLogTable.entityType,"transmittal"),eq(activityLogTable.actionType,"acknowledge")));
-    const names = new Map(log.map(entry=>[entry.id,entry.name]));
-    res.json(rows.map(row=>({...row,acknowledgedBy:names.get(row.id)??null})));
+    const names = new Map(log.map(entry=>[entry.id,receiptAttribution(entry.details,entry.name)]));
+    res.json(rows.map(row=>({...row,...(names.get(row.id) ?? receiptAttribution())})));
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Internal server error" });
   }
@@ -466,7 +476,7 @@ router.post("/projects/:projectId/transmittals/:transmittalId/acknowledge", auth
         actionType: "acknowledge", entityType: "transmittal", entityId: txId, createdAt: now,
         details: JSON.stringify({ event: "transmittal.acknowledged", recipient, number: row.number, before: row.status, after: "acknowledged" }),
       });
-      return { status: 200, body: { ok: true, acknowledgedAt: now, acknowledgedBy: req.user!.fullName } };
+      return { status: 200, body: { ok: true, acknowledgedAt: now, acknowledgedBy: recipient, recordedBy: req.user!.fullName } };
     });
     res.status(result.status).json(result.body);
   } catch (err) {
@@ -528,9 +538,12 @@ router.get("/projects/:projectId/transmittals/:transmittalId/export", authMiddle
     const contentHash = computeContentHash({ project: project[0], transmittal: tx, items });
     const doc = createPdfDocument({ size: "LETTER", margin: 50, bufferPages: true });
     const title = `${tx.number} - Transmittal Report`;
-    res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(title)}"`);
-    doc.pipe(res);
+    const chunks: Buffer[] = [];
+    doc.on("data", chunk => chunks.push(Buffer.from(chunk)));
+    const finished = new Promise<Buffer>((resolve,reject) => {
+      doc.once("end", () => resolve(Buffer.concat(chunks)));
+      doc.once("error", reject);
+    });
 
     doc.y = drawBrandedHeader(doc, { margin: 50, companyName: req.user!.companyName || "Company", title, projectName: project[0]?.name ?? "Project", projectCode: project[0]?.code, theme: REPORT_THEMES.transmittal.detail }) + 12;
     doc.fillColor("#1E293B");
@@ -547,7 +560,10 @@ router.get("/projects/:projectId/transmittals/:transmittalId/export", authMiddle
       const [entry] = await db.select().from(activityLogTable).where(and(
         eq(activityLogTable.projectId,projectId),eq(activityLogTable.entityType,"transmittal"),
         eq(activityLogTable.entityId,txId),eq(activityLogTable.actionType,"acknowledge"))).limit(1);
-      field("Acknowledged", [entry?.userFullName,tx.acknowledgedAt.toISOString()].filter(Boolean).join(" - "));
+      const receipt = receiptAttribution(entry?.details,entry?.userFullName);
+      field("Acknowledged by", receipt.acknowledgedBy ?? "Unknown");
+      field("Recorded by", receipt.recordedBy ?? "Unknown");
+      field("Acknowledged at", tx.acknowledgedAt.toISOString());
     }
     field("Date", tx.sentAt ? new Date(tx.sentAt).toLocaleDateString() : new Date(tx.createdAt).toLocaleDateString());
     if (tx.purpose) field("Purpose", tx.purpose);
@@ -571,6 +587,10 @@ router.get("/projects/:projectId/transmittals/:transmittalId/export", authMiddle
       contentHash,
     });
     doc.end();
+    const pdf = await finished;
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${reportFileName(title)}"`);
+    res.send(pdf);
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : "Internal server error" });
   }

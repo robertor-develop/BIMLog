@@ -18,5 +18,6 @@ assert.match(service, /export async function persistBimtechSetupModules/);
 assert.match(service, /await persistBimtechSetupModules\(client/);
 assert.match(service, /INSERT INTO bimtech_setup_package_module_records[\s\S]*ON CONFLICT\(import_id,module_key\) DO NOTHING/);
 assert.match(service, /BIMTECH_PACKAGE_MODULE_REPLAY_CONFLICT/);
-assert.match(service, /importedModules: BIMTECH_SETUP_MODULES/);
+assert.match(service, /importedModules: locationsOnly \? \[\] : BIMTECH_SETUP_MODULES/);
+assert.match(service, /if \(!locationsOnly\) await persistBimtechSetupModules/);
 console.log("BIMTECH_SETUP_PACKAGE_INTEGRATION=PASS additive=true activation=false");

@@ -12,7 +12,7 @@ import { parseOperationalDocumentReturn } from "@/lib/job-operations-daily-work"
 
 interface Transmittal {
   id: number; number: string; title: string; purpose?: string;
-  status: string; sentAt?: string; acknowledgedAt?: string; acknowledgedBy?: string | null; createdAt: string;
+  status: string; sentAt?: string; acknowledgedAt?: string; acknowledgedBy?: string | null; recordedBy?: string | null; createdAt: string;
   sentTo?: Array<{ name?: string; email?: string; userId?: number }> | null;
 }
 
@@ -471,7 +471,10 @@ export function TransmittalsTab({ projectId, canWrite }: { projectId: number; ca
                       <button className="btn btn-sm btn-primary" onClick={() => send(tx.id)}>{t("Send", "Enviar")}</button>
                     </>
                   )}
-                  {tx.acknowledgedAt && <span>{tx.acknowledgedBy} · {new Date(tx.acknowledgedAt).toLocaleString()}</span>}
+                  {tx.acknowledgedAt && <span className="block whitespace-normal">
+                    {t("Acknowledged by","Recibido por")} {tx.acknowledgedBy || "—"} · {new Date(tx.acknowledgedAt).toLocaleString()}
+                    <span className="block">{t("Recorded by","Registrado por")} {tx.recordedBy || "—"}</span>
+                  </span>}
                   {tx.status === "sent" && Array.isArray(tx.sentTo) && (tx.sentTo.some(r=>r?.userId===user?.id && !!user?.id)
                     ? <button className="btn btn-sm btn-outline" onClick={()=>acknowledge(tx.id)}>{t("Acknowledge","Acusar recibo")}</button>
                     : canWrite && tx.sentTo.filter(r=>!r?.userId && r?.name?.trim()).map((r,index)=>

@@ -12,7 +12,7 @@ const {signToken}=await import("../middlewares/auth");
 await pool.query("CREATE SCHEMA "+isolatedSchema);
 const {getTableColumns,getTableName}=await import('drizzle-orm');
 const schema=await import('@workspace/db/schema');
-for(const table of [schema.submittalReportsTable,schema.submittalItemsTable,schema.transmittalsTable,schema.activityLogTable,schema.configOptionsTable,schema.projectsTable,schema.companiesTable,schema.usersTable,schema.projectMembersTable,schema.filesTable,schema.rfisTable,schema.submittalsTable,schema.emailLogTable,schema.adminActionsLogTable,schema.rfiViewEventsTable,schema.submittalViewEventsTable,schema.projectCompanyBindingVersionsTable,schema.namingConventionsTable]){
+for(const table of [schema.submittalReportsTable,schema.submittalItemsTable,schema.transmittalsTable,schema.transmittalItemsTable,schema.activityLogTable,schema.configOptionsTable,schema.projectsTable,schema.companiesTable,schema.usersTable,schema.projectMembersTable,schema.filesTable,schema.rfisTable,schema.submittalsTable,schema.emailLogTable,schema.adminActionsLogTable,schema.rfiViewEventsTable,schema.submittalViewEventsTable,schema.projectCompanyBindingVersionsTable,schema.namingConventionsTable]){
  const columns=Object.values(getTableColumns(table)).map(col=>'"'+col.name+'" '+(col.name==='id'?'serial primary key':col.getSQLType()+(['created_at','updated_at','viewed_at','sent_at'].includes(col.name)?' default now()':'')));
  await pool.query('CREATE TABLE IF NOT EXISTS '+isolatedSchema+'."' + getTableName(table) + '" ('+columns.join(',')+')');
 }
@@ -45,7 +45,23 @@ const send=async(user:typeof leader,path:string)=>{
  const response=await fetch(`http://127.0.0.1:${address.port}/api/v1/projects/${project}/${path}`,{
   method:path.startsWith('submittal')?'PATCH':'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
   body:JSON.stringify({description:'edited',submittalStatus:'approved',recipientName:'Partner'})});
- const result=await response.json() as {error?:string};console.log(user.id,path,response.status,result.error??'');return response.status;
+ const result=await response.json() as {error?:string;acknowledgedBy?:string;recordedBy?:string;acknowledgedAt?:string};
+ if(path===ack && response.ok && user===leader){
+  assert.equal(result.acknowledgedBy,"Partner");assert.equal(result.recordedBy,"leader");assert.ok(result.acknowledgedAt);
+  const headers={Authorization:'Bearer '+token};
+  const base=`http://127.0.0.1:${address.port}/api/v1/projects/${project}/transmittals`;
+  const register=await (await fetch(base,{headers})).json() as typeof result[];
+  assert.equal(register[0]?.acknowledgedBy,"Partner");assert.equal(register[0]?.recordedBy,"leader");
+  assert.equal(register[0]?.acknowledgedAt,result.acknowledgedAt);
+  const pdf=await fetch(base+'/'+tx+'/export',{headers});assert.equal(pdf.status,200);
+  const bytes=Buffer.from(await pdf.arrayBuffer());assert.equal(bytes.subarray(0,4).toString(),'%PDF');
+  if(process.env.A7_RECEIPT_DIR){
+    const fs=await import("node:fs");
+    fs.writeFileSync(process.env.A7_RECEIPT_DIR+"/receipt.pdf",bytes);
+    fs.writeFileSync(process.env.A7_RECEIPT_DIR+"/register.json",JSON.stringify(register));
+  }
+ }
+ console.log(user.id,path,response.status,result.error??'');return response.status;
 };
 try {
  await pool.query("INSERT INTO project_members(project_id,user_id,role,status) VALUES($1,$2,'project_admin','removed')",[project,director.id]);
