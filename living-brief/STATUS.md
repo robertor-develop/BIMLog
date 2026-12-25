@@ -2,6 +2,8 @@
 
 ## Local audit remediation
 
+BP-01 and BP-02 eb2bc456e put the file deadline scenario first and separate long-term proposals. Landing copy in both languages limits claims to project rules, due dates and reports.
+
 A11 7cf0047ce removes the Lens test reset control, bounds password recovery by recipient and source and corrects the public offer. Disposable PostgreSQL passed concurrency and expiry. Browser verification preserved the saved viewpoint with zero reset requests. A10 production served all six verified lesson recordings. Hosted CI lacked PostgreSQL on 55469. Follow-up d42bd4446 provides an isolated database initialized from Drizzle. Search and party journeys passed on fresh databases. Enterprise lists portfolio and branding separately and UX086 passes.
 
 A10 047bf25de adds English and Spanish playback and transcripts to three Academy lessons, a language button in the shared public footer, submittal review guidance, static referrer and object policies, and push checks that rebuild database declarations first. Local production build and browser checks passed for six audio sources, question and manual links, language persistence and pricing. Separate LMS access and hosted checks require live evidence.
