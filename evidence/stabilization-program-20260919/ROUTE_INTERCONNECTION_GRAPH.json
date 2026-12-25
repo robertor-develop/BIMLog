@@ -7,7 +7,7 @@
     "sidebarTabs": 18,
     "sidebarLinks": 5,
     "apiRoutes": 820,
-    "frontendApiReferences": 410,
+    "frontendApiReferences": 412,
     "routeOwnedTables": 79
   },
   "compatibilityRedirects": [
@@ -11987,7 +11987,15 @@
     },
     {
       "screen": "artifacts/bimlog/src/pages/EdtActivation.tsx",
+      "apiPath": "/api/v1/projects/workspace-register"
+    },
+    {
+      "screen": "artifacts/bimlog/src/pages/EdtActivation.tsx",
       "apiPath": "/api/v1/projects/${Number(project)}/edt-engine/${path}"
+    },
+    {
+      "screen": "artifacts/bimlog/src/pages/EdtActivation.tsx",
+      "apiPath": "/api/v1/projects/${Number(project)}/operations"
     },
     {
       "screen": "artifacts/bimlog/src/pages/EdtCapabilities.tsx",

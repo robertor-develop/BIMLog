@@ -1161,6 +1161,7 @@ It changes only when the code structure or curated architectural facts change.
 - artifacts/api-server/src/lib/lens-import-contract.ts
 - artifacts/api-server/src/lib/lens-import-plan-browser.behavior.ts
 - artifacts/api-server/src/lib/lens-import-plan-http.behavior.ts
+- artifacts/api-server/src/lib/lens-inventory-isolation.behavior.ts
 - artifacts/api-server/src/lib/lens-inventory-response.behavior.ts
 - artifacts/api-server/src/lib/lens-inventory-response.ts
 - artifacts/api-server/src/lib/lens-issue-create-http.behavior.ts
