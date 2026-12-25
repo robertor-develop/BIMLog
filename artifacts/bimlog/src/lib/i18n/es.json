@@ -40,7 +40,7 @@
   "landing.features.audit": "Registro de Auditoría Inmutable",
   "landing.features.auditDesc": "Cada acción se registra. Sin eliminaciones. Responsabilidad total.",
   "landing.features.rfi": "RFI y Entregables",
-  "landing.features.rfiDesc": "Rastrea el ciclo de vida completo de la documentación.",
+  "landing.features.rfiDesc": "Consulta fechas límite, revisores asignados y cambios de estado de las RFI y los submittals.",
   "landing.features.rbac": "Seguridad Basada en Roles",
   "landing.features.rbacDesc": "Permisos granulares que aseguran el acceso correcto para cada miembro del equipo.",
 
