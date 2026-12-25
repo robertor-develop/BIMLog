@@ -2,7 +2,7 @@
 
 ## Local audit remediation
 
-Follow-up dc520aa86 exercised project-only EDT reopen, director self-approval, delayed responses and Spanish mobile layout. The HTTP fixture accepted multipart logos through 2 MiB and verified structured 413 responses above that limit and for oversized JSON. Independent review passed 465c0106 in isolation. Follow-up review and production acceptance remain separate.
+Follow-up dc520aa86 exercised project-only EDT reopen, director self-approval, delayed responses and Spanish mobile layout. The HTTP fixture accepted multipart logos through 2 MiB and verified structured 413 responses above that limit and for oversized JSON. Independent review passed 465c0106 in isolation. Independent delta review passed dc520aa86. The first gate found seven outdated line references. The regenerated inventory at cd6523f58 passed with 46 entries. Production acceptance remains pending.
 
 A8/A9 candidate 2a1bd17ff passed API and web type checks and a production web build. A local browser exercised project-only EDT lookup, named item refresh, Academy practice and manual navigation, password reset structure, contact label and link, six public page labels and ROI changes. Isolated PostgreSQL checks rejected editor review and preserved scoped viewer history. A separate metadata pool returned a fixture list in 221 ms with three paused full downloads. Both encodings preserved 33,782,807 bytes. The independent live public audit covered ced6521d, not this candidate.
 
