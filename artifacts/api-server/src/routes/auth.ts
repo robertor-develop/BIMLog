@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import bcrypt from "bcryptjs";
-import { reserveSignIn, releaseSuccessfulSignIn } from "../lib/sign-in-limit";
+import { reservePasswordReset, reserveSignIn, releaseSuccessfulSignIn } from "../lib/sign-in-limit";
 import { createHash, randomBytes } from "crypto";
 const resetDigest = (token: string) => createHash("sha256").update(token).digest("hex");
 import { db } from "@workspace/db";
@@ -600,6 +600,10 @@ router.post("/auth/forgot-password", async (req, res) => {
       return;
     }
     const email = normalizeInvitationEmail(rawEmail);
+    if (!await reservePasswordReset(email, req.ip || req.socket.remoteAddress || "unknown")) {
+      res.json({ message: "If an account with that email exists, a reset link has been sent." });
+      return;
+    }
     const matchingUsers = await db
       .select()
       .from(usersTable)

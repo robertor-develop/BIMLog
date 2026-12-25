@@ -32,14 +32,16 @@ try{
   const wait=async(text:string)=>{for(let i=0;i<100;i++){if(String(await evaluate("document.body?.innerText??''")).includes(text))return;await delay(100);}throw new Error(`Fixture UI did not show ${text}: ${await evaluate("document.body?.innerText??''")}`);};
 
   await cdp('Runtime.enable');await cdp('Page.enable');await cdp('Page.reload',{ignoreCache:true});await wait('Fixture original note');
-  const click=async(text:string)=>evaluate(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(text)}).click()`);
-
-  await evaluate("window.fixturePromptValue='CANCEL';window.fixturePrompts=[];window.prompt=(text)=>{window.fixturePrompts.push(text);return window.fixturePromptValue;}");await click('Reset Test Data');assert.equal(patches,0);
-  await evaluate("window.fixturePromptValue='RESET';(()=>{const button=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Reset Test Data');button.click();button.click();})()");await wait('empty records could not be verified');assert.equal(patches,1);assert.equal(await evaluate("document.body.innerText.includes('Lens test data reset; empty records verified.')"),false);assert.equal(await evaluate("window.fixturePrompts.length"),2);assert.ok((await evaluate("window.fixturePrompts[1]")).includes('project 91'));
-  failedRead=false;await click('Reload saved viewpoints');await wait('No Lens Next viewpoints are synced yet.');await click('Reset Test Data');await wait('Lens test data reset; empty records verified.');assert.equal(patches,2);
-  await cdp('Page.reload',{ignoreCache:true});await wait('No Lens Next viewpoints are synced yet.');await wait('No reports generated yet.');assert.deepEqual(runtimeErrors,[]);await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});const screenshot=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(output,'lens-reset-mobile.png'),Buffer.from(screenshot.result.data,'base64'));
-  reportResult={suite:'lens-test-reset-local-browser',fixtureOnly:true,exactConfirmationRequired:true,projectIdentified:true,doubleSubmitOneMutation:true,failedReopenNoSuccess:true,verifiedEmptyRecovery:true,refreshPersistence:true,patches,runtimeErrors};
-
+  const checkInventory=async()=>{
+    await wait('Fixture original note');
+    assert.equal(await evaluate("Array.from(document.querySelectorAll('button')).some(b=>/Reset Test Data|Reiniciar Pruebas/.test(b.textContent))"),false);
+    assert.equal(patches,0);
+  };
+  await checkInventory();
+  await cdp('Page.reload',{ignoreCache:true});
+  await checkInventory();
+  assert.deepEqual(runtimeErrors,[]);
+  reportResult={suite:'lens-production-no-reset',fixtureOnly:true,inventoryPreserved:true,resetControlAbsent:true,patches,runtimeErrors};
 }finally{
   if(socket?.readyState===WebSocket.OPEN){socket.send(JSON.stringify({id:++seq,method:'Browser.close'}));if(browser.exitCode===null)await Promise.race([new Promise(resolve=>browser.once('exit',resolve)),delay(5000)]);socket.close();}if(browser.exitCode===null)browser.kill();server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));if(profile!==path.resolve(os.tmpdir(),`bimlog-lens-reset-browser-${process.pid}`))throw new Error('Task profile identity mismatch');await delay(1000);fs.rmSync(profile,{recursive:true,force:true,maxRetries:20,retryDelay:150});
 }
