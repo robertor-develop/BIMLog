@@ -67,10 +67,8 @@ export function ResetPasswordPage() {
       subtitle={stage === "request" ? t("auth.resetPasswordSubtitle") : "Enter your new password below."}
       footer={<a href="/login" className="text-xs text-muted-foreground hover:text-primary underline-offset-2 hover:underline">{t("auth.hasAccount")}</a>}
     >
-      <h1 className="text-2xl font-bold text-foreground mb-1">{t("auth.resetPassword")}</h1>
       {stage === "request" && (
         <>
-          <p className="text-sm text-muted-foreground mb-6">{t("auth.resetPasswordSubtitle")}</p>
           <div className="mb-4">
             <label className="block text-sm font-medium text-foreground mb-1.5">{t("auth.email")}</label>
             <Input
@@ -85,11 +83,7 @@ export function ResetPasswordPage() {
           <Button className="w-full" disabled={loading} onClick={handleRequest}>
             {loading ? "Sending..." : t("auth.resetPassword")}
           </Button>
-          <div className="mt-4 text-center">
-            <a href="/login" className="text-xs text-muted-foreground hover:text-primary underline-offset-2 hover:underline">
-              {t("auth.hasAccount")}
-            </a>
-          </div>
+
         </>
       )}
       {stage === "reset" && (

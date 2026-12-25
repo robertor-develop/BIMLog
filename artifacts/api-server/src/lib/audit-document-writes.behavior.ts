@@ -126,6 +126,12 @@ try {
   const response=await fetch(`http://127.0.0.1:${address.port}/api/v1/projects/${project}/${path}`,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
   const result=await response.text();assert.equal(response.status,expected,'notice '+path+' '+result.slice(0,180));
  };
+ await pool.query("ALTER TABLE activity_log DROP CONSTRAINT reject_fixture");
+ const edited=(await pool.query("INSERT INTO submittals(project_id,number,status,submitted_by_id) VALUES($1,'SUB-EDIT','submitted',$2) RETURNING id,updated_at",[project,writer.id])).rows[0];
+ await pool.query("INSERT INTO activity_log(project_id,user_id,action_type,entity_type,entity_id) VALUES($1,$2,'update','submittal',$3)",[project,leader.id,edited.id]);
+ const approveEdit={expectedUpdatedAt:new Date(edited.updated_at.getTime()-edited.updated_at.getTimezoneOffset()*60000).toISOString(),reviewDecision:'approved'};
+ await reviewDocument('submittals/'+edited.id+'/respond',approveEdit,403);
+ assert.equal((await pool.query('SELECT review_decision FROM submittals WHERE id=$1',[edited.id])).rows[0].review_decision,null);
  const reviewed=(await pool.query("INSERT INTO submittals(project_id,number,status,submitted_by_id) VALUES($1,'SUB-7','submitted',$2) RETURNING id,updated_at",[project,writer.id])).rows[0];
  const question=(await pool.query("INSERT INTO rfis(project_id,number,status,created_by_id) VALUES($1,'RFI-7','open',$2) RETURNING id",[project,writer.id])).rows[0];
  await reviewDocument('submittals/'+reviewed.id+'/respond',{expectedUpdatedAt:new Date(reviewed.updated_at.getTime()-reviewed.updated_at.getTimezoneOffset()*60000).toISOString(),reviewDecision:'revise_resubmit'},200);

@@ -606,7 +606,34 @@ const genericDetail = (topic: Omit<HelpTopic, keyof HelpManualDetail>): HelpManu
   calculations: [], savedRecords: [topic.result], outputs: [topic.result], example: { scenario: topic.steps[0]?.body ?? topic.summary, outcome: topic.result },
 });
 
-export const HELP_TOPICS: HelpTopic[] = BASE_HELP_TOPICS.map(topic => ({ ...topic, ...(MANUAL_DETAILS[topic.id] ?? genericDetail(topic)), ...(OPERATING_REFERENCE[topic.id] ?? {}) }));
+export const WORKFLOW_LESSONS = [
+  {
+    topic: "job-intake",
+    title: {en:"Import a BIMTECH setup package", es:"Importar un paquete de configuración BIMTECH"},
+    body: {en:"In Job Intake & Setup, select Import from BIMTECH and choose the JSON. Compare the project code, client, financial baseline and locations with the intended job. Expand the five sections to check all ten modules. If the destination differs, stop. Otherwise choose Approve & Import and reopen the draft. Importing does not activate execution.", es:"En Ingreso y Configuración, elija Importar desde BIMTECH y seleccione el JSON. Compare el código del proyecto, el cliente, la línea base financiera y las ubicaciones con el trabajo previsto. Abra las cinco secciones y revise los diez módulos. Si el destino no coincide, deténgase. Si coincide, apruebe la importación y vuelva a abrir el borrador. La importación no habilita la ejecución."},
+    check: {en:"What should you do if the destination differs?",es:"¿Qué debe hacer si el destino no coincide?"},
+    answer: {en:"Stop and open the intended project before approving.", es:"Detenerse y abrir el proyecto correcto antes de aprobar."},
+    distractor: {en:"Approve first and move the records later.",es:"Aprobar y trasladar los registros después."}
+  },
+  {
+    topic: "job-intake",
+    title: {en:"Accept previously declined hours", es:"Aceptar horas rechazadas anteriormente"},
+    body: {en:"Before activation, upload the same revised package again. Compare the saved hours with the proposal on each affected item. Explicitly accept the revised hours, save and reopen the draft. Check the saved total. If the job is active, use the change process.",es:"Antes de activar, vuelva a cargar el mismo paquete revisado. Compare las horas guardadas con la propuesta de cada partida afectada. Acepte explícitamente las horas revisadas, guarde y vuelva a abrir el borrador. Compruebe el total guardado. Si el trabajo está activo, use el proceso de cambios."},
+    check: {en:"How do you confirm the revision was saved?",es:"¿Cómo confirma que se guardó la revisión?"},
+    answer: {en:"Reopen the draft and verify the hours.",es:"Volver a abrir el borrador y verificar las horas."},
+    distractor: {en:"Assume uploading changed the total.",es:"Suponer que la carga cambió el total."}
+  },
+  {
+    topic: "job-operations",
+    title: {en:"Request and approve an EDT plan", es:"Solicitar y aprobar un plan EDT"},
+    body: {en:"After Intake, plan assignments in Job Operations. Open Review EDT and approval status. Check the hierarchy, items and locations. Enter a reason, confirm and request director review. An assigned Operations Director may approve their own request after reviewing it and confirming a separate decision. Reopen the plan and verify Approved before starting execution.",es:"Después del ingreso, planifique las asignaciones en Operaciones. Abra Revisar EDT y estado de aprobación. Revise la jerarquía, las partidas y las ubicaciones. Indique el motivo, confirme y solicite la revisión. El director de operaciones asignado puede aprobar su propia solicitud tras revisarla y confirmar una decisión separada. Vuelva a abrir el plan y compruebe la aprobación antes de ejecutar."},
+    check: {en:"Can planning begin before director approval on a new job?",es:"¿Se puede planificar un trabajo nuevo antes de la aprobación del director?"},
+    answer: {en:"Yes. Execution must wait for approval.",es:"Sí. La ejecución debe esperar la aprobación."},
+    distractor: {en:"Yes, and execution starts automatically.",es:"Sí, y la ejecución empieza automáticamente."}
+  }
+] as const;
+
+export const HELP_TOPICS: HelpTopic[] = BASE_HELP_TOPICS.map(topic => ({ ...topic, steps: [...WORKFLOW_LESSONS.filter(lesson => lesson.topic === topic.id).map(({title, body}) => ({title, body})), ...topic.steps], ...(MANUAL_DETAILS[topic.id] ?? genericDetail(topic)), ...(OPERATING_REFERENCE[topic.id] ?? {}) }));
 
 export const HELP_TROUBLESHOOTING: Array<{ title: HelpText; body: HelpText; topicId: string }> = [
   { title: { en: "Where do I send or review feedback?", es: "¿Dónde envío o reviso comentarios?" }, body: { en: "Use /feedback to compose and follow your own feedback. Authorized super administrators use /admin/feedback to review, assign, respond, and resolve records. A reviewer link never substitutes the customer composer.", es: "Use /feedback para redactar y seguir sus propios comentarios. Los superadministradores autorizados usan /admin/feedback para revisar, asignar, responder y resolver registros. Un enlace de revisión nunca sustituye el formulario del cliente." }, topicId: "getting-started" },

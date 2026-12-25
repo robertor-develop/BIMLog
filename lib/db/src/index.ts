@@ -23,4 +23,8 @@ export const db = drizzle(pool, { schema });
 const inventoryPool = new Pool({ connectionString, max: 3, connectionTimeoutMillis: 2500, allowExitOnIdle: true });
 export const inventoryDb = drizzle(inventoryPool, { schema });
 
+// Metadata streams must still start when all three legacy download slots are busy.
+const metadataPool = new Pool({ connectionString, max: 2, connectionTimeoutMillis: 2500, allowExitOnIdle: true });
+export const inventoryMetadataDb = drizzle(metadataPool, { schema });
+
 export * from "./schema";

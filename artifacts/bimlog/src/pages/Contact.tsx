@@ -71,7 +71,7 @@ export function Contact() {
         </Link>
 
         <div style={{ marginBottom: 8 }}>
-          <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "hsl(var(--primary))", background: "hsl(var(--primary)/0.08)", padding: "3px 10px", borderRadius: 4 }}>Contact</span>
+          <span style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "hsl(var(--foreground))", background: "hsl(var(--primary)/0.08)", padding: "3px 10px", borderRadius: 4 }}>Contact</span>
         </div>
         <h1 style={{ fontSize: 32, fontWeight: 800, color: "hsl(var(--foreground))", marginBottom: 8, fontFamily: "var(--font-display)" }}>{tt("Get in touch","Contáctenos")}</h1>
         <p style={{ fontSize: 15, color: "hsl(var(--muted-foreground))", marginBottom: 48, lineHeight: 1.7 }}>
@@ -145,8 +145,8 @@ export function Contact() {
                 </div>
 
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: "hsl(var(--foreground))", display: "block", marginBottom: 6 }}>I am interested in <span style={{ color: "#ef4444" }}>*</span></label>
-                  <select
+                  <label htmlFor="contact-interest" style={{ fontSize: 12, fontWeight: 600, color: "hsl(var(--foreground))", display: "block", marginBottom: 6 }}>I am interested in <span style={{ color: "#ef4444" }}>*</span></label>
+                  <select id="contact-interest" required
                     value={form.interest}
                     onChange={e => setForm(f => ({ ...f, interest: e.target.value }))}
                     style={{ width: "100%", padding: "8px 12px", borderRadius: 6, border: "1px solid hsl(var(--border))", background: "hsl(var(--background))", color: form.interest ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))", fontSize: 14, cursor: "pointer" }}
@@ -177,7 +177,7 @@ export function Contact() {
 
                 <p style={{ fontSize: 12, color: "hsl(var(--muted-foreground))", margin: 0, lineHeight: 1.6 }}>
                   We respond to every inquiry within one business day. By submitting this form you agree to our{" "}
-                  <a href="/privacy" style={{ color: "hsl(var(--primary))", textDecoration: "none" }}>Privacy Policy</a>.
+                  <a href="/privacy" style={{ color: "hsl(var(--primary))", textDecoration: "underline" }}>Privacy Policy</a>.
                 </p>
               </form>
             )}

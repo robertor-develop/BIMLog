@@ -1162,7 +1162,12 @@ router.post("/projects/:projectId/submittals/:submittalId/respond", authMiddlewa
       if (typeof body.reviewDecision !== "string" || !Object.prototype.hasOwnProperty.call(statusMap, body.reviewDecision)) {
         res.status(422).json({ error: "Unknown review decision." }); return;
       }
-      if (existing.submittedById === req.user!.userId) {
+      // The row lock above serializes review with the edit and its audit entry.
+      const [priorEdit] = await tx.select({ id: activityLogTable.id }).from(activityLogTable)
+        .where(and(eq(activityLogTable.projectId, projectId), eq(activityLogTable.entityType, "submittal"),
+          eq(activityLogTable.entityId, submittalId), eq(activityLogTable.actionType, "update"),
+          eq(activityLogTable.userId, req.user!.userId))).limit(1);
+      if (existing.submittedById === req.user!.userId || priorEdit) {
         res.status(403).json({ code: "INDEPENDENT_REVIEW_REQUIRED", error: "A different reviewer is required." }); return;
       }
       if (existing.reviewDecision || existing.reviewedAt || existing.deletedAt || ["approved", "approved_as_noted", "closed", "rejected", "revise_resubmit", "not_required"].includes(existing.status)) {

@@ -1328,13 +1328,14 @@ export function JobOperationsWorkspace() {
     return [item?.displayCode || item?.stableScopeItemId, item?.name, item?.locationLabel,
       item?.tradeCode || task.disciplineCode].filter(Boolean).join(" · ");
   };
+  const taskHeadline = (task:any) => taskContext(task) || (language === "es" ? task.nameEs : task.nameEn);
   const queue = (title: string, tasks: any[], empty: string) => (
     <div className="jo-queue">
       <h3><span>{title}</span><span className="jo-chip">{tasks.length}</span></h3>
       {tasks.length === 0 ? <p className="jo-muted">{empty}</p> : tasks.slice(0, 8).map((task) => (
         <button key={task.id} type="button" onClick={() => focusTask(task.id)}>
-          <strong>{language === "es" ? task.nameEs : task.nameEn}</strong>
-          <small>{taskContext(task)}</small>
+          <strong>{taskHeadline(task)}</strong>
+          <small>{language === "es" ? task.nameEs : task.nameEn}</small>
           <small>{statusLabel(task.status)} · {task.dueDate ? `${tt("Due", "Vence")} ${String(task.dueDate).slice(0, 10)}` : tt("No due date", "Sin fecha límite")}</small>
         </button>
       ))}
@@ -1344,10 +1345,11 @@ export function JobOperationsWorkspace() {
     <FinancialProjectShell projectId={projectId} activeTab="operations">
       <style>{jobOperationsStyles}</style>
       <main className="jo">
-        {data.approvalPending && <section className="jo-card" role="status">
+        {(data.approvalPending || data.directorReviewEnabled) && data.intakeId && <section className="jo-card" role="status">
+          {data.approvalPending && <>
           <h2>{tt("Planning open · Director approval pending", "Planificación disponible · Aprobación del director pendiente")}</h2>
           <p>{tt("Assign people and schedule work now. Execution, time entry and QC unlock after director approval.",
-            "Asigne responsables y fechas. La ejecución, el registro de horas y el control de calidad se habilitan tras la aprobación del director.")}</p>
+            "Asigne responsables y fechas. La ejecución, el registro de horas y el control de calidad se habilitan tras la aprobación del director.")}</p></>}
           <a href={`/edt-activation?projectId=${projectId}&intakeId=${encodeURIComponent(data.intakeId)}&review=1`}>
             {tt("Review EDT and approval status", "Revisar EDT y estado de aprobación")}
           </a>
@@ -2036,7 +2038,7 @@ export function JobOperationsWorkspace() {
                               value={task.id}
                             />
                             <span>
-                              {language === "es" ? task.nameEs : task.nameEn}
+                              {taskHeadline(task)}
                             </span>
                           </label>
                         ))}
@@ -2124,9 +2126,7 @@ export function JobOperationsWorkspace() {
                               );
                               return task ? (
                                 <span className="jo-chip" key={taskId}>
-                                  {language === "es"
-                                    ? task.nameEs
-                                    : task.nameEn}
+                                  {taskHeadline(task)}
                                 </span>
                               ) : null;
                             })}
@@ -2257,9 +2257,9 @@ export function JobOperationsWorkspace() {
                       <div className="jo-task-head">
                         <div>
                           <h3>
-                            {language === "es" ? task.nameEs : task.nameEn}
+                            {taskHeadline(task)}
                           </h3>
-                          <p className="jo-muted">{taskContext(task)}</p>
+                          <p className="jo-muted">{language === "es" ? task.nameEs : task.nameEn}</p>
                           <p className="jo-muted">
                             {costBinding.assignment
                               ? tt(`Costed resource: ${costBinding.assignment.personName || "assigned member"}${data.capabilities?.budget ? ` · ${money(costBinding.assignment.internalHourlyRate)}/h internal` : ""}. Customer APU rate remains separate.`, `Recurso valorizado: ${costBinding.assignment.personName || "miembro asignado"}${data.capabilities?.budget ? ` · ${money(costBinding.assignment.internalHourlyRate)}/h interno` : ""}. La tarifa APU del cliente permanece separada.`)

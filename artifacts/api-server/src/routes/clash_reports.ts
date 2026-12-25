@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { sendLensInventory } from "../lib/lens-inventory-response";
-import { db, pool, inventoryDb } from "@workspace/db";
+import { db, pool, inventoryDb, inventoryMetadataDb } from "@workspace/db";
 import { loadProjectCompanyChoices } from "../lib/project-company-choices";
 import type { Request } from "express";
 import { clashReportsTable, clashesTable, lensViewpointsTable, lensViewpointReportsTable, lensViewpointEventsTable, lensViewpointSequenceCountersTable, lensIssueViewpointsTable, lensIssueViewpointRevisionsTable, lensIssueResponsesTable, lensNextPublishReceiptsTable, filesTable } from "@workspace/db/schema";
@@ -1579,7 +1579,8 @@ router.get("/projects/:projectId/clash-reports/lens-pull",
       }
       // A single consistent snapshot, with bounded DB reads and socket backpressure.
       // The cursor carries only IDs, even when the project has gigabytes of images.
-      await inventoryDb.transaction(async tx => {
+      const snapshotDb = paged ? inventoryMetadataDb : inventoryDb;
+      await snapshotDb.transaction(async tx => {
         if (res.destroyed) return;
         async function* readSnapshot() {
           const order = paged ? sql`id DESC` : sql`captured_at DESC, id DESC`;
