@@ -1,4 +1,4 @@
-import { parseProfileBody } from "./middlewares/profile-body";
+import { uploadLimitError, parseProfileBody } from "./middlewares/profile-body";
 ﻿import express, {
   type Express,
   type Request,
@@ -301,6 +301,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 });
 app.use(express.json({ limit: "1mb", type: jsonTypeMatcher, verify: captureRawBody }));
 app.use(express.urlencoded({ extended: true, limit: "1mb", verify: captureRawBody }));
+app.use(uploadLimitError);
 
 app.use(
   session({

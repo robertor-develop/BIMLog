@@ -23,3 +23,9 @@ export const parseProfileBody: RequestHandler = (req, res, next) => {
     next();
   });
 };
+
+export const uploadLimitError: express.ErrorRequestHandler = (err, _req, res, next) => {
+  if (err?.type === "entity.too.large") {
+    res.status(413).json({ code: "PAYLOAD_TOO_LARGE", error: "Request exceeds the upload limit for this operation." });
+  } else next(err);
+};

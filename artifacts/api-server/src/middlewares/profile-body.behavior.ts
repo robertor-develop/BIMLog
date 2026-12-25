@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import express from "express";
 import { once } from "node:events";
-import { parseProfileBody } from "./profile-body";
+import { uploadLimitError, parseProfileBody } from "./profile-body";
 
 const app = express();
 app.patch("/users/me", (req, res, next) => {
@@ -10,6 +10,9 @@ app.patch("/users/me", (req, res, next) => {
 }, parseProfileBody, express.json({ limit: "1mb" }), (req, res) => {
   res.json({ size: Buffer.byteLength(req.body.avatarUrl.split(",")[1], "base64") });
 });
+import { singleFileUpload } from "./multipart";
+app.post("/logo", express.json({limit:"1mb"}), singleFileUpload({fileSize:2*1024*1024},"logo"), (_req,res)=>res.sendStatus(200));
+app.use(uploadLimitError);
 const server = app.listen(0, "127.0.0.1");
 try {
   await once(server, "listening");
@@ -32,5 +35,16 @@ try {
     assert.equal((await response.json() as {code:string}).code, "PROFILE_IMAGE_TOO_LARGE");
   }
   assert.equal((await send(2 * mb, false)).status, 401);
+  const logo = "http://127.0.0.1:" + address.port + "/logo";
+  const json = await fetch(logo,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({logo:"a".repeat(mb)})});
+  assert.equal(json.status,413);
+  assert.equal((await json.json() as {code:string}).code,"PAYLOAD_TOO_LARGE");
+  for(const size of [mb+1,2*mb,3*mb]){
+    const body=new FormData();
+    body.append("logo",new Blob([new Uint8Array(size)],{type:"image/png"}),"logo.png");
+    const response=await fetch(logo,{method:"POST",body});
+    assert.equal(response.status,size<=2*mb?200:413);
+    if(size>2*mb) assert.equal((await response.json() as {code:string}).code,"MULTIPART_FILE_TOO_LARGE");
+  }
   console.log("PASS profile request 2 and 5 MiB, oversized JSON responses and anonymous denial");
 } finally { server.close(); }

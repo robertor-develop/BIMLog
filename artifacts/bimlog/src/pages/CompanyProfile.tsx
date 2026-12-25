@@ -96,6 +96,11 @@ export function CompanyProfile() {
   };
 
   const handleLogoUpload = async (file: File) => {
+    if (file.size > 2 * 1024 * 1024) {
+      toast({ title: t("Choose a logo of 2 MiB or less.", "Elige un logotipo de 2 MiB o menos."), variant: "destructive" });
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
     setUploading(true);
     try {
       const fd = new FormData();
