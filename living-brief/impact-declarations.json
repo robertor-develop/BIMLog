@@ -86304,6 +86304,76 @@
         "living-brief/impact-declarations.json"
       ],
       "reviewedChangeSha256": "682f041e28a15998f2b50adfb0dfcf3fecdd7a3f247174616fbe52464feb9c23"
+    },
+    {
+      "taskId": "bimlog-locale-e7af997d",
+      "reviewedAt": "2026-12-25T17:15:09.960Z",
+      "reviewedThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "authorities": [
+        {
+          "key": "ecosystem_doctrine",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "claude",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "quality",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "vision",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "platform",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "status",
+          "result": "updated",
+          "reason": "Bilingual RFI summary reflects actual capabilities."
+        },
+        {
+          "key": "open_loop",
+          "result": "updated",
+          "reason": "Bilingual RFI summary reflects actual capabilities."
+        },
+        {
+          "key": "plugin",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "report_design_system",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "standards_register",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        },
+        {
+          "key": "audit",
+          "result": "reviewed_no_semantic_change",
+          "reason": "Existing product scope, release standards, native contracts and reporting design remain applicable. No change to the authority is required."
+        }
+      ],
+      "reason": "Bilingual RFI summary reflects actual capabilities.",
+      "reviewedChangedPaths": [
+        "living-brief/OPEN_LOOP.md",
+        "living-brief/OPEN_LOOP_DISPOSITIONS.json",
+        "living-brief/STATUS.md",
+        "living-brief/impact-declarations.json"
+      ],
+      "reviewedChangeSha256": "2acfef958f32f7eb2e2545ff72629b83d84edbc9b41760a4ffda7084b346ed0f"
     }
   ]
 }

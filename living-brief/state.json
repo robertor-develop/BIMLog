@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "reconciledThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
+  "reconciledThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
   "catalogSha256": "dc5f759ff121fabd0f4d84bca362dc75a8f290bb38638f2eb4859c10132291a2",
-  "bundleSha256": "d5b55a24aefe9cc6d2ef8012361fc2e604c3838763b9b8440f504c2f439164cc",
+  "bundleSha256": "357509f90897bfff353c5db226080b06b5612bfeedd3e6a607f7ba3fc5ec53fb",
   "impact": {
-    "baselineCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
+    "baselineCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
     "changedPaths": [
       "living-brief/OPEN_LOOP.md",
       "living-brief/OPEN_LOOP_DISPOSITIONS.json",
@@ -24,11 +24,11 @@
       "sha256": "7bb114ece3c8ad10660c7cc8716253dd6a276535ed10cf91d097851fe9ad7241",
       "sourceChangedAt": "2026-08-05T17:48:26-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewedThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewTask": "bimlog-reset-ci-023cd2a9",
+      "reconciledThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewedThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewTask": "bimlog-locale-e7af997d",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-25T17:13:30.621Z"
+      "semanticReviewedAt": "2026-12-25T17:15:09.960Z"
     },
     {
       "key": "claude",
@@ -36,11 +36,11 @@
       "sha256": "741191a821878811fb503fe84b019f28159d632e84531b2bdfbe30e195ee6941",
       "sourceChangedAt": "2026-12-20T15:54:38-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewedThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewTask": "bimlog-reset-ci-023cd2a9",
+      "reconciledThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewedThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewTask": "bimlog-locale-e7af997d",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-25T17:13:30.621Z"
+      "semanticReviewedAt": "2026-12-25T17:15:09.960Z"
     },
     {
       "key": "quality",
@@ -48,11 +48,11 @@
       "sha256": "900bfcd8248689706c40a71cdb086a804613b01d93e4d91b24a97b0c1a4fdbe3",
       "sourceChangedAt": "2026-11-03T12:49:15-05:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewedThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewTask": "bimlog-reset-ci-023cd2a9",
+      "reconciledThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewedThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewTask": "bimlog-locale-e7af997d",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-25T17:13:30.621Z"
+      "semanticReviewedAt": "2026-12-25T17:15:09.960Z"
     },
     {
       "key": "vision",
@@ -60,11 +60,11 @@
       "sha256": "67baaecb7ac1f3c57ca2599e4eb2f05a191915944b76543a3ba36ba78b87115f",
       "sourceChangedAt": "2026-12-25T13:11:10-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewedThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewTask": "bimlog-reset-ci-023cd2a9",
+      "reconciledThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewedThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewTask": "bimlog-locale-e7af997d",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-25T17:13:30.621Z"
+      "semanticReviewedAt": "2026-12-25T17:15:09.960Z"
     },
     {
       "key": "platform",
@@ -72,11 +72,11 @@
       "sha256": "2f6ffe7d60076f6096a4327bb22aa3408fc2ce64fd992875b36df1a2ebd80bb1",
       "sourceChangedAt": "2026-12-25T13:02:26-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewedThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewTask": "bimlog-reset-ci-023cd2a9",
+      "reconciledThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewedThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewTask": "bimlog-locale-e7af997d",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-25T17:13:30.621Z"
+      "semanticReviewedAt": "2026-12-25T17:15:09.960Z"
     },
     {
       "key": "plugin",
@@ -84,11 +84,11 @@
       "sha256": "ee8a261b95dbd12ab5103a25e15ecc6ecdda915ddc00f7f6f276579da589a6a3",
       "sourceChangedAt": "2026-12-20T15:54:38-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewedThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewTask": "bimlog-reset-ci-023cd2a9",
+      "reconciledThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewedThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewTask": "bimlog-locale-e7af997d",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-25T17:13:30.621Z"
+      "semanticReviewedAt": "2026-12-25T17:15:09.960Z"
     },
     {
       "key": "report_design_system",
@@ -96,11 +96,11 @@
       "sha256": "0f0a304204fb53a6d7e6e0259c21015b9473c130f753a2e30335604e9fa74b0f",
       "sourceChangedAt": "2026-11-03T17:16:18-05:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewedThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewTask": "bimlog-reset-ci-023cd2a9",
+      "reconciledThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewedThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewTask": "bimlog-locale-e7af997d",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-25T17:13:30.621Z"
+      "semanticReviewedAt": "2026-12-25T17:15:09.960Z"
     },
     {
       "key": "standards_register",
@@ -108,35 +108,35 @@
       "sha256": "74ebce76aa03b9e1301dbbac9342793d76cccf7281c8550f7bef6acfe4a5ad45",
       "sourceChangedAt": "2026-07-13T19:31:40-04:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewedThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewTask": "bimlog-reset-ci-023cd2a9",
+      "reconciledThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewedThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewTask": "bimlog-locale-e7af997d",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-25T17:13:30.621Z"
+      "semanticReviewedAt": "2026-12-25T17:15:09.960Z"
     },
     {
       "key": "status",
       "file": "STATUS.md",
-      "sha256": "dd45e4278d9a3bc9f04766fad1c1c3d00d5622795d8c1986a8c272339a5b14a0",
-      "sourceChangedAt": "2026-12-25T17:13:30.621Z",
+      "sha256": "490aad23eb0e2b002124d217dab6b841cd1a696fbb3007343d70da3cee5439ec",
+      "sourceChangedAt": "2026-12-25T17:15:09.960Z",
       "changeState": "candidate",
-      "reconciledThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewedThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewTask": "bimlog-reset-ci-023cd2a9",
+      "reconciledThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewedThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewTask": "bimlog-locale-e7af997d",
       "semanticReviewResult": "updated",
-      "semanticReviewedAt": "2026-12-25T17:13:30.621Z"
+      "semanticReviewedAt": "2026-12-25T17:15:09.960Z"
     },
     {
       "key": "open_loop",
       "file": "OPEN_LOOP.md",
-      "sha256": "9074b287fc06f0966209acbca98743daaf606fc769156ffdcb0f476c35328893",
-      "sourceChangedAt": "2026-12-25T17:13:30.621Z",
+      "sha256": "ac2a1af152613d328c629b6d48ec92648b4f1fe037c5ae8e8303f8aa9971a2a1",
+      "sourceChangedAt": "2026-12-25T17:15:09.960Z",
       "changeState": "candidate",
-      "reconciledThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewedThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewTask": "bimlog-reset-ci-023cd2a9",
+      "reconciledThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewedThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewTask": "bimlog-locale-e7af997d",
       "semanticReviewResult": "updated",
-      "semanticReviewedAt": "2026-12-25T17:13:30.621Z"
+      "semanticReviewedAt": "2026-12-25T17:15:09.960Z"
     },
     {
       "key": "audit",
@@ -144,11 +144,11 @@
       "sha256": "c58e64b3001d9f9ff189d76ecd9ee354f76c6f0431deaa2234c75227b5a4a7ec",
       "sourceChangedAt": "2026-11-04T06:55:09-05:00",
       "changeState": "accepted",
-      "reconciledThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewedThroughCommit": "023cd2a90a3bbc45a536dfb8ea4a46f95302801c",
-      "semanticReviewTask": "bimlog-reset-ci-023cd2a9",
+      "reconciledThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewedThroughCommit": "e7af997d926d8dea5e0d5ef2f97eb8fd5e8e5036",
+      "semanticReviewTask": "bimlog-locale-e7af997d",
       "semanticReviewResult": "reviewed_no_semantic_change",
-      "semanticReviewedAt": "2026-12-25T17:13:30.621Z"
+      "semanticReviewedAt": "2026-12-25T17:15:09.960Z"
     }
   ]
 }

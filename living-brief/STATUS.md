@@ -2,6 +2,8 @@
 
 ## Local audit remediation
 
+BP-02 e7af997d9 corrects the translated RFI summary after browser testing found a second automatic escalation claim.
+
 023cd2a90 runs the password recovery concurrency and expiry fixture in a separate disposable CI database. The package command passed locally.
 
 BP-01 and BP-02 eb2bc456e put the file deadline scenario first and separate long-term proposals. Landing copy in both languages limits claims to project rules, due dates and reports.
