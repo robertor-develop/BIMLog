@@ -9,6 +9,14 @@ const graph = buildRouteInterconnectionGraph();
 const recorded = JSON.parse(read("evidence/stabilization-program-20260919/ROUTE_INTERCONNECTION_GRAPH.json"));
 
 assert.deepEqual(recorded, graph, "the committed route graph must exactly match tracked source");
+// Exercise the complete graph with a different filesystem enumeration order.
+const originalReadDir = fs.readdirSync;
+try {
+  fs.readdirSync = (...args) => originalReadDir(...args).reverse();
+  assert.deepEqual(buildRouteInterconnectionGraph(), recorded, "directory order must not affect graph identity");
+} finally {
+  fs.readdirSync = originalReadDir;
+}
 const releasePreparation=read("scripts/update-living-brief-state.mjs");
 assert.ok(releasePreparation.indexOf('"scripts/route-interconnection-graph.mjs"')>=0&&
   releasePreparation.indexOf('"scripts/route-interconnection-graph.mjs"')<releasePreparation.indexOf('const changedPaths'),

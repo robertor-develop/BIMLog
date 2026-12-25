@@ -6,7 +6,11 @@ import { pathToFileURL } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const normalizedSource = value => value.replace(/\r\n?/g, "\n");
 const read = relative => normalizedSource(fs.readFileSync(path.join(root, relative), "utf8"));
-const walk = directory => fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+// Use the same path order on case-sensitive and case-insensitive filesystems.
+const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+const walk = directory => fs.readdirSync(directory, { withFileTypes: true })
+  .sort((a, b) => compare(a.name.toUpperCase(), b.name.toUpperCase()) || compare(a.name, b.name))
+  .flatMap(entry => {
   const full = path.join(directory, entry.name);
   return entry.isDirectory() ? walk(full) : [full];
 });
