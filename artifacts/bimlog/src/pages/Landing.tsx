@@ -237,12 +237,12 @@ export function Landing() {
               color: "bg-orange-50 border-orange-100",
               title: tt("Set your naming convention", "Define tu convención de nomenclatura"),
               desc: tt(
-                "Define your fields once in the Convention Builder. From that moment every file from every trade on every connected platform is validated automatically. No exceptions.",
-                "Define tus campos una vez en el Constructor de Convenciones. A partir de ese momento todo archivo de toda disciplina en toda plataforma conectada se valida automáticamente. Sin excepciones.",
+                "Set up naming fields in the Convention Builder and check file names against your project rules.",
+                "Configura los campos en el Constructor de Convenciones y verifica los nombres de archivo según las reglas del proyecto.",
               ),
               tips: [
                 tt("Every field has allowed values", "Cada campo tiene valores permitidos"),
-                tt("No exceptions on any connected platform", "Sin excepciones en ninguna plataforma conectada"),
+                tt("Project-specific naming rules", "Reglas de nomenclatura por proyecto"),
               ],
             },
             {
@@ -251,12 +251,12 @@ export function Landing() {
               color: "bg-emerald-50 border-emerald-100",
               title: tt("Upload through BIMLog", "Sube a través de BIMLog"),
               desc: tt(
-                "Instead of uploading directly to your platform — upload through BIMLog first. We validate, log, and deliver your files to wherever they need to go. One step. Full accountability.",
-                "En lugar de subir directamente a tu plataforma — sube primero a través de BIMLog. Validamos, registramos y entregamos tus archivos a donde deban ir. Un solo paso. Responsabilidad total.",
+                "Upload a file through BIMLog and review its validation result. Delivery options depend on your project configuration.",
+                "Sube un archivo a BIMLog y revisa la validación. Las opciones de entrega dependen de la configuración del proyecto.",
               ),
               tips: [
                 tt("Files validated before delivery", "Archivos validados antes de la entrega"),
-                tt("Full chain of custody recorded", "Cadena de custodia completa registrada"),
+                tt("Review upload history", "Consulta el historial de cargas"),
               ],
             },
             {
@@ -265,26 +265,26 @@ export function Landing() {
               color: "bg-red-50 border-red-100",
               title: tt("Manage RFIs and Submittals", "Gestiona RFIs y Submittals"),
               desc: tt(
-                "Track every information request and submission. BIMLog sends automatic escalation alerts up the chain when deadlines are missed. No chasing. No excuses.",
-                "Rastrea cada solicitud de información y entrega. BIMLog envía alertas automáticas de escalamiento cuando se incumplen los plazos. Sin perseguir a nadie. Sin excusas.",
+                "Review due dates, status and assigned reviewers before following up on an RFI or submittal.",
+                "Consulta las fechas límite, el estado y los revisores asignados antes de dar seguimiento a una RFI o un submittal.",
               ),
               tips: [
-                tt("Automatic escalation alerts", "Alertas automáticas de escalamiento"),
-                tt("All changes logged permanently", "Todos los cambios se registran de forma permanente"),
+                tt("Check due dates", "Consulta los vencimientos"),
+                tt("Review status changes", "Revisa los cambios de estado"),
               ],
             },
             {
               step: "06",
               icon: <BarChart2 className="w-5 h-5 text-primary" />,
               color: "bg-blue-50 border-blue-100",
-              title: tt("Monitor, report, and protect yourself", "Monitorea, reporta y protégete"),
+              title: tt("Review project activity", "Revisa la actividad del proyecto"),
               desc: tt(
-                "Use the Analytics dashboard and AI Report Assistant to see who is causing delays, generate evidence-based reports, and protect your project from costs that are not yours.",
-                "Usa el panel de Analítica y el Asistente de Reportes con IA para ver quién está causando retrasos, generar reportes basados en evidencia y proteger tu proyecto de costos que no te corresponden.",
+                "Use project reports to review recorded activity and discuss outstanding work with your team.",
+                "Usa los informes del proyecto para revisar la actividad registrada y conversar con tu equipo sobre el trabajo pendiente.",
               ),
               tips: [
-                tt("AI Report Assistant included", "Asistente de Reportes con IA incluido"),
-                tt("Evidence-based delay attribution", "Atribución de retrasos basada en evidencia"),
+                tt("View project reports", "Consulta los informes del proyecto"),
+                tt("Review recorded activity", "Revisa la actividad registrada"),
               ],
             },
           ].map((item) => (
