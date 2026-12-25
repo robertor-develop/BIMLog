@@ -2,6 +2,8 @@
 
 ## Local audit remediation
 
+3edaa1fcd orders tracked paths independently of OS directory enumeration. The original graph and reversed directory test both pass for 139 frontend and 820 API routes. Production 7d94db97 and six Academy audio hashes verified.
+
 1bd9405c0 generates disposable CI credentials per run. The tracked configuration scan passed across 17 files.
 
 BP-02 e7af997d9 corrects the translated RFI summary after browser testing found a second automatic escalation claim.
